@@ -109,6 +109,12 @@ label{font-size:13px;opacity:.85}
  <br><br><label>Acento</label><input type="color" id="accentPick" value="#1E5BFF" onchange="setTheme(this.value)">
  <label>Radio de tarjetas <span id="radiusLabel">20</span>px</label>
  <input type="range" min="0" max="36" value="20" oninput="setRadius(this.value)">
+ <h3>Voz de Muse</h3>
+ <label>Voz femenina</label><select id="voiceSelect" onchange="setVoice(this.value)"></select>
+ <label>Velocidad <span id="voiceRateLabel">0.96</span></label>
+ <input type="range" id="voiceRate" min="0.80" max="1.10" step="0.02" value="0.96" oninput="setVoiceRate(this.value)">
+ <button onclick="testVoice()">Probar voz</button>
+ <div class="muted">La calidad depende de las voces instaladas en el cel/PC. Recomendada: voz femenina de Google/Android en español si está disponible.</div>
  <h3>Widgets en Home</h3><div id="widgetToggles"></div>
  <h3>Porta retrato</h3>
  <button onclick="chooseFolder()">Elegir carpeta en la PC</button>
@@ -281,23 +287,88 @@ let speaking=false,recognition=null;
 function setMuseState(s){museState.textContent=s;voiceState.textContent=s;
  let cls=s.includes('escuch')?'listening':s.includes('pens')?'thinking':s.includes('habl')?'speaking':'';
  avatar.className=cls;}
+const FEMALE_VOICES=['paulina','sabina','helena','laura','monica','mónica','lucia','lucía','aria','jenny','sofia','sofía','elena','carmen','isabel','female','mujer'];
+function voiceScore(v){
+ let n=(v.name||'').toLowerCase(),score=0;
+ if(/^es[-_]mx/i.test(v.lang))score+=60; else if(/^es[-_]es/i.test(v.lang))score+=50; else if(/^es/i.test(v.lang))score+=40;
+ if(FEMALE_VOICES.some(f=>n.includes(f)))score+=45;
+ if(n.includes('google'))score+=25;
+ if(n.includes('microsoft'))score+=18;
+ if(/natural|neural|online|premium|enhanced/.test(n))score+=22;
+ if(/male|hombre|jorge|diego|carlos|pablo|raul|raúl/.test(n))score-=60;
+ if(v.localService)score+=4;
+ return score;
+}
+function sortedVoices(){
+ let voices=('speechSynthesis' in window)?speechSynthesis.getVoices():[];
+ return voices.filter(v=>/^es/i.test(v.lang)).sort((a,b)=>voiceScore(b)-voiceScore(a));
+}
+function fillVoiceSelect(){
+ let sel=document.getElementById('voiceSelect'); if(!sel)return;
+ let list=sortedVoices();
+ sel.innerHTML=list.map(v=>`<option value="${v.name}">${v.name} (${v.lang})</option>`).join('')||'<option value="">Sin voz en español</option>';
+ if(config.voiceName&&list.some(v=>v.name===config.voiceName))sel.value=config.voiceName;
+ let rate=document.getElementById('voiceRate');
+ if(rate){rate.value=config.voiceRate||0.96;voiceRateLabel.textContent=(+rate.value).toFixed(2);}
+}
 function pickVoice(){
- let voices=speechSynthesis?speechSynthesis.getVoices():[];
- let female=['Paulina','Sabina','Helena','Laura','Monica','Mónica','Lucia','Lucía','Aria','Jenny','Sofia','Sofía','female','mujer'];
- let es=voices.filter(v=>/^es/i.test(v.lang));
- let pick=es.find(v=>female.some(f=>v.name.toLowerCase().includes(f.toLowerCase())))||es[0]||voices[0];
+ let list=sortedVoices();
+ let pick=list.find(v=>v.name===config.voiceName)||list[0]||(('speechSynthesis' in window)?speechSynthesis.getVoices()[0]:null);
  voiceInfo.textContent=pick?('Voz: '+pick.name+' ('+pick.lang+')'):'Sin voz TTS en este navegador, texto siempre';
- return pick;}
+ fillVoiceSelect();
+ return pick;
+}
+function setVoice(name){config.voiceName=name;saveConfig();pickVoice();testVoice();}
+function setVoiceRate(v){config.voiceRate=+v;voiceRateLabel.textContent=(+v).toFixed(2);saveConfig();}
+function testVoice(){speak('Hola, Gerry. Soy Muse. Así te voy a hablar, con calma y clarito.');}
 if('speechSynthesis' in window){speechSynthesis.onvoiceschanged=pickVoice;pickVoice();}
+const NUM_WORDS=['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte'];
+function numToWords(n){
+ n=Math.round(Math.abs(n));
+ if(n<=20)return NUM_WORDS[n];
+ if(n<100){let d=Math.floor(n/10),u=n%10;let tens=['','','veinti','treinta','cuarenta','cincuenta','sesenta','setenta','ochenta','noventa'];
+   if(d===2)return u?'veinti'+NUM_WORDS[u]:'veinte';
+   return tens[d]+(u?' y '+NUM_WORDS[u]:'');}
+ if(n<1000){let c=Math.floor(n/100),r=n%100;let hundreds=['','ciento','doscientos','trescientos','cuatrocientos','quinientos','seiscientos','setecientos','ochocientos','novecientos'];
+   if(n===100)return 'cien'; return hundreds[c]+(r?' '+numToWords(r):'');}
+ if(n<10000){let m=Math.floor(n/1000),r=n%1000;return (m===1?'mil':numToWords(m)+' mil')+(r?' '+numToWords(r):'');}
+ return String(n);
+}
+function cleanForSpeech(text){
+ let t=String(text||'');
+ t=t.replace(/https?:\/\/\S+/gi,' el enlace ');
+ t=t.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu,' ');
+ t=t.replace(/\$\s?(-?\d[\d,]*)(?:\.(\d{1,2}))?/g,(m,whole,cents)=>{
+   let neg=m.includes('-');let w=numToWords(+whole.replace(/,/g,''));
+   let c=cents&&+cents?(' con '+numToWords(+cents)+' centavos'):'';
+   return (neg?'menos ':'')+w+' pesos'+c;});
+ t=t.replace(/(-?\d+(?:\.\d+)?)\s*%/g,(m,n)=>numToWords(+n)+' por ciento');
+ t=t.replace(/\b(\d{1,4})\s*g\b/g,(m,n)=>numToWords(+n)+' gramos');
+ t=t.replace(/[#*_`>|~^=+\[\]{}()]/g,' ');
+ t=t.replace(/\s+/g,' ').trim();
+ return t;
+}
+let speechQueue=[];
 function speak(text){
  if(!('speechSynthesis' in window))return;
  stopVoice(true);
- let u=new SpeechSynthesisUtterance(text);u.lang='es-MX';u.rate=1.02;u.pitch=1.08;
- let v=pickVoice();if(v)u.voice=v;
- u.onstart=()=>{speaking=true;setMuseState('hablando…')};
- u.onend=()=>{speaking=false;setMuseState('Tócame para hablar')};
- speechSynthesis.speak(u);}
-function stopVoice(silent){if('speechSynthesis' in window)speechSynthesis.cancel();speaking=false;
+ let clean=cleanForSpeech(text);
+ let sentences=clean.match(/[^.!?…]+[.!?…]*/g)||[clean];
+ speechQueue=sentences.map(x=>x.trim()).filter(Boolean);
+ speaking=true;setMuseState('hablando…');
+ const next=()=>{
+   if(!speechQueue.length){speaking=false;setMuseState('Tócame para hablar');return;}
+   let chunk=speechQueue.shift();
+   let u=new SpeechSynthesisUtterance(chunk);
+   let v=pickVoice(); if(v){u.voice=v;u.lang=v.lang;} else u.lang='es-MX';
+   u.rate=config.voiceRate||0.96; u.pitch=1.03; u.volume=1;
+   u.onend=()=>setTimeout(next,chunk.endsWith(',')?180:320);
+   u.onerror=()=>setTimeout(next,120);
+   speechSynthesis.speak(u);
+ };
+ next();
+}
+function stopVoice(silent){speechQueue=[];if('speechSynthesis' in window)speechSynthesis.cancel();speaking=false;
  if(recognition){try{recognition.stop()}catch(e){} recognition=null;}
  if(!silent)setMuseState('Tócame para hablar');}
 function addMsg(text,who){let d=document.createElement('div');d.className='msg '+who;d.textContent=text;
