@@ -14,25 +14,28 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
       - name: Build debug APK
         working-directory: android
         run: |
-          sdkmanager "platforms;android-34" "build-tools;34.0.0" || true
+          echo "ANDROID_HOME=$ANDROID_HOME ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          ls "$ANDROID_HOME/platforms" || true
           gradle wrapper --gradle-version 8.7
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee ../build.log; test ${PIPESTATUS[0]} -eq 0
       - name: Prepare release assets
         run: |
           mkdir -p dist
           cp android/app/build/outputs/apk/debug/app-debug.apk dist/gerry-deck.apk
           cd dist && sha256sum gerry-deck.apk > SHA256SUMS.txt && cat SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: gerry-deck-apk
-          path: dist/
+          path: |
+            dist/
+            build.log
       - name: Create release v1.0
         if: github.ref == 'refs/heads/main'
         env:
