@@ -101,6 +101,9 @@ label{font-size:13px;opacity:.85}
 <!-- EDITOR / SYSTEM -->
 <section class="page" id="page-editor">
  <div class="card" style="grid-column:1/7;grid-row:1/7;overflow-y:auto"><h3>Personalizar</h3>
+ <button id="saveBtn" onclick="saveAndSync()" style="width:100%;padding:16px;font-size:18px;background:var(--accent)">Guardar</button>
+ <button onclick="pullConfig(true)" style="width:100%;padding:12px;margin-top:8px">Actualizar desde la PC</button>
+ <div class="muted" id="saveState">Los cambios se ven aquí al momento. Al guardar, el teléfono se actualiza solo en unos segundos.</div>
  <label>Tema</label><br>
  <button onclick="setTheme('#1E5BFF','#120178','#050510')">Azul GC</button>
  <button onclick="setTheme('#14b8a6','#042f2e','#000')">Turquesa PhoneBox</button>
@@ -152,8 +155,52 @@ config.shortcuts=config.shortcuts||[
 ];
 config.widgets=config.widgets||{photo:true,clock:true,spotify:true,muse:true,control:true};
 config.note=config.note||''; config.checklist=config.checklist||['Revisar pedidos','Imprimir ejemplo'];
-function saveConfig(){localStorage.setItem('gerryDeckConfig',JSON.stringify(config));
- if(!SIM) fetch('/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(config)}).catch(()=>{});}
+config.version=config.version||0;
+function saveConfig(){localStorage.setItem('gerryDeckConfig',JSON.stringify(config));}
+async function saveAndSync(){
+ config.version=Date.now(); config.updatedAt=new Date().toISOString(); saveConfig();
+ let state=document.getElementById('saveState');
+ try{
+  if(!SIM){
+   let r=await fetch('/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(config)});
+   if(!r.ok)throw new Error('agente');
+  }
+  if(state)state.textContent='Guardado — el teléfono se actualiza en unos segundos';
+  logAction('Guardado — el teléfono se actualiza en unos segundos');
+ }catch(e){
+  if(state)state.textContent='No pude guardar en la PC. Revisa que el agente esté corriendo.';
+ }
+}
+function applyConfig(incoming){
+ if(!incoming||typeof incoming!=='object')return false;
+ if((incoming.version||0)<=(config.version||0))return false;
+ let page=curPage;
+ config=Object.assign({},config,incoming);
+ config.theme=Object.assign({accent:'#1E5BFF',deep:'#120178',bg:'#050510',radius:20},incoming.theme||{});
+ config.widgets=Object.assign({photo:true,clock:true,spotify:true,muse:true,control:true},incoming.widgets||{});
+ saveConfig();
+ applyTheme(); renderShortcuts(); renderWidgetToggles();
+ Object.keys(config.widgets).forEach(k=>{let map={photo:0,clock:1,spotify:3,muse:4,control:5};
+  let cards=document.querySelectorAll('#page-home .card');
+  if(cards[map[k]])cards[map[k]].style.opacity=config.widgets[k]?'1':'.25';});
+ if(typeof noteInput!=='undefined')noteInput.value=config.note||'';
+ if(typeof renderCheck==='function')renderCheck();
+ if(typeof pickVoice==='function')pickVoice();
+ goPage(page);
+ logAction('Actualizado desde el editor');
+ return true;
+}
+async function pullConfig(manual){
+ try{
+  let incoming=null;
+  if(SIM){incoming=JSON.parse(localStorage.getItem('gerryDeckConfig')||'null');}
+  else{let r=await fetch('/config?v='+Date.now()); if(r.ok)incoming=await r.json();}
+  let changed=applyConfig(incoming);
+  if(manual&&!changed)logAction('Ya estás actualizado');
+ }catch(e){if(manual)logAction('No pude actualizar desde la PC');}
+}
+setInterval(pullConfig,2000);
+window.addEventListener('storage',e=>{if(e.key==='gerryDeckConfig'&&e.newValue)applyConfig(JSON.parse(e.newValue));});
 function logAction(t){let el=document.getElementById('log');el.style.display='block';el.textContent=t;
  clearTimeout(window._logT);window._logT=setTimeout(()=>el.style.display='none',4000); window.__lastAction=t;}
 async function agent(path,opts){ if(SIM){logAction('SIMULADO en PC: '+path); return {ok:true,sim:true};}
