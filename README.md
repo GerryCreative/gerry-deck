@@ -20,3 +20,6 @@ No probado aún en PC/cel de Gerry. Temperaturas/FPS requieren LibreHardwareMoni
 
 ## Calidad de voz
 Muse elige la mejor voz femenina es-MX/es-ES disponible, prefiere voces Google/Microsoft/naturales, habla a velocidad 0.96 con tono 1.03, en frases cortas con pausas, sin leer símbolos/emojis/URLs y con cantidades en palabras. En Personalizar se puede cambiar voz y velocidad y probar. La calidad final depende de las voces instaladas en el cel/PC; se recomienda la voz femenina de Google/Android en español si está disponible. Si suena robotizada, instalar/activar esa voz en Ajustes de texto a voz del teléfono.
+
+## Guardar y actualizar como PhoneBox
+En Personalizar, botón grande **Guardar**: guarda config versionada (timestamp) en el agente `/config` y confirma «Guardado — el teléfono se actualiza en unos segundos». La app del teléfono hace polling cada 2 segundos a `/config`; si detecta versión nueva aplica tema, widgets, accesos, nota/checklist y voz sin recargar a mano, sin reinstalar y sin perder la página actual. Botón **Actualizar desde la PC** fuerza la revisión al momento. En simulación, dos vistas comparten localStorage: guardar en una actualiza la otra sola en máximo 2 segundos.
