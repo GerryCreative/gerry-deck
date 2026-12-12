@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gerry Deck — Muse</title>
+<style>
+:root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#17172b;--radius:20px;--text:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui;overflow:hidden;height:100vh}
+#phone{height:100vh;display:flex;flex-direction:column}
+#pages{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+#pages::-webkit-scrollbar{display:none}
+.page{min-width:100%;scroll-snap-align:start;padding:14px;display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:repeat(6,1fr);gap:10px}
+.card{background:linear-gradient(160deg,var(--card),#0d0d1d);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);border-radius:var(--radius);padding:14px;overflow:hidden;position:relative}
+button{background:#ffffff14;color:#fff;border:1px solid #ffffff2a;border-radius:14px;padding:10px 12px;font-weight:700;cursor:pointer}
+button:active{background:var(--accent)}
+.big{font-size:44px;font-weight:800}.muted{opacity:.75;font-size:13px}
+#photoImg{width:100%;height:100%;object-fit:cover;border-radius:12px}
+#avatar{width:130px;height:130px;object-fit:cover;border-radius:50%;box-shadow:0 0 40px var(--accent);cursor:pointer}
+#avatar.listening{outline:4px solid #22c55e}#avatar.thinking{outline:4px solid #f59e0b}#avatar.speaking{outline:4px solid var(--accent)}
+#tabs{display:flex;gap:8px;justify-content:center;padding:8px;background:#0d0d1d}
+#tabs button.on{background:var(--accent)}
+.bar{height:10px;background:#ffffff22;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--deep),var(--accent))}
+.bar i.red{background:linear-gradient(90deg,#7f1d1d,#ef4444)}.bar i.amber{background:linear-gradient(90deg,#92400e,#f59e0b)}.bar i.green{background:linear-gradient(90deg,#14532d,#22c55e)}
+.item{background:#ffffff10;border-radius:12px;padding:8px;margin:6px 0}
+input,select{background:#0d0d1d;color:#fff;border:1px solid #ffffff33;border-radius:10px;padding:9px;width:100%}
+#chatLog{height:52%;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:85%;padding:10px 12px;border-radius:16px}.msg.me{align-self:flex-end;background:var(--accent)}.msg.muse{align-self:flex-start;background:#ffffff18}
+#log{position:fixed;right:12px;top:12px;background:#000c;border:1px solid var(--accent);border-radius:14px;padding:10px;max-width:340px;font-size:13px;display:none;z-index:50}
+.gridBtns{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.queueItem{padding:8px;border-radius:10px;cursor:pointer}.queueItem.on{background:var(--accent)}
+label{font-size:13px;opacity:.85}
+</style></head><body>
+<div id="phone">
+<div id="pages">
+
+<!-- HOME -->
+<section class="page" id="page-home">
+ <div class="card" style="grid-column:1/4;grid-row:1/7"><div class="muted">Porta retrato</div><img id="photoImg" alt="Porta retrato"><div class="muted" id="photoName"></div></div>
+ <div class="card" style="grid-column:4/8;grid-row:1/4"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán</div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
+ <div class="card" style="grid-column:4/8;grid-row:4/7" id="shortcutsHome"></div>
+ <div class="card" style="grid-column:8/13;grid-row:1/4" id="spotifyHome"></div>
+ <div class="card" style="grid-column:8/11;grid-row:4/7;text-align:center">
+   <video id="avatar" src="avatar.mp4" autoplay muted loop playsinline onclick="museTap()"></video>
+   <div><b>Muse</b> · <span id="museState">Tócame para hablar</span></div>
+ </div>
+ <div class="card" style="grid-column:11/13;grid-row:4/7">
+   <button onclick="control('lock')">Bloquear</button><br><br>
+   <button onclick="control('screen_off')">Apagar pantalla</button><br><br>
+   <button onclick="control('mute')">Mute</button>
+   <div class="muted" id="pcState">PC lista</div>
+ </div>
+</section>
+
+<!-- GERRY CREATIVE -->
+<section class="page" id="page-gc">
+ <div class="card" style="grid-column:1/5;grid-row:1/7;overflow-y:auto"><h3>Pedidos</h3><div id="pedidos">Cargando…</div></div>
+ <div class="card" style="grid-column:5/9;grid-row:1/7;overflow-y:auto"><h3>Stock de filamento</h3><div id="filamento">Cargando…</div></div>
+ <div class="card" style="grid-column:9/13;grid-row:1/7;overflow-y:auto"><h3>Ventas y finanzas</h3><div id="ventas">Cargando…</div></div>
+</section>
+
+<!-- MUSICA -->
+<section class="page" id="page-music">
+ <div class="card" style="grid-column:1/8;grid-row:1/7" id="spotifyBig"></div>
+ <div class="card" style="grid-column:8/13;grid-row:1/7;overflow-y:auto"><h3>Cola de reproducción</h3><div id="queue"></div>
+ <h3>Poner en la laptop</h3>
+ <button onclick="playArtist('Queen')">Queen</button> <button onclick="playArtist('Polymarchs')">Polymarchs</button> <button onclick="playArtist('Michael Jackson')">Michael Jackson</button>
+ </div>
+</section>
+
+<!-- MUSE CHAT -->
+<section class="page" id="page-muse">
+ <div class="card" style="grid-column:1/4;grid-row:1/7;text-align:center">
+   <video id="avatar2" src="avatar.mp4" autoplay muted loop playsinline style="width:170px;height:170px;object-fit:cover;border-radius:50%;box-shadow:0 0 40px var(--accent)" onclick="museTap()"></video>
+   <div><b>Muse</b></div><div class="muted" id="voiceState">Lista</div>
+   <br><button id="micBtn" onclick="listen()">🎙 Hablar</button>
+   <button onclick="stopVoice()">Parar voz</button>
+   <div class="muted" id="voiceInfo"></div>
+ </div>
+ <div class="card" style="grid-column:4/13;grid-row:1/7">
+   <h3>Conversación</h3><div id="chatLog"></div>
+   <div style="display:flex;gap:8px;margin-top:10px"><input id="chatInput" placeholder="Escríbeme o dime: pedidos, ventas, filamento, pon Queen…" onkeydown="if(event.key==='Enter')sendChat()"><button onclick="sendChat()">Enviar</button></div>
+   <div id="progressCards"></div>
+ </div>
+</section>
+
+<!-- SHORTCUTS / CONTROL -->
+<section class="page" id="page-shortcuts">
+ <div class="card" style="grid-column:1/9;grid-row:1/7;overflow-y:auto"><h3>Accesos directos (abren en la PC)</h3><div class="gridBtns" id="shortcutGrid"></div>
+ <h3>Agregar acceso</h3>
+ <input id="scName" placeholder="Nombre, ej. MakerWorld"><br><br>
+ <input id="scUrl" placeholder="URL https://… o app: Files, Calculator"><br><br>
+ <button onclick="addShortcut()">Agregar acceso</button></div>
+ <div class="card" style="grid-column:9/13;grid-row:1/7"><h3>Control PC</h3>
+ <button onclick="control('lock')">Bloquear</button><br><br>
+ <button onclick="control('screen_off')">Apagar pantalla</button><br><br>
+ <button onclick="control('mute')">Mute</button><br><br>
+ Volumen <button onclick="volume(-10)">−</button> <span id="volLabel">50%</span> <button onclick="volume(10)">+</button>
+ <div class="bar"><i id="volBar" style="width:50%"></i></div>
+ <br><button onclick="control('shutdown')">Apagar PC</button> <button onclick="control('restart')">Reiniciar</button>
+ <div class="muted" id="pcState2"></div></div>
+</section>
+
+<!-- EDITOR / SYSTEM -->
+<section class="page" id="page-editor">
+ <div class="card" style="grid-column:1/7;grid-row:1/7;overflow-y:auto"><h3>Personalizar</h3>
+ <label>Tema</label><br>
+ <button onclick="setTheme('#1E5BFF','#120178','#050510')">Azul GC</button>
+ <button onclick="setTheme('#14b8a6','#042f2e','#000')">Turquesa PhoneBox</button>
+ <button onclick="setTheme('#a855f7','#581c87','#0a0514')">Morado</button>
+ <button onclick="setTheme('#f97316','#7c2d12','#120a05')">Naranja</button>
+ <br><br><label>Acento</label><input type="color" id="accentPick" value="#1E5BFF" onchange="setTheme(this.value)">
+ <label>Radio de tarjetas <span id="radiusLabel">20</span>px</label>
+ <input type="range" min="0" max="36" value="20" oninput="setRadius(this.value)">
+ <h3>Widgets en Home</h3><div id="widgetToggles"></div>
+ <h3>Porta retrato</h3>
+ <button onclick="chooseFolder()">Elegir carpeta en la PC</button>
+ <div class="muted" id="folderLabel">Documents\phone box</div>
+ </div>
+ <div class="card" style="grid-column:7/13;grid-row:1/7"><h3>Sistema</h3><div id="systemInfo">Cargando…</div>
+ <h3>Nota</h3><input id="noteInput" placeholder="Nota rápida" onchange="saveNote()"><div class="muted" id="noteSaved"></div>
+ <h3>Checklist</h3><div id="checklist"></div>
+ <input id="checkInput" placeholder="Agregar tarea" onkeydown="if(event.key==='Enter')addCheck()">
+ </div>
+</section>
+
+</div>
+<nav id="tabs">
+ <button class="on" onclick="goPage(0,this)">Home</button>
+ <button onclick="goPage(1,this)">Gerry Creative</button>
+ <button onclick="goPage(2,this)">Música</button>
+ <button onclick="goPage(3,this)">Muse</button>
+ <button onclick="goPage(4,this)">Shortcuts</button>
+ <button onclick="goPage(5,this)">Personalizar</button>
+</nav>
+</div>
+<div id="log"></div>
+
+<script>
+const SIM = location.protocol==='file:' || location.search.includes('sim=1');
+const AGENT = SIM ? null : '';
+let config = JSON.parse(localStorage.getItem('gerryDeckConfig')||'{}');
+config.theme=config.theme||{accent:'#1E5BFF',deep:'#120178',bg:'#050510',radius:20};
+config.shortcuts=config.shortcuts||[
+ {name:'MakerWorld',url:'https://makerworld.com/'},
+ {name:'Catálogo GC',url:'https://gerrycreative.github.io/catalogo-gerry-creative/'},
+ {name:'Files',app:'Files'},{name:'Calculator',app:'Calculator'},
+ {name:'Spotify',url:'https://open.spotify.com/'},{name:'Muse',url:'https://muse.ai/'}
+];
+config.widgets=config.widgets||{photo:true,clock:true,spotify:true,muse:true,control:true};
+config.note=config.note||''; config.checklist=config.checklist||['Revisar pedidos','Imprimir ejemplo'];
+function saveConfig(){localStorage.setItem('gerryDeckConfig',JSON.stringify(config));
+ if(!SIM) fetch('/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(config)}).catch(()=>{});}
+function logAction(t){let el=document.getElementById('log');el.style.display='block';el.textContent=t;
+ clearTimeout(window._logT);window._logT=setTimeout(()=>el.style.display='none',4000); window.__lastAction=t;}
+async function agent(path,opts){ if(SIM){logAction('SIMULADO en PC: '+path); return {ok:true,sim:true};}
+ try{let r=await fetch(path,opts);return await r.json()}catch(e){logAction('Agente no responde: '+path);return{ok:false}} }
+
+// Reloj
+function tick(){let d=new Date();clock.textContent=d.toLocaleTimeString('es-MX',{hour12:true});
+ date.textContent=d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'});}
+tick();setInterval(tick,1000);
+fetch('https://api.open-meteo.com/v1/forecast?latitude=19.42&longitude=-98.95&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=America%2FMexico_City')
+ .then(r=>r.json()).then(d=>{weather.textContent=`Chimalhuacán ${Math.round(d.current.temperature_2m)}° · máx ${Math.round(d.daily.temperature_2m_max[0])}° mín ${Math.round(d.daily.temperature_2m_min[0])}°`})
+ .catch(()=>weather.textContent='Chimalhuacán');
+
+// Páginas swipe + tabs
+let curPage=0;
+function goPage(n,btn){curPage=n;document.getElementById('pages').scrollTo({left:n*innerWidth,behavior:'smooth'});
+ document.querySelectorAll('#tabs button').forEach((b,i)=>b.classList.toggle('on',i===n));}
+document.getElementById('pages').addEventListener('scroll',e=>{
+ let n=Math.round(e.target.scrollLeft/innerWidth);
+ if(n!==curPage){curPage=n;document.querySelectorAll('#tabs button').forEach((b,i)=>b.classList.toggle('on',i===n));}});
+
+// Tema
+function applyTheme(){let t=config.theme;document.documentElement.style.setProperty('--accent',t.accent);
+ document.documentElement.style.setProperty('--deep',t.deep);document.documentElement.style.setProperty('--bg',t.bg);
+ document.documentElement.style.setProperty('--radius',t.radius+'px');radiusLabel.textContent=t.radius;}
+function setTheme(accent,deep,bg){config.theme.accent=accent;if(deep)config.theme.deep=deep;if(bg)config.theme.bg=bg;applyTheme();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}saveConfig();logAction('Tema aplicado: '+accent);}
+function setRadius(v){config.theme.radius=+v;applyTheme();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}saveConfig();}
+
+// Porta retrato
+let photos=[],photoIdx=0;
+const simPhotos=['Foto ejemplo 1 — familia','Foto ejemplo 2 — Kaly','Foto ejemplo 3 — taller'];
+function showPhoto(){
+ if(SIM){let hues=[220,280,160];photoIdx=(photoIdx+1)%simPhotos.length;
+  photoImg.src='data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${hues[photoIdx]},80%,35%)"/><stop offset="1" stop-color="#120178"/></linearGradient></defs><rect width="600" height="900" fill="url(#g)"/><text x="300" y="450" fill="white" font-size="34" text-anchor="middle" font-family="sans-serif">${simPhotos[photoIdx]}</text></svg>`);
+  photoName.textContent=simPhotos[photoIdx];return;}
+ if(!photos.length)return;photoIdx=Math.floor(Math.random()*photos.length);
+ photoImg.src='/photo?name='+encodeURIComponent(photos[photoIdx]);photoName.textContent=photos[photoIdx];}
+async function loadPhotos(){if(SIM){showPhoto();return;}
+ let d=await agent('/photos.json');photos=d.photos||[];folderLabel.textContent=d.folder||'Documents\\phone box';showPhoto();}
+loadPhotos();setInterval(showPhoto,15000);
+async function chooseFolder(){let d=await agent('/choose-folder');if(d.folder)folderLabel.textContent=d.folder;loadPhotos();}
+
+// Accesos
+function renderShortcuts(){
+ let html=config.shortcuts.map((s,i)=>`<button onclick="openShortcut(${i})">${s.name}</button>`).join(' ');
+ shortcutsHome.innerHTML='<h3>Accesos</h3>'+html;
+ shortcutGrid.innerHTML=config.shortcuts.map((s,i)=>`<div><button style="width:100%" onclick="openShortcut(${i})">${s.name}</button><button onclick="removeShortcut(${i})">Quitar</button></div>`).join('');}
+async function openShortcut(i){let s=config.shortcuts[i];
+ if(s.url)await agent('/open?url='+encodeURIComponent(s.url));else await agent('/app?name='+encodeURIComponent(s.app));
+ logAction('Abriendo en la PC: '+s.name);}
+function addShortcut(){let name=scName.value.trim(),v=scUrl.value.trim();if(!name||!v)return;
+ config.shortcuts.push(v.startsWith('http')?{name,url:v}:{name,app:v});saveConfig();renderShortcuts();scName.value='';scUrl.value='';}
+function removeShortcut(i){config.shortcuts.splice(i,1);saveConfig();renderShortcuts();}
+renderShortcuts();
+
+// Control PC + volumen
+let vol=50,muted=false;
+async function control(action){
+ if((action==='shutdown'||action==='restart')&&!confirm('¿Seguro que quieres '+action+' la PC?'))return;
+ await agent('/control?action='+action);
+ if(action==='mute'){muted=!muted;}
+ let t='PC: '+action+(action==='mute'?(muted?' activado':' desactivado'):'');
+ pcState.textContent=t;pcState2.textContent=t;logAction(t);}
+async function volume(d){vol=Math.max(0,Math.min(100,vol+d));volLabel.textContent=vol+'%';volBar.style.width=vol+'%';
+ await agent('/volume?level='+vol);logAction('Volumen PC: '+vol+'%');}
+
+// Spotify mock + agente
+let tracks=[
+ {title:"Bohemian Rhapsody",artist:"Queen",album:"A Night at the Opera"},
+ {title:"Las Manos Quietas",artist:"Polymarchs",album:"High Energy Clasicas"},
+ {title:"Billie Jean",artist:"Michael Jackson",album:"Thriller"},
+ {title:"Another One Bites the Dust",artist:"Queen",album:"The Game"},
+ {title:"Let's Groove",artist:"Earth, Wind & Fire",album:"Raise!"}];
+let trackIdx=0,playing=false,spotVol=60;
+function renderSpotify(){
+ let t=tracks[trackIdx];
+ let html=`<div class="muted">Spotify en la laptop</div><h3>${t.title}</h3><div>${t.artist} · ${t.album}</div>
+ <div style="font-size:52px">🎵</div>
+ <button onclick="spotifyCtl('prev')">⏮</button> <button onclick="spotifyCtl('play')">${playing?'⏸ Pausa':'▶ Play'}</button> <button onclick="spotifyCtl('next')">⏭</button>
+ <div>Volumen <button onclick="spotifyVol(-10)">−</button> ${spotVol}% <button onclick="spotifyVol(10)">+</button></div>
+ <div class="bar"><i style="width:${spotVol}%"></i></div>`;
+ spotifyHome.innerHTML=html;spotifyBig.innerHTML=html;
+ queue.innerHTML=tracks.map((x,i)=>`<div class="queueItem ${i===trackIdx?'on':''}" onclick="playTrack(${i})">${i+1}. ${x.title} — ${x.artist}</div>`).join('');}
+async function spotifyCtl(a){
+ if(a==='next')trackIdx=(trackIdx+1)%tracks.length;
+ if(a==='prev')trackIdx=(trackIdx-1+tracks.length)%tracks.length;
+ if(a==='play')playing=!playing;else playing=true;
+ await agent('/spotify?action='+a);renderSpotify();logAction('Spotify laptop: '+a+' · '+tracks[trackIdx].title);}
+function playTrack(i){trackIdx=i;playing=true;agent('/spotify?action=play_uri&query='+encodeURIComponent(tracks[i].title+' '+tracks[i].artist));renderSpotify();}
+function spotifyVol(d){spotVol=Math.max(0,Math.min(100,spotVol+d));volume(0);vol=spotVol;volLabel.textContent=vol+'%';volBar.style.width=vol+'%';renderSpotify();}
+async function playArtist(name){let i=tracks.findIndex(t=>t.artist.includes(name));if(i>=0)trackIdx=i;playing=true;
+ await agent('/spotify?action=search&query='+encodeURIComponent(name));renderSpotify();logAction('Poniendo en laptop: '+name);}
+renderSpotify();
+async function loadNowPlaying(){if(SIM)return;let d=await agent('/now-playing');
+ if(d&&d.title){tracks[trackIdx]={title:d.title,artist:d.artist||'',album:d.album||''};renderSpotify();}}
+setInterval(loadNowPlaying,5000);
+
+// Datos Gerry Creative
+let GC=null;
+async function loadGC(){
+ try{GC=await(await fetch('https://gerrycreative.github.io/phonebox-muse/data.json?v='+Date.now())).json();}catch(e){GC=null;}
+ if(!GC){pedidos.textContent='Sin datos';return;}
+ let P=GC.pedidos.slice(1),F=GC.filamento.slice(1),V=GC.ventas.slice(1),G=(GC.gastos||[]).slice(1);
+ pedidos.innerHTML=P.filter(r=>r.join('').trim()).map(r=>`<div class="item"><b>${r[3]}</b> · ${r[4]} · ${r[5]}<div class="muted">${r[10]} · saldo $${r[8]}</div><div class="bar"><i class="${/entregado|listo/i.test(r[10])?'green':/imprimiendo/i.test(r[10])?'amber':'red'}" style="width:${/entregado/i.test(r[10])?100:/listo/i.test(r[10])?85:/imprimiendo/i.test(r[10])?50:20}%"></i></div></div>`).join('');
+ let rows=F.map(r=>[r[0],parseFloat(r[4])]).filter(x=>x[0]&&!isNaN(x[1])).sort((a,b)=>a[1]-b[1]);
+ filamento.innerHTML=rows.map(x=>`<div class="item"><b>${x[0]}</b> · ${Math.round(x[1])} g<div class="bar"><i class="${x[1]<=150?'red':x[1]<=300?'amber':'green'}" style="width:${Math.min(100,x[1]/10)}%"></i></div></div>`).join('');
+ let ing=V.reduce((s,r)=>s+(+r[5]||0),0),costo=V.reduce((s,r)=>s+(+r[8]||0),0),gast=G.reduce((s,r)=>s+(+r[3]||0),0);
+ ventas.innerHTML=`<div class="big">$${ing.toLocaleString('es-MX')}</div><div class="muted">ventas · utilidad neta $${Math.round(ing-costo-gast).toLocaleString('es-MX')}</div>`+
+ V.slice().reverse().map(r=>`<div class="item"><b>$${r[5]}</b> · ${r[2]}<div class="muted">${r[1]} · ${r[7]||r[6]||''}</div></div>`).join('');
+ window.__gcTotals={ing,costo,gast,neta:ing-costo-gast};}
+loadGC();setInterval(loadGC,60000);
+
+// Editor widgets
+function renderWidgetToggles(){
+ widgetToggles.innerHTML=Object.keys(config.widgets).map(k=>
+ `<label><input type="checkbox" ${config.widgets[k]?'checked':''} onchange="toggleWidget('${k}',this.checked)" style="width:auto"> ${k}</label><br>`).join('');}
+function toggleWidget(k,on){config.widgets[k]=on;saveConfig();
+ let map={photo:0,clock:1,spotify:3,muse:4,control:5};
+ let cards=document.querySelectorAll('#page-home .card');if(cards[map[k]])cards[map[k]].style.opacity=on?'1':'.25';
+ logAction('Widget '+k+(on?' activado':' desactivado'));}
+renderWidgetToggles();
+function saveNote(){config.note=noteInput.value;saveConfig();noteSaved.textContent='Nota guardada';}
+noteInput.value=config.note||'';
+function renderCheck(){checklist.innerHTML=config.checklist.map((c,i)=>`<label><input type="checkbox" style="width:auto" onchange="config.checklist.splice(${i},1);saveConfig();renderCheck()"> ${c}</label><br>`).join('');}
+function addCheck(){if(checkInput.value.trim()){config.checklist.push(checkInput.value.trim());checkInput.value='';saveConfig();renderCheck();}}
+renderCheck();
+systemInfo.innerHTML=`CPU simulada 23%<div class="bar"><i style="width:23%"></i></div>RAM 46%<div class="bar"><i style="width:46%"></i></div>Red LAN · Agente local 127.0.0.1<br><span class="muted">En PC real: LibreHardwareMonitor/RTSS para temperaturas y FPS.</span>`;
+
+// Muse voz + chat dentro del deck
+let speaking=false,recognition=null;
+function setMuseState(s){museState.textContent=s;voiceState.textContent=s;
+ let cls=s.includes('escuch')?'listening':s.includes('pens')?'thinking':s.includes('habl')?'speaking':'';
+ avatar.className=cls;}
+function pickVoice(){
+ let voices=speechSynthesis?speechSynthesis.getVoices():[];
+ let female=['Paulina','Sabina','Helena','Laura','Monica','Mónica','Lucia','Lucía','Aria','Jenny','Sofia','Sofía','female','mujer'];
+ let es=voices.filter(v=>/^es/i.test(v.lang));
+ let pick=es.find(v=>female.some(f=>v.name.toLowerCase().includes(f.toLowerCase())))||es[0]||voices[0];
+ voiceInfo.textContent=pick?('Voz: '+pick.name+' ('+pick.lang+')'):'Sin voz TTS en este navegador, texto siempre';
+ return pick;}
+if('speechSynthesis' in window){speechSynthesis.onvoiceschanged=pickVoice;pickVoice();}
+function speak(text){
+ if(!('speechSynthesis' in window))return;
+ stopVoice(true);
+ let u=new SpeechSynthesisUtterance(text);u.lang='es-MX';u.rate=1.02;u.pitch=1.08;
+ let v=pickVoice();if(v)u.voice=v;
+ u.onstart=()=>{speaking=true;setMuseState('hablando…')};
+ u.onend=()=>{speaking=false;setMuseState('Tócame para hablar')};
+ speechSynthesis.speak(u);}
+function stopVoice(silent){if('speechSynthesis' in window)speechSynthesis.cancel();speaking=false;
+ if(recognition){try{recognition.stop()}catch(e){} recognition=null;}
+ if(!silent)setMuseState('Tócame para hablar');}
+function addMsg(text,who){let d=document.createElement('div');d.className='msg '+who;d.textContent=text;
+ chatLog.appendChild(d);chatLog.scrollTop=chatLog.scrollHeight;return d;}
+function museReply(q){
+ q=q.toLowerCase();let t=window.__gcTotals||{};
+ if(q.includes('pedido'))return 'Tienes pedidos de Karla, Geraldine y Lupe en curso. Te muestro el progreso aquí mismo.';
+ if(q.includes('venta')||q.includes('finanza')||q.includes('ganancia'))return `Ventas $${Math.round(t.ing||0)}, gastos $${Math.round(t.gast||0)}, utilidad neta $${Math.round(t.neta||0)}.`;
+ if(q.includes('filamento')||q.includes('stock'))return 'El filamento más bajo está en rojo en Stock de filamento. Rojo y azul rey urge pedir.';
+ if(q.includes('queen')){playArtist('Queen');return 'Claro, te pongo Queen en la laptop.';}
+ if(q.includes('polymarch')){playArtist('Polymarchs');return 'Va, Polymarchs en la laptop, a todo volumen.';}
+ if(q.includes('música')||q.includes('musica')){playArtist('Queen');return 'Te pongo música chida en la laptop.';}
+ if(q.includes('bloquea')){control('lock');return 'Listo, bloqueando la computadora.';}
+ if(q.includes('hola'))return 'Hola, Gerry. ¿Qué hacemos hoy?';
+ return 'Te escuché, Gerry. Puedo ayudarte con pedidos, ventas, filamento, música y control de la PC, todo sin salir del deck.';}
+function progressCards(){
+ if(!GC)return;let t=window.__gcTotals||{};
+ progressCardsEl.innerHTML=`<div class="item">Ventas $${Math.round(t.ing||0)} · Utilidad neta $${Math.round(t.neta||0)} · Por cobrar Karla $475, Lupe $510, Geraldine $250</div>`;}
+const progressCardsEl=document.getElementById('progressCards');
+async function askMuse(text){
+ addMsg(text,'me');learn(text);setMuseState('pensando…');
+ await new Promise(r=>setTimeout(r,450));
+ let reply=museReply(text);addMsg(reply,'muse');progressCards();speak(reply);
+ if(!speaking)setMuseState('Tócame para hablar');}
+function sendChat(){let v=chatInput.value.trim();if(!v)return;chatInput.value='';askMuse(v);}
+function listen(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){addMsg('Este navegador no permite reconocimiento de voz aquí. Escríbeme y te respondo en texto y voz.','muse');
+  speak('Escríbeme y te respondo, Gerry.');return;}
+ recognition=new SR();recognition.lang='es-MX';recognition.interimResults=false;
+ recognition.onstart=()=>setMuseState('escuchando…');
+ recognition.onresult=e=>{let text=e.results[0][0].transcript;askMuse(text);};
+ recognition.onerror=()=>{setMuseState('Tócame para hablar');addMsg('No te escuché bien, inténtalo otra vez o escríbeme.','muse');};
+ recognition.onend=()=>{recognition=null;if(!speaking)setMuseState('Tócame para hablar');};
+ recognition.start();}
+function museTap(){
+ if(speaking||recognition){stopVoice();logAction('Voz interrumpida');return;}
+ goPage(3);listen();}
+addMsg('Hola, Gerry. Tócame o dime pedidos, ventas, filamento o pon Queen.','muse');
+applyTheme();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}
+window.__deck={goPage,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
+
+// ===== Extensible: herramientas, comandos, preferencias aprendidas, proactividad =====
+config.learned=config.learned||{frequent:{},lastPage:0,voice:true};
+const TOOLS={
+ control_pc:{desc:'Bloquear, pantalla, mute, volumen',perm:'whitelist',critical:['shutdown','restart'],run:a=>control(a)},
+ spotify:{desc:'Play/pausa/siguiente/anterior/buscar en laptop',perm:'whitelist',run:a=>spotifyCtl(a)},
+ datos_gc:{desc:'Pedidos, filamento, ventas, finanzas',perm:'read',run:()=>loadGC()},
+ accesos:{desc:'Abrir URL/app en PC',perm:'whitelist',run:i=>openShortcut(i)},
+ fotos:{desc:'Porta retrato carpeta PC',perm:'read',run:()=>showPhoto()},
+ recordatorios:{desc:'Checklist/nota local',perm:'local',run:t=>{config.checklist.push(t);saveConfig();renderCheck();}},
+ tema:{desc:'Personalizar colores/radio/widgets',perm:'local',run:c=>setTheme(c)}
+};
+const COMMANDS=[];
+function registerCommand(pattern,tool,handler){COMMANDS.push({pattern,tool,handler});}
+registerCommand(/pedido/i,'datos_gc',()=>museReply('pedidos'));
+registerCommand(/venta|finanza|ganancia/i,'datos_gc',()=>museReply('ventas'));
+registerCommand(/filamento|stock/i,'datos_gc',()=>museReply('filamento'));
+registerCommand(/queen|polymarch|música|musica/i,'spotify',q=>museReply(q));
+registerCommand(/bloquea/i,'control_pc',()=>museReply('bloquea'));
+registerCommand(/recuérdame|recuerdame|recordatorio/i,'recordatorios',q=>{TOOLS.recordatorios.run(q);return 'Listo, te lo dejé en tu checklist del deck.';});
+function learn(q){let k=q.toLowerCase().split(' ')[0];config.learned.frequent[k]=(config.learned.frequent[k]||0)+1;saveConfig();}
+function proactive(){
+ let tips=[];
+ if(GC){let low=GC.filamento.slice(1).map(r=>[r[0],parseFloat(r[4])]).filter(x=>x[1]<=150);
+  if(low.length)tips.push('Filamento bajo: '+low.map(x=>x[0]+' '+Math.round(x[1])+'g').join(', ')+'. Conviene pedir rollo.');
+  let pend=GC.pedidos.slice(1).filter(r=>/pendiente|imprimiendo/i.test(r[10]||''));
+  if(pend.length)tips.push('Pedidos en curso: '+pend.map(r=>r[3]+' ('+r[10]+')').join(', ')+'. Karla entrega 16 dic, faltan fotos.');
+  let t=window.__gcTotals||{};if(t.neta<0)tips.push('Utilidad neta en rojo $'+Math.round(t.neta)+', hay $94.24 de Facebook por pagar. Al cobrar pedidos se recupera.');}
+ return tips;}
+setTimeout(()=>{proactive().forEach(t=>addMsg('💡 '+t,'muse'));},2500);
+window.__deck.tools=TOOLS;window.__deck.commands=COMMANDS;window.__deck.proactive=proactive;window.__deck.learn=learn;
+</script></body></html>
