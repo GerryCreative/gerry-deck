@@ -41,7 +41,11 @@ while($listener.IsListening){
       $mgr=[Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager,Windows.Media.Control,ContentType=WindowsRuntime]::RequestAsync().GetAwaiter().GetResult()
       $s=$mgr.GetCurrentSession();if($s){$p=$s.TryGetMediaPropertiesAsync().GetAwaiter().GetResult();$body=@{title=$p.Title;artist=$p.Artist;album=$p.AlbumTitle}}}catch{}
      Json $res $body}
-   '/config' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$reader.ReadToEnd()|Out-File $configPath -Encoding utf8;Json $res @{ok=$true}}
+   '/config' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();
+      try{$obj=$body|ConvertFrom-Json;if(-not $obj.version){$obj|Add-Member -NotePropertyName version -NotePropertyValue ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) -Force}
+      $obj|Add-Member -NotePropertyName updatedAt -NotePropertyValue (Get-Date).ToString('o') -Force
+      $body=$obj|ConvertTo-Json -Depth 8}catch{}
+      $body|Out-File $configPath -Encoding utf8;Json $res @{ok=$true;version=$obj.version}}
      elseif(Test-Path $configPath){Send $res ([IO.File]::ReadAllBytes($configPath)) 'application/json'}else{Json $res @{}}}
    default {$res.StatusCode=404;$res.Close()}
   }
