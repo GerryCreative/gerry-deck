@@ -19,9 +19,35 @@ while($listener.IsListening){
      Json $res @{folder=$photoFolder;photos=$files}}
    '/photo' {$name=$req.QueryString['name'];$full=Join-Path $photoFolder $name
      if($full.StartsWith($photoFolder) -and (Test-Path $full)){Send $res ([IO.File]::ReadAllBytes($full)) 'image/jpeg'}else{$res.StatusCode=404;$res.Close()}}
-   '/choose-folder' {$p=Start-Process powershell -ArgumentList '-STA','-Command',"Add-Type -AssemblyName System.Windows.Forms;`$d=New-Object System.Windows.Forms.FolderBrowserDialog;if(`$d.ShowDialog() -eq 'OK'){`$d.SelectedPath|Out-File '$root\folder.txt'}" -Wait -PassThru
-     if(Test-Path "$root\folder.txt"){$photoFolder=(Get-Content "$root\folder.txt" -Raw).Trim()}
-     Json $res @{folder=$photoFolder}}
+   '/set-folder' {$path=$req.QueryString['path']
+     if($path -and (Test-Path $path -PathType Container)){$photoFolder=$path
+       $cfg=@{};if(Test-Path $configPath){try{$cfg=Get-Content $configPath -Raw|ConvertFrom-Json}catch{}}
+       $cfg|Add-Member -NotePropertyName photoFolder -NotePropertyValue $photoFolder -Force
+       $cfg|ConvertTo-Json -Depth 6|Out-File $configPath -Encoding utf8
+       $n=@(Get-ChildItem $photoFolder -Recurse -File -Include *.jpg,*.jpeg,*.png,*.webp).Count
+       Json $res @{ok=$true;folder=$photoFolder;photos=$n}}
+     else{Json $res @{ok=$false;error='folder_not_found'}}}
+   '/choose-folder' {Remove-Item "$root\folder.txt" -ErrorAction SilentlyContinue
+     $chooser=Join-Path $root 'chooser.ps1'
+     @'
+Add-Type -AssemblyName System.Windows.Forms
+$d=New-Object System.Windows.Forms.FolderBrowserDialog
+$d.Description='Elige la carpeta de fotos para el porta retrato'
+$d.ShowNewFolderButton=$true
+$f=New-Object System.Windows.Forms.Form
+$f.TopMost=$true;$f.Width=1;$f.Height=1;$f.StartPosition='CenterScreen';$f.Show()
+if($d.ShowDialog($f) -eq 'OK'){$d.SelectedPath|Out-File (Join-Path $PSScriptRoot 'folder.txt') -Encoding utf8}
+$f.Close()
+'@|Out-File $chooser -Encoding utf8
+     Start-Process powershell -ArgumentList '-STA','-ExecutionPolicy','Bypass','-WindowStyle','Normal','-File',$chooser -Wait
+     if(Test-Path "$root\folder.txt"){$sel=(Get-Content "$root\folder.txt" -Raw).Trim()
+       if($sel -and (Test-Path $sel -PathType Container)){$photoFolder=$sel
+         $cfg=@{};if(Test-Path $configPath){try{$cfg=Get-Content $configPath -Raw|ConvertFrom-Json}catch{}}
+         $cfg|Add-Member -NotePropertyName photoFolder -NotePropertyValue $photoFolder -Force
+         $cfg|ConvertTo-Json -Depth 6|Out-File $configPath -Encoding utf8
+         Json $res @{ok=$true;folder=$photoFolder}}
+       else{Json $res @{ok=$false;error='cancelled'}}}
+     else{Json $res @{ok=$false;error='cancelled'}}}
    '/open' {$url=$req.QueryString['url'];if($url -match '^https://'){Start-Process $url};Json $res @{ok=$true}}
    '/app' {switch($req.QueryString['name']){'Files'{Start-Process explorer.exe}'Calculator'{Start-Process calc.exe}'Settings'{Start-Process 'ms-settings:'}'Task Manager'{Start-Process taskmgr.exe}};Json $res @{ok=$true}}
    '/control' {switch($req.QueryString['action']){
