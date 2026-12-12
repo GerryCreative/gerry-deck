@@ -36,10 +36,14 @@ if (-not $adb) {
     $adb = "$tools\adb.exe"
 }
 
-# Arrancar agente (mata solo el proceso anterior en 8766, no toca PhoneBox en 8765)
+# Arrancar agente: cerrar deck viejo y agente anterior (no toca PhoneBox en 8765)
+Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue |
+  Where-Object { $_.CommandLine -match 'GerryCommandStation|GerryDeck|command-station' } |
+  ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Get-NetTCPConnection -LocalPort 8766 -ErrorAction SilentlyContinue | ForEach-Object {
     Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue
 }
+Start-Sleep 1
 Start-Process powershell -ArgumentList '-WindowStyle','Hidden','-ExecutionPolicy','Bypass','-File',"$dir\agent\agent.ps1"
 Start-Sleep 2
 
@@ -50,9 +54,10 @@ Write-Host 'Si el telefono pide permitir depuracion USB, toca Permitir / Allow.'
 $devices = & $adb devices
 Write-Host $devices
 & $adb install -r "$dir\gerry-deck.apk"
+& $adb shell pm clear mx.gerrycreative.deck | Out-Null
 & $adb reverse tcp:8766 tcp:8766
 & $adb shell am start -n mx.gerrycreative.deck/.MainActivity | Out-Null
 
-Start-Process 'http://127.0.0.1:8766/'
+Start-Process "http://127.0.0.1:8766/?v=$v"
 Write-Host 'Gerry Deck listo: panel en PC http://127.0.0.1:8766/ y app abierta en el telefono.' -ForegroundColor Green
 Write-Host 'PhoneBox no se desinstalo ni se toco.' -ForegroundColor Green
