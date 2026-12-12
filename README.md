@@ -17,3 +17,6 @@ Al tocar avatar: va a conversación dentro del deck, reconocimiento es-MX si el 
 
 ## Límites honestos
 No probado aún en PC/cel de Gerry. Temperaturas/FPS requieren LibreHardwareMonitor/RTSS. Cola Spotify real requiere API/token; en simulación cola mock completa.
+
+## Calidad de voz
+Muse elige la mejor voz femenina es-MX/es-ES disponible, prefiere voces Google/Microsoft/naturales, habla a velocidad 0.96 con tono 1.03, en frases cortas con pausas, sin leer símbolos/emojis/URLs y con cantidades en palabras. En Personalizar se puede cambiar voz y velocidad y probar. La calidad final depende de las voces instaladas en el cel/PC; se recomienda la voz femenina de Google/Android en español si está disponible. Si suena robotizada, instalar/activar esa voz en Ajustes de texto a voz del teléfono.
