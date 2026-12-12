@@ -122,6 +122,7 @@ label{font-size:13px;opacity:.85}
  <h3>Porta retrato</h3>
  <button onclick="chooseFolder()">Elegir carpeta en la PC</button>
  <div class="muted" id="folderLabel">Documents\phone box</div>
+ <label>O escribe la ruta de la carpeta</label><input id="folderInput" placeholder="C:\Users\GERRY\Documents\phone box"><button onclick="setFolder()">Usar esta carpeta</button><div class="muted" id="folderMsg"></div>
  </div>
  <div class="card" style="grid-column:7/13;grid-row:1/7"><h3>Sistema</h3><div id="systemInfo">Cargando…</div>
  <h3>Nota</h3><input id="noteInput" placeholder="Nota rápida" onchange="saveNote()"><div class="muted" id="noteSaved"></div>
@@ -241,7 +242,8 @@ function showPhoto(){
 async function loadPhotos(){if(SIM){showPhoto();return;}
  let d=await agent('/photos.json');photos=d.photos||[];folderLabel.textContent=d.folder||'Documents\\phone box';showPhoto();}
 loadPhotos();setInterval(showPhoto,15000);
-async function chooseFolder(){let d=await agent('/choose-folder');if(d.folder)folderLabel.textContent=d.folder;loadPhotos();}
+async function chooseFolder(){folderMsg.textContent='Abriendo selector en la PC…';let d=await agent('/choose-folder');if(d&&d.ok){folderLabel.textContent=d.folder;folderInput.value=d.folder;folderMsg.textContent='Carpeta guardada.';loadPhotos();}else folderMsg.textContent='No se pudo abrir el selector. Escribe la ruta abajo y toca Usar esta carpeta.';}
+async function setFolder(){let v=folderInput.value.trim();if(!v)return;let d=await agent('/set-folder?path='+encodeURIComponent(v));if(d&&d.ok){folderLabel.textContent=d.folder;folderMsg.textContent='Carpeta guardada: '+d.photos+' fotos.';loadPhotos();}else folderMsg.textContent='Esa carpeta no existe en la PC. Revisa la ruta.';}
 
 // Accesos
 function renderShortcuts(){
