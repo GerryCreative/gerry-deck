@@ -1,0 +1,49 @@
+# Gerry Deck Agent — solo 127.0.0.1, whitelist, sin puertos publicos
+$ErrorActionPreference='SilentlyContinue'
+$root=Split-Path -Parent $MyInvocation.MyCommand.Path
+$panel=Join-Path (Split-Path -Parent $root) 'index.html'
+$configPath=Join-Path $root 'config.json'
+$photoFolder=Join-Path $env:USERPROFILE 'Documents\phone box'
+if(Test-Path $configPath){try{$c=Get-Content $configPath -Raw|ConvertFrom-Json;if($c.photoFolder){$photoFolder=$c.photoFolder}}catch{}}
+$listener=[Net.HttpListener]::new();$listener.Prefixes.Add('http://127.0.0.1:8766/');$listener.Start()
+Write-Host 'Gerry Deck en http://127.0.0.1:8766/'
+function Send($res,$bytes,$type){$res.ContentType=$type;$res.Headers.Add('Cache-Control','no-store');$res.OutputStream.Write($bytes,0,$bytes.Length);$res.Close()}
+function Json($res,$obj){Send $res ([Text.Encoding]::UTF8.GetBytes(($obj|ConvertTo-Json -Depth 6))) 'application/json'}
+while($listener.IsListening){
+ $ctx=$listener.GetContext();$req=$ctx.Request;$res=$ctx.Response;$path=$req.Url.AbsolutePath
+ try{
+  switch($path){
+   '/' {Send $res ([IO.File]::ReadAllBytes($panel)) 'text/html; charset=utf-8'}
+   '/avatar.mp4' {Send $res ([IO.File]::ReadAllBytes((Join-Path (Split-Path -Parent $root) 'avatar.mp4'))) 'video/mp4'}
+   '/photos.json' {$files=@(Get-ChildItem $photoFolder -Recurse -File -Include *.jpg,*.jpeg,*.png,*.webp | ForEach-Object {$_.FullName.Substring($photoFolder.Length).TrimStart('\')})
+     Json $res @{folder=$photoFolder;photos=$files}}
+   '/photo' {$name=$req.QueryString['name'];$full=Join-Path $photoFolder $name
+     if($full.StartsWith($photoFolder) -and (Test-Path $full)){Send $res ([IO.File]::ReadAllBytes($full)) 'image/jpeg'}else{$res.StatusCode=404;$res.Close()}}
+   '/choose-folder' {$p=Start-Process powershell -ArgumentList '-STA','-Command',"Add-Type -AssemblyName System.Windows.Forms;`$d=New-Object System.Windows.Forms.FolderBrowserDialog;if(`$d.ShowDialog() -eq 'OK'){`$d.SelectedPath|Out-File '$root\folder.txt'}" -Wait -PassThru
+     if(Test-Path "$root\folder.txt"){$photoFolder=(Get-Content "$root\folder.txt" -Raw).Trim()}
+     Json $res @{folder=$photoFolder}}
+   '/open' {$url=$req.QueryString['url'];if($url -match '^https://'){Start-Process $url};Json $res @{ok=$true}}
+   '/app' {switch($req.QueryString['name']){'Files'{Start-Process explorer.exe}'Calculator'{Start-Process calc.exe}'Settings'{Start-Process 'ms-settings:'}'Task Manager'{Start-Process taskmgr.exe}};Json $res @{ok=$true}}
+   '/control' {switch($req.QueryString['action']){
+      'lock'{rundll32.exe user32.dll,LockWorkStation}
+      'screen_off'{(Add-Type '[DllImport("user32.dll")]public static extern int SendMessage(int h,int m,int w,int l);' -Name W -PassThru)::SendMessage(-1,0x0112,0xF170,2)}
+      'mute'{$w=New-Object -ComObject WScript.Shell;$w.SendKeys([char]173)}
+      'shutdown'{shutdown.exe /s /t 5}'restart'{shutdown.exe /r /t 5}}
+     Json $res @{ok=$true}}
+   '/volume' {$level=[int]$req.QueryString['level'];$w=New-Object -ComObject WScript.Shell
+     1..50|ForEach-Object{$w.SendKeys([char]174)};1..[math]::Round($level/2)|ForEach-Object{$w.SendKeys([char]175)};Json $res @{ok=$true;level=$level}}
+   '/spotify' {$a=$req.QueryString['action'];$q=$req.QueryString['query'];$w=New-Object -ComObject WScript.Shell
+     switch($a){'play'{$w.SendKeys([char]179)}'next'{$w.SendKeys([char]176)}'prev'{$w.SendKeys([char]177)}
+      default{if($q){Start-Process ("https://open.spotify.com/search/"+[uri]::EscapeDataString($q))}}}
+     Json $res @{ok=$true}}
+   '/now-playing' {$body=@{title='';artist='';album=''}
+     try{Add-Type -AssemblyName System.Runtime.WindowsRuntime
+      $mgr=[Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager,Windows.Media.Control,ContentType=WindowsRuntime]::RequestAsync().GetAwaiter().GetResult()
+      $s=$mgr.GetCurrentSession();if($s){$p=$s.TryGetMediaPropertiesAsync().GetAwaiter().GetResult();$body=@{title=$p.Title;artist=$p.Artist;album=$p.AlbumTitle}}}catch{}
+     Json $res $body}
+   '/config' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$reader.ReadToEnd()|Out-File $configPath -Encoding utf8;Json $res @{ok=$true}}
+     elseif(Test-Path $configPath){Send $res ([IO.File]::ReadAllBytes($configPath)) 'application/json'}else{Json $res @{}}}
+   default {$res.StatusCode=404;$res.Close()}
+  }
+ }catch{$res.StatusCode=500;$res.Close()}
+}
