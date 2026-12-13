@@ -53,6 +53,7 @@ $f.Close()
    '/control' {switch($req.QueryString['action']){
       'lock'{rundll32.exe user32.dll,LockWorkStation}
       'screen_off'{(Add-Type '[DllImport("user32.dll")]public static extern int SendMessage(int h,int m,int w,int l);' -Name W -PassThru)::SendMessage(-1,0x0112,0xF170,2)}
+      'screen_on'{(Add-Type '[DllImport("user32.dll")]public static extern int SendMessage(int h,int m,int w,int l);[DllImport("user32.dll")]public static extern void mouse_event(int f,int x,int y,int d,int e);' -Name W2 -PassThru)::SendMessage(-1,0x0112,0xF170,-1);(Add-Type '[DllImport("user32.dll")]public static extern void mouse_event(int f,int x,int y,int d,int e);' -Name W3 -PassThru)::mouse_event(1,1,1,0,0)}
       'mute'{$w=New-Object -ComObject WScript.Shell;$w.SendKeys([char]173)}
       'shutdown'{shutdown.exe /s /t 5}'restart'{shutdown.exe /r /t 5}}
      Json $res @{ok=$true}}
