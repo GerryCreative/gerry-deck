@@ -9,7 +9,7 @@ global.window=global;global.addEventListener=()=>{};global.location={protocol:'f
 global.innerWidth=1280;global.speechSynthesis={getVoices:()=>[{name:'Paulina',lang:'es-MX'},{name:'Google US English',lang:'en-US'}],cancel(){},speak(u){global.__spoken=u.text}};
 global.SpeechSynthesisUtterance=function(t){this.text=t};
 global.fetch=(u)=>String(u).includes('itunes')?Promise.resolve({json:async()=>({results:[{artworkUrl100:'https://is1-ssl.mzstatic.com/image/thumb/test/100x100bb.jpg'}]})}):Promise.resolve({json:async()=>({pedidos:[['h'],['P','2026-11-22','','Karla','Esfera','10','475','0','475','','Pendiente']],filamento:[['h'],['Rojo','PLA','1000','949','51','Bajo']],ventas:[['h'],['V','2026-12-11','X','1','20','510','','','205']],gastos:[['h'],['G','2026-12-12','FB','329.24']]})});
-['clock','date','weather','photoImg','photoName','shortcutsHome','shortcutGrid','spotifyHome','spotifyBig','queue','pedidos','filamento','ventas','avatar','avatar2','museState','voiceState','voiceInfo','chatLog','chatInput','progressCards','pcState','pcState2','volLabel','volBar','widgetToggles','folderLabel','noteInput','noteSaved','checklist','checkInput','systemInfo','radiusLabel','scName','scUrl','log','pages','quoteCard','qGrams','qQty','qHours','qMins','qKey','qSilk'].forEach(id=>global[id]=el(id));
+['clock','date','weather','photoImg','shortcutsHome','shortcutGrid','spotifyHome','spotifyBig','queue','pedidos','filamento','ventas','avatar','avatar2','museState','voiceState','voiceInfo','chatLog','chatInput','progressCards','pcState','pcState2','volLabel','volBar','widgetToggles','folderLabel','noteInput','noteSaved','checklist','checkInput','systemInfo','radiusLabel','scName','scUrl','log','pages','quoteCard','qGrams','qQty','qHours','qMins','qKey','qSilk'].forEach(id=>global[id]=el(id));
 global.pages={addEventListener(){},body:{classList:{add(){},remove(){},toggle(){}}},scrollTo(){}};
 [...html.matchAll(/id="([A-Za-z0-9_]+)"/g)].forEach(m=>{if(!global[m[1]])global[m[1]]=el(m[1])});
 eval(js);
@@ -22,7 +22,7 @@ eval(js);
  checks.push(['ventas total',ventas.innerHTML.includes('$510')]);
  window.__deck.goPage(2);checks.push(['tabs pagina',true]);
  window.__deck.setTheme('#14b8a6');checks.push(['tema',true]);
- window.__deck.showPhoto();checks.push(['foto rota',photoName.textContent.length>0]);
+ window.__deck.showPhoto();checks.push(['foto sin nombre y fill',!html.includes('id="photoName"')&&html.includes('object-fit:fill')&&photoImg.src.length>0]);
  await window.__deck.openShortcut(0);checks.push(['acceso PC simulado',window.__lastAction.includes('MakerWorld')]);
  await window.__deck.control('mute');checks.push(['control mute',pcState.textContent.includes('mute')]);
  await window.__deck.volume(10);checks.push(['volumen',spotifyHome.innerHTML.includes('60%')]);
@@ -53,6 +53,92 @@ eval(js);
  await new Promise(r=>setTimeout(r,300));
  checks.push(['spotify portada iTunes en widget',spotifyBig.innerHTML.includes('600x600')&&spotifyBig.innerHTML.includes('spCover')]);
  checks.push(['spotify sin T placeholder',!spotifyBig.innerHTML.includes('>T<')]);
+
+ // v1.8 aprende preguntando
+ let u1=window.__deck.museReply('modo prueba xyz');
+ checks.push(['desconocido pregunta que hacer',u1.includes('No sé qué es eso todavía')&&u1.includes('modo prueba xyz')]);
+ let u2=window.__deck.museReply('sube el volumen al 80');
+ checks.push(['ensena volumen 80 confirma',u2.includes('Ya aprendí')&&u2.includes('80')]);
+ let u3=window.__deck.museReply('modo prueba xyz');
+ checks.push(['repite frase ejecuta volumen 80',u3.includes('80')&&spotifyHome.innerHTML.includes('80%')]);
+ let d1=window.__deck.museReply('pon el volumen al 35 por ciento');
+ checks.push(['volumen directo porcentaje',d1.includes('35')&&spotifyHome.innerHTML.includes('35%')]);
+ window.__deck.museReply('modo enfoque');
+ let e1=window.__deck.museReply('abre MakerWorld');
+ checks.push(['ensena abrir acceso',e1.includes('Ya aprendí')&&e1.includes('MakerWorld')]);
+ let e2=window.__deck.museReply('modo enfoque');
+ checks.push(['repite abre MakerWorld',e2.includes('MakerWorld')]);
+ window.__deck.museReply('saludame bonito');
+ let e3=window.__deck.museReply('di hola Gerry, a darle');
+ checks.push(['ensena decir respuesta',e3.includes('Ya aprendí')]);
+ checks.push(['repite dice respuesta',window.__deck.museReply('saludame bonito').includes('hola Gerry')]);
+ checks.push(['lista aprendidos en Personalizar',learnedList.innerHTML.includes('modo prueba xyz')&&learnedList.innerHTML.includes('Borrar')]);
+ let items=[...learnedList.innerHTML.matchAll(/“([^”]+)”[\s\S]*?deleteLearned\((\d+)\)/g)];
+ let delIdx=items.find(m=>m[1]==='modo prueba xyz');
+ window.__deck.deleteLearned(+delIdx[2]);
+ checks.push(['borrar aprendido',!learnedList.innerHTML.includes('modo prueba xyz')]);
+ checks.push(['version v2.5 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v2.5</b>')]);
+ checks.push(['now-playing parse playing numerico',html.includes('d.status==4')&&html.includes('setInterval(loadNowPlaying,2500)')]);
+ let agentPs=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/agent/agent.ps1','utf8');
+ checks.push(['agente enumera sesiones Spotify playing',agentPs.includes('GetSessions()')&&agentPs.includes('PlaybackStatus -eq 4')&&agentPs.includes('Await-WinRT')]);
+ checks.push(['agente fallback ventana Spotify',agentPs.includes('MainWindowTitle')&&agentPs.includes('SpotifyWindowTitle')]);
+
+ // v2.4 multi-órdenes
+ checks.push(['split pausa y bloquea',window.__deck.splitOrders('pausa la música y bloquea la computadora').length===2]);
+ let m1=await window.__deck.museReplyMulti('pausa la música y bloquea la computadora');
+ checks.push(['multi pausa+bloquea ejecuta 2',m1.includes('hice 2')&&/pausa/i.test(m1)&&/bloqueando/.test(m1)]);
+ let m2=await window.__deck.museReplyMulti('pon Queen, sube el volumen al 80 y abre MakerWorld');
+ checks.push(['multi Queen+volumen+MakerWorld 3',m2.includes('hice 3')&&m2.includes('Queen')&&m2.includes('80')&&m2.includes('MakerWorld')]);
+ let m3=await window.__deck.museReplyMulti('pedidos, ventas y filamento');
+ checks.push(['multi pedidos ventas filamento 3',m3.includes('hice 3')&&/Karla/.test(m3)&&/Ventas/.test(m3)&&/filamento/i.test(m3)]);
+ let m4=await window.__deck.museReplyMulti('pausa la música, bloquea la computadora, sube el volumen al 60, abre MakerWorld y dime la hora');
+ checks.push(['multi 5 ordenes',m4.includes('hice 5')]);
+ let m5=await window.__deck.museReplyMulti('ventas y modo desconocido xyz');
+ checks.push(['multi desconocida ejecuta demas y pregunta',m5.includes('hice 1')&&m5.includes('¿Qué quieres que haga')]);
+ checks.push(['cotizacion no se rompe',window.__deck.splitOrders('cotiza llavero 40 gramos, 1 hora').length===1]);
+
+
+ // v2.5 vocabulario amplio
+ window.__deck.museReply('cancela');
+ await window.__deck.spotifyPause();
+ let v1=window.__deck.museReply('apaga la música');
+ checks.push(['apaga la musica ya en pausa no enciende',/ya estaba en pausa/i.test(v1)]);
+ let v2=window.__deck.museReply('pon play');
+ checks.push(['pon play reproduce',/play|sonando/i.test(v2)&&spotifyHome.innerHTML.includes('Pausado')===false]);
+ let v3=window.__deck.museReply('pon play');
+ checks.push(['pon play otra vez no pausa',/ya está sonando/i.test(v3)]);
+ let v4=window.__deck.museReply('apaga la música');
+ checks.push(['apaga la musica pausa',/pausa|apagada/i.test(v4)]);
+ checks.push(['enciende la musica',/play/i.test(window.__deck.museReply('enciende la música'))]);
+ checks.push(['prende la musica ya sonando',/ya está sonando/i.test(window.__deck.museReply('prende la música'))]);
+ checks.push(['continua la musica',/sonando|play/i.test(window.__deck.museReply('continúa la música'))]);
+ checks.push(['para la musica',/pausa|apagada/i.test(window.__deck.museReply('para la música'))]);
+ checks.push(['dale play',/play/i.test(window.__deck.museReply('dale play'))]);
+ checks.push(['salta la cancion',/siguiente/i.test(window.__deck.museReply('salta la canción'))]);
+ checks.push(['brinca la cancion',/siguiente/i.test(window.__deck.museReply('brinca la canción'))]);
+ checks.push(['regresa la cancion',/anterior/i.test(window.__deck.museReply('regresa la canción'))]);
+ checks.push(['parse apaga musica',window.__deck.parseAction('apaga la música').type==='pause']);
+ checks.push(['parse pon play',window.__deck.parseAction('pon play').type==='play']);
+ checks.push(['parse reproduce Queen artista',window.__deck.parseAction('reproduce Queen').type==='artist']);
+ let mv=await window.__deck.museReplyMulti('apaga la música, pon play y bloquea la computadora');
+ checks.push(['multi vocabulario 3',mv.includes('hice 3')]);
+ // defaults visibles y borrables sin resembrar
+ checks.push(['defaults sembrados visibles',learnedList.innerHTML.includes('pon play')&&learnedList.innerHTML.includes('apaga la música')&&window.__deck.DEFAULT_LEARNED.length>=20]);
+ let items2=[...learnedList.innerHTML.matchAll(/“([^”]+)”[\s\S]*?deleteLearned\((\d+)\)/g)];
+ let dIdx=items2.find(m=>m[1]==='pon play');
+ window.__deck.deleteLearned(+dIdx[2]); window.__deck.seedDefaultCommands(); window.__deck.renderLearned();
+ checks.push(['borrar default no resiembra',!learnedList.innerHTML.includes('“pon play”')]);
+ // cola exacta en simulación
+ window.__queue=[{name:'A',artist:'X',uri:'spotify:track:aaaaaaaaaaaaaaaaaaaaaa'},{name:'B',artist:'Y',uri:'spotify:track:bbbbbbbbbbbbbbbbbbbbbb'}];
+ let qt=await window.__deck.playQueueItem(1);
+ checks.push(['cola salta exacto por identidad',qt===true&&window.__lastAction.includes('Saltando a B')]);
+ window.__queue=[{name:'C',artist:'Z',uri:'spotify:track:cccccccccccccccccccccc'}];
+ let qt2=await window.__deck.playQueueItem(0);
+ checks.push(['cola item presente salta',qt2===true]);
+ // salvapantallas horario
+ checks.push(['noche 0 y 6, no 7 ni 23',window.__deck.isNightHour(0)&&window.__deck.isNightHour(6)&&!window.__deck.isNightHour(7)&&!window.__deck.isNightHour(23)]);
+ checks.push(['salvapantallas overlay reloj tenue',html.includes('id="screensaver"')&&html.includes('ssClock')&&html.includes('10000')]);
+
  console.log(checks.map(c=>(c[1]?'PASS ':'FAIL ')+c[0]).join('\n'));
  console.log('TOTAL',checks.filter(c=>c[1]).length+'/'+checks.length);
 process.exit(0);})();
