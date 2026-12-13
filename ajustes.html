@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ajustes Gerry Deck v2.9</title>
+<title>Ajustes Gerry Deck v3.0</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#12122b;--text:#fff;--muted:#aab}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);padding:16px 16px 110px}
@@ -90,7 +90,7 @@ config.shortcuts=config.shortcuts||[{name:'MakerWorld',url:'https://makerworld.c
 config.learnedCommands=config.learnedCommands||[];config.deletedRoutines=config.deletedRoutines||[];
 if(config.showLabels===undefined)config.showLabels=true;
 const DEFAULT_ROUTINES=[
- {id:'ya-me-voy',name:'Ya me voy',triggers:['ya me voy'],desc:'Silencia, bloquea la computadora y apaga la pantalla.',reply:'Vale, cuídate.',default:true,actions:[{type:'mute',label:'silenciar la PC'},{type:'lock',label:'bloquear la computadora'},{type:'screen_off',label:'apagar la pantalla de la PC'}]},
+ {id:'ya-me-voy',name:'Ya me voy',triggers:['ya me voy'],desc:'Pausa la música, silencia, bloquea la computadora y apaga la pantalla.',reply:'Vale, cuídate.',default:true,actions:[{type:'pause',label:'pausar la música'},{type:'mute',label:'silenciar la PC'},{type:'lock',label:'bloquear la computadora'},{type:'screen_off',label:'apagar la pantalla de la PC'}]},
  {id:'ya-llegue',name:'Ya llegué / a chambear',triggers:['ya llegué','ya llegue','vamos a chambear','vamos a trabajar','a trabajar','a chambear','llegué','llegue','a darle'],desc:'Prende la pantalla, quita el silencio, volumen al 30% y pone música en Spotify. Windows no desbloquea con contraseña: queda en pantalla de bloqueo.',reply:'Bueno, vamos a trabajar.',default:true,actions:[{type:'screen_on',label:'prender la pantalla'},{type:'unmute',label:'quitar el silencio de la PC'},{type:'volume_set',value:30,label:'ajustar el volumen de la PC al 30%'},{type:'spotify_music',label:'poner música en Spotify de la PC'}]}
 ];
 if(Array.isArray(config.routines))config.routines.forEach(r=>{let d=DEFAULT_ROUTINES.find(x=>x.id===r.id);if(d){if(!r.reply)r.reply=d.reply;r.triggers=[...new Set([...(r.triggers||[]),...d.triggers])];}});
