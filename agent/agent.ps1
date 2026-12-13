@@ -4,6 +4,7 @@ $root=Split-Path -Parent $MyInvocation.MyCommand.Path
 $panel=Join-Path (Split-Path -Parent $root) 'index.html'
 $configPath=Join-Path $root 'config.json'
 $inboxPath=Join-Path $root 'inbox.json'
+$cameraIdPath=Join-Path $root 'camera-id.txt'
 $photoFolder=Join-Path $env:USERPROFILE 'Documents\phone box'
 if(Test-Path $configPath){try{$c=Get-Content $configPath -Raw|ConvertFrom-Json;if($c.photoFolder){$photoFolder=$c.photoFolder}}catch{}}
 
@@ -300,6 +301,8 @@ $f.Close()
       try{$gh=Get-Command gh -ErrorAction SilentlyContinue;if($gh){$b64=[Convert]::ToBase64String([IO.File]::ReadAllBytes($inboxPath));$sha='';try{$sha=(gh api repos/GerryCreative/phonebox-muse/contents/inbox.json --jq .sha 2>$null)}catch{};$args=@('api','-X','PUT','repos/GerryCreative/phonebox-muse/contents/inbox.json','-f','message=Inbox deck Muse','-f',"content=$b64");if($sha){$args+=@('-f',"sha=$sha")};gh @args 2>$null|Out-Null;if($LASTEXITCODE -eq 0){$published=$true}}}catch{}
       Json $res @{ok=$true;id=$item.id;published=$published}}
      elseif(Test-Path $inboxPath){Send $res ([IO.File]::ReadAllBytes($inboxPath)) 'application/json'}else{Json $res @{messages=@()}}}
+   '/camera-id' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json;$id=[string]$obj.id}catch{$id=''};if($id -match '^gerry-deck-cam-[0-9a-f]{32}$'){$id|Out-File $cameraIdPath -Encoding ascii -NoNewline;Json $res @{ok=$true;id=$id}}else{Json $res @{ok=$false}}}
+     elseif(Test-Path $cameraIdPath){$id=(Get-Content $cameraIdPath -Raw).Trim();Json $res @{id=$id}}else{Json $res @{id=''}}}
    '/config' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();
       try{$obj=$body|ConvertFrom-Json;if(-not $obj.version){$obj|Add-Member -NotePropertyName version -NotePropertyValue ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) -Force}
       $obj|Add-Member -NotePropertyName updatedAt -NotePropertyValue (Get-Date).ToString('o') -Force
