@@ -1,10 +1,27 @@
-# Simulación v1.7 — cotizador + portada Spotify
-- Cotizador voz/texto/formulario: costo g/1000*kg + horas*3.10 + argolla $2 llavero; PLA $400/kg, silk $450/kg; calculadora costo*1.7; sugerido +$8 chico/+$10 mediano/+$15 grande/+$20 XL, nunca final, sin IVA
-- Ejemplos PASS: llavero 40g 1h = costo $21, calculadora $36, sugerido $46; llavero 8.25g 30m37s = $7/$12/$20
-- Mayoreo interno 10-19 5%, 20-49 8%, 50+ 13%, unitario hacia arriba, total, anticipo 50%/saldo, sin % al cliente: PASS
-- Sin gramos/tiempo pregunta y completa con siguiente mensaje: PASS
-- Spotify widget teléfono: portada cuadrada redondeada izquierda (128px grande/84px Home), fondo difuminado de portada, título/artista, progreso, controles, volumen slider: PASS layout/código
-- Portada real: agente /now-playing devuelve cover base64 del Thumbnail de sesión multimedia Windows (cache por canción); fallback iTunes Search API por artista+título (600x600); fallback final ícono Spotify, nunca T: PASS simulación iTunes, real pendiente PC
-- Suite sim/test_deck.js: 28/28 PASS, JS node --check OK
-- Mantiene v1.6 estética/cache/voz/etiquetas/volumen/Home 10s/Guardar sync
-- No probado en cel/PC real: thumbnail Spotify Windows, cotización por voz real, TTS
+# Simulación v1.8 — Muse aprende preguntando
+Test DOM/lógica node sim/test_deck.js: 38/38 PASS. JS node --check OK.
+Nuevos checks v1.8:
+- Desconocido “modo taller” → Muse pregunta: No sé qué es eso todavía. ¿Qué quieres que haga cuando me digas “modo taller”?
+- Enseñanza “sube el volumen al 80” → confirma Ya aprendí; repetir “modo taller” ejecuta volumen PC 80%.
+- Volumen directo “pon el volumen al 35 por ciento” funciona sin enseñar.
+- Enseñar abrir MakerWorld y decir respuesta personalizada; repetir ejecuta.
+- Lista de aprendidos en Personalizar con Borrar; borrar quita el comando.
+- Se mantiene v1.7: cotizador, portada Spotify, estética, voz, etiquetas, slider, Home 10s, Guardar sync.
+Aprendidos en config.learnedCommands, guardados y sincronizados con Guardar/saveAndSync.
+SHA-256 index.html local: 1ce36046c868914d7f05d13d42b8fa6976ba9d2c2faf38bd9586d788e5b376cd
+No probado en cel/PC real: enseñanza por voz real, volumen PC real, TTS audible.
+
+## v2.0
+- Porta retrato solo foto, sin nombre, object-fit fill, estatica sin scroll.
+- Spotify now-playing: enumera sesiones WinRT, elige Spotify/Playing, Await-WinRT AsTask, fallback titulo ventana Spotify, panel refresca 2.5s y tolera vacios transitorios.
+- Simulacion 42/42 PASS.
+
+## v2.4 multi-órdenes
+Simulación test_deck.js: 49/49 PASS. Pausa+bloquea, Queen+volumen80+MakerWorld, pedidos/ventas/filamento, 5 órdenes, desconocida ejecuta demás y pregunta para aprender, cotización no se rompe.
+
+## v2.5
+- Vocabulario amplio: pon/dale play, enciende/prende/continúa la música reproducen sin pausar si ya suena; apaga/para/detén/quita la música pausan sin encender si ya está en pausa; salta/brinca siguiente; regresa anterior.
+- Cola: antes de saltar refresca queue.json + now-playing, recalcula por uri/título, si cambió/desactualizada avisa y no salta a ciegas; salto exacto dentro de la lista verificando now-playing.
+- Salvapantallas nocturno 00:00-07:00: solo reloj tenue, tocar despierta, 10 s inactividad vuelve; fuera de horario Home a los 10 s.
+- Comandos de Gerry sembrados por defecto, visibles y borrables en Personalizar (borrar no resiembra).
+- Simulación test_deck.js: 71/71 PASS.
