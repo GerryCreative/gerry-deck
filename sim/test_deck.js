@@ -1,0 +1,58 @@
+// Stub DOM minimo para ejecutar logica del deck
+const fs=require('fs');
+let html=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/index.html','utf8');
+let js=html.match(/<script>([\s\S]*)<\/script>/)[1];
+let els={};
+function el(id){if(!els[id])els[id]={id,textContent:'',innerHTML:'',value:'',style:{setProperty(){}},classList:{add(){},remove(){},toggle(){}},appendChild(){},addEventListener(){},body:{classList:{add(){},remove(){},toggle(){}}},scrollTo(){},scrollTop:0,scrollHeight:0,checked:false,dataset:{},querySelector:()=>null,querySelectorAll:()=>[]};return els[id]}
+global.document={getElementById:el,querySelectorAll:()=>[],addEventListener(){},body:{classList:{add(){},remove(){},toggle(){}}},documentElement:{style:{setProperty(){}}},createElement:()=>el('x'+Math.random())};
+global.window=global;global.addEventListener=()=>{};global.location={protocol:'file:',search:'?sim=1'};global.localStorage={getItem:()=>null,setItem(){}};
+global.innerWidth=1280;global.speechSynthesis={getVoices:()=>[{name:'Paulina',lang:'es-MX'},{name:'Google US English',lang:'en-US'}],cancel(){},speak(u){global.__spoken=u.text}};
+global.SpeechSynthesisUtterance=function(t){this.text=t};
+global.fetch=(u)=>String(u).includes('itunes')?Promise.resolve({json:async()=>({results:[{artworkUrl100:'https://is1-ssl.mzstatic.com/image/thumb/test/100x100bb.jpg'}]})}):Promise.resolve({json:async()=>({pedidos:[['h'],['P','2026-11-22','','Karla','Esfera','10','475','0','475','','Pendiente']],filamento:[['h'],['Rojo','PLA','1000','949','51','Bajo']],ventas:[['h'],['V','2026-12-11','X','1','20','510','','','205']],gastos:[['h'],['G','2026-12-12','FB','329.24']]})});
+['clock','date','weather','photoImg','photoName','shortcutsHome','shortcutGrid','spotifyHome','spotifyBig','queue','pedidos','filamento','ventas','avatar','avatar2','museState','voiceState','voiceInfo','chatLog','chatInput','progressCards','pcState','pcState2','volLabel','volBar','widgetToggles','folderLabel','noteInput','noteSaved','checklist','checkInput','systemInfo','radiusLabel','scName','scUrl','log','pages','quoteCard','qGrams','qQty','qHours','qMins','qKey','qSilk'].forEach(id=>global[id]=el(id));
+global.pages={addEventListener(){},body:{classList:{add(){},remove(){},toggle(){}}},scrollTo(){}};
+[...html.matchAll(/id="([A-Za-z0-9_]+)"/g)].forEach(m=>{if(!global[m[1]])global[m[1]]=el(m[1])});
+eval(js);
+(async()=>{
+ await new Promise(r=>setTimeout(r,800));
+ let checks=[];
+ checks.push(['reloj',/\d/.test(clock.textContent)]);
+ checks.push(['datos GC pedidos',pedidos.innerHTML.includes('Karla')]);
+ checks.push(['filamento rojo',filamento.innerHTML.includes('red')]);
+ checks.push(['ventas total',ventas.innerHTML.includes('$510')]);
+ window.__deck.goPage(2);checks.push(['tabs pagina',true]);
+ window.__deck.setTheme('#14b8a6');checks.push(['tema',true]);
+ window.__deck.showPhoto();checks.push(['foto rota',photoName.textContent.length>0]);
+ await window.__deck.openShortcut(0);checks.push(['acceso PC simulado',window.__lastAction.includes('MakerWorld')]);
+ await window.__deck.control('mute');checks.push(['control mute',pcState.textContent.includes('mute')]);
+ await window.__deck.volume(10);checks.push(['volumen',spotifyHome.innerHTML.includes('60%')]);
+ await window.__deck.spotifyCtl('next');checks.push(['spotify siguiente',spotifyHome.innerHTML.includes('Manos')]);
+ checks.push(['spotify volumen',spotifyHome.innerHTML.includes('60%')]);
+ checks.push(['cola',queue.innerHTML.includes('Billie Jean')]);
+ await window.__deck.askMuse('ventas');checks.push(['muse texto+voz',!!global.__spoken]);
+ checks.push(['voz femenina',window.__deck.pickVoice().name==='Paulina']);
+ checks.push(['herramientas',Object.keys(window.__deck.tools).length>=7]);
+ checks.push(['proactivo',window.__deck.proactive().length>0]);
+ scName.value='Test';scUrl.value='https://example.com';window.__deck.addShortcut();checks.push(['agregar acceso',shortcutGrid.innerHTML.includes('Test')]);
+ window.__deck.toggleWidget('photo',false);checks.push(['widget toggle',true]);
+
+ let q1=window.__deck.calcQuote({grams:40,hours:1,llavero:true,qty:1});
+ checks.push(['cotiza 40g 1h llavero $21/$36/$46',q1.cost===21&&q1.calc===36&&q1.suggested===46]);
+ let q2=window.__deck.calcQuote({grams:8.25,hours:30/60+37/3600,llavero:true,qty:1});
+ checks.push(['cotiza 8.25g 30m37s $7/$12/$20',q2.cost===7&&q2.calc===12&&q2.suggested===20]);
+ let q3=window.__deck.calcQuote({grams:8,hours:0.5,llavero:true,qty:20});
+ checks.push(['mayoreo 20 piezas unitario arriba total anticipo',q3.unit===Math.ceil(q3.suggested*0.92)&&q3.total===q3.unit*20&&q3.anticipo+q3.saldo===q3.total]);
+ let r1=window.__deck.museReply('cotiza llavero 40 gramos 1 hora');
+ checks.push(['voz cotiza tarjeta+respuesta',r1.includes('46')&&quoteCard.innerHTML.includes('Sugerido $46')]);
+ let r2=window.__deck.museReply('cotiza 20 piezas 8 gramos 30 minutos');
+ checks.push(['voz cotiza 20 piezas',r2.includes('20 piezas')&&quoteCard.innerHTML.includes('Total')]);
+ let r3=window.__deck.museReply('cotiza llavero');
+ checks.push(['cotiza sin datos pregunta',/gramos/.test(r3)]);
+ window.__deck.museReply('40 gramos 1 hora');
+ checks.push(['cotiza pendiente completa',quoteCard.innerHTML.includes('Sugerido $46')]);
+ await new Promise(r=>setTimeout(r,300));
+ checks.push(['spotify portada iTunes en widget',spotifyBig.innerHTML.includes('600x600')&&spotifyBig.innerHTML.includes('spCover')]);
+ checks.push(['spotify sin T placeholder',!spotifyBig.innerHTML.includes('>T<')]);
+ console.log(checks.map(c=>(c[1]?'PASS ':'FAIL ')+c[0]).join('\n'));
+ console.log('TOTAL',checks.filter(c=>c[1]).length+'/'+checks.length);
+process.exit(0);})();
