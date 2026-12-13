@@ -1,9 +1,9 @@
 # Gerry Deck - instalador tipo PhoneBox
-# Uso: irm https://raw.githubusercontent.com/GerryCreative/gerry-deck/83bff1f91539add165c1d7936e3d818a066aea0c/setup.ps1 | iex
+# Uso: irm https://raw.githubusercontent.com/GerryCreative/gerry-deck/43df73d7960f51cd94afde85d902a02cd72e55ea/setup.ps1 | iex
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $dir = "$env:LOCALAPPDATA\GerryDeck"
-$base = 'https://raw.githubusercontent.com/GerryCreative/gerry-deck/83bff1f91539add165c1d7936e3d818a066aea0c'
+$base = 'https://raw.githubusercontent.com/GerryCreative/gerry-deck/43df73d7960f51cd94afde85d902a02cd72e55ea'
 $rel = 'https://github.com/GerryCreative/gerry-deck/releases/download/v1.4'
 $v = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
 New-Item -ItemType Directory -Force "$dir\agent" | Out-Null
