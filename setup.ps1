@@ -13,6 +13,10 @@ foreach ($f in @('index.html','avatar.mp4')) {
     Invoke-WebRequest "$base/$f`?v=$v" -OutFile "$dir\$f" -UseBasicParsing
 }
 Invoke-WebRequest "$base/agent/agent.ps1`?v=$v" -OutFile "$dir\agent\agent.ps1" -UseBasicParsing
+Write-Host 'Verificando version descargada...' -ForegroundColor Cyan
+$html = Get-Content "$dir\index.html" -Raw
+if ($html -notmatch 'Gerry Deck v2\.0') { throw 'La version descargada no es v2.0. Revisa internet y vuelve a correr el instalador.' }
+Write-Host 'Version v2.0 descargada correctamente.' -ForegroundColor Green
 
 # Descargar APK y verificar hash
 Write-Host 'Descargando app para el telefono...' -ForegroundColor Cyan
@@ -46,7 +50,11 @@ Get-NetTCPConnection -LocalPort 8766 -ErrorAction SilentlyContinue | ForEach-Obj
 }
 Start-Sleep 1
 Start-Process powershell -ArgumentList '-WindowStyle','Hidden','-ExecutionPolicy','Bypass','-File',"$dir\agent\agent.ps1"
-Start-Sleep 2
+Start-Sleep 3
+try { $served = Invoke-WebRequest "http://127.0.0.1:8766/?v=$v" -UseBasicParsing -TimeoutSec 5
+  if ($served.Content -match 'Gerry Deck v2\.0') { Write-Host 'Agente sirviendo v2.0 correctamente.' -ForegroundColor Green }
+  else { Write-Host 'OJO: el agente todavia sirve una version anterior.' -ForegroundColor Yellow }
+} catch { Write-Host 'OJO: el agente no respondio todavia.' -ForegroundColor Yellow }
 
 # Instalar en el telefono si esta conectado
 Write-Host 'Buscando telefono por USB...' -ForegroundColor Cyan
