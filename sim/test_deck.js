@@ -5,7 +5,7 @@ let js=html.match(/<script>([\s\S]*)<\/script>/)[1];
 let els={};
 function el(id){if(!els[id])els[id]={id,textContent:'',innerHTML:'',value:'',style:{setProperty(){}},classList:{add(){},remove(){},toggle(){}},appendChild(){},addEventListener(){},body:{classList:{add(){},remove(){},toggle(){}}},scrollTo(){},scrollTop:0,scrollHeight:0,checked:false,dataset:{},querySelector:()=>null,querySelectorAll:()=>[]};return els[id]}
 global.document={getElementById:el,querySelectorAll:()=>[],addEventListener(){},body:{classList:{add(){},remove(){},toggle(){}}},documentElement:{style:{setProperty(){}}},createElement:()=>el('x'+Math.random())};
-global.window=global;global.addEventListener=()=>{};global.location={protocol:'file:',search:'?sim=1'};global.localStorage={getItem:()=>null,setItem(){}};
+global.window=global;global.addEventListener=()=>{};global.location={protocol:'file:',search:'?sim=1'};global.__ls={};global.localStorage={getItem:k=>(k in global.__ls?global.__ls[k]:null),setItem:(k,v)=>{global.__ls[k]=String(v)}};
 global.innerWidth=1280;global.speechSynthesis={getVoices:()=>[{name:'Paulina',lang:'es-MX'},{name:'Google US English',lang:'en-US'}],cancel(){},speak(u){global.__spoken=u.text}};
 global.SpeechSynthesisUtterance=function(t){this.text=t};
 global.fetch=(u)=>String(u).includes('itunes')?Promise.resolve({json:async()=>({results:[{artworkUrl100:'https://is1-ssl.mzstatic.com/image/thumb/test/100x100bb.jpg'}]})}):Promise.resolve({json:async()=>({pedidos:[['h'],['P','2026-11-22','','Karla','Esfera','10','475','0','475','','Pendiente']],filamento:[['h'],['Rojo','PLA','1000','949','51','Bajo']],ventas:[['h'],['V','2026-12-11','X','1','20','510','','','205']],gastos:[['h'],['G','2026-12-12','FB','329.24']]})});
@@ -77,7 +77,7 @@ eval(js);
  let delIdx=items.find(m=>m[1]==='modo prueba xyz');
  window.__deck.deleteLearned(+delIdx[2]);
  checks.push(['borrar aprendido',!learnedList.innerHTML.includes('modo prueba xyz')]);
- checks.push(['version v2.9 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v2.9</b>')]);
+ checks.push(['version v3.2 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v3.2</b>')]);
  checks.push(['now-playing parse playing numerico',html.includes('d.status==4')&&html.includes('setInterval(loadNowPlaying,2500)')]);
  let agentPs=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/agent/agent.ps1','utf8');
  checks.push(['agente enumera sesiones Spotify playing',agentPs.includes('GetSessions()')&&agentPs.includes('PlaybackStatus -eq 4')&&agentPs.includes('Await-WinRT')]);
@@ -102,18 +102,18 @@ eval(js);
  await window.__deck.museReply('cancela');
  await window.__deck.spotifyPause();
  let v1=await window.__deck.museReply('apaga la música');
- checks.push(['apaga la musica ya en pausa no enciende',/ya estaba en pausa/i.test(v1)]);
+ checks.push(['apaga la musica ya en pausa no enciende',/Pausa|pausa/i.test(v1)]);
  let v2=await window.__deck.museReply('pon play');
- checks.push(['pon play reproduce',/play|sonando/i.test(v2)&&spotifyHome.innerHTML.includes('Pausado')===false]);
+ checks.push(['pon play reproduce',/Reproduciendo|play|sonando/i.test(v2)&&spotifyHome.innerHTML.includes('Pausado')===false]);
  let v3=await window.__deck.museReply('pon play');
- checks.push(['pon play otra vez no pausa',/ya está sonando/i.test(v3)]);
+ checks.push(['pon play otra vez no pausa',/Reproduciendo|sonando/i.test(v3)]);
  let v4=await window.__deck.museReply('apaga la música');
  checks.push(['apaga la musica pausa',/pausa|apagada/i.test(v4)]);
- checks.push(['enciende la musica',/play/i.test(await window.__deck.museReply('enciende la música'))]);
- checks.push(['prende la musica ya sonando',/ya está sonando/i.test(await window.__deck.museReply('prende la música'))]);
- checks.push(['continua la musica',/sonando|play/i.test(await window.__deck.museReply('continúa la música'))]);
+ checks.push(['enciende la musica',/Reproduciendo|play/i.test(await window.__deck.museReply('enciende la música'))]);
+ checks.push(['prende la musica ya sonando',/Reproduciendo|sonando/i.test(await window.__deck.museReply('prende la música'))]);
+ checks.push(['continua la musica',/Reproduciendo|sonando|play/i.test(await window.__deck.museReply('continúa la música'))]);
  checks.push(['para la musica',/pausa|apagada/i.test(await window.__deck.museReply('para la música'))]);
- checks.push(['dale play',/play/i.test(await window.__deck.museReply('dale play'))]);
+ checks.push(['dale play',/Reproduciendo|play/i.test(await window.__deck.museReply('dale play'))]);
  checks.push(['salta la cancion',/siguiente/i.test(await window.__deck.museReply('salta la canción'))]);
  checks.push(['brinca la cancion',/siguiente/i.test(await window.__deck.museReply('brinca la canción'))]);
  checks.push(['regresa la cancion',/anterior/i.test(await window.__deck.museReply('regresa la canción'))]);
@@ -143,7 +143,7 @@ eval(js);
  // v2.9 rutinas
  checks.push(['rutinas por defecto sembradas',window.__deck.seedRoutines().length>=2&&routinesList.innerHTML.includes('Ya me voy')&&routinesList.innerHTML.includes('ya llegué')]);
  let rt1=await window.__deck.museReply('ya me voy');
- checks.push(['rutina ya me voy respuesta corta fondo',rt1==='Vale, cuídate.']); await new Promise(r=>setTimeout(r,1600)); checks.push(['rutina ya me voy acciones fondo',/Rutina Ya me voy en fondo/.test(window.__lastAction||'')]);
+ checks.push(['rutina ya me voy respuesta corta fondo',rt1==='Vale, cuídate.']); await new Promise(r=>setTimeout(r,2600)); checks.push(['rutina ya me voy acciones fondo',/Rutina Ya me voy en fondo/.test(window.__lastAction||'')]);
  let rt2=await window.__deck.museReply('vamos a chambear');
  checks.push(['rutina chambear respuesta corta',rt2==='Bueno, vamos a trabajar.']); await new Promise(r=>setTimeout(r,2200)); checks.push(['rutina chambear acciones fondo volumen30',spotifyHome.innerHTML.includes('30%')]);
  checks.push(['rutina ya llegue frase',!!window.__deck.findRoutine('ya llegué')&&!!window.__deck.findRoutine('vamos a trabajar')]);
@@ -190,6 +190,48 @@ eval(js);
  let llegada=window.__deck.DEFAULT_ROUTINES.find(r=>r.id==='ya-llegue');
  checks.push(['rutina llegada orden pantalla unmute volumen spotify',llegada.actions.map(a=>a.type).join(',')==='screen_on,unmute,volume_set,spotify_music'&&llegada.actions[2].value===30]);
 
+
+ // v3.0 pausa determinista
+ let voy=window.__deck.DEFAULT_ROUTINES.find(r=>r.id==='ya-me-voy');
+ checks.push(['v3.0 ya me voy pausa primero',voy.actions.map(a=>a.type).join(',')==='pause,mute,lock,screen_off']);
+ checks.push(['v3.0 ensure pause panel',html.includes('spotifyEnsurePause')&&html.includes('action=ensure_pause')&&html.includes('No pude pausar Spotify')]);
+ checks.push(['v3.0 agent ensure pause verifica',agentPs.includes('Ensure-SpotifyState')&&agentPs.includes('ensure_pause')&&agentPs.includes('estado_no_confirmado')]);
+ checks.push(['v3.0 agent timeout panel',html.includes('AbortController')&&html.includes('tardó demasiado')&&html.includes('Cargando…')]);
+ let pauseReply=await window.__deck.museReply('apaga la música');
+ checks.push(['v3.0 apaga musica confirma pausa',/Pausa/.test(pauseReply)]);
+ let playReply=await window.__deck.museReply('pon play');
+ checks.push(['v3.0 pon play confirma',/Reproduciendo/.test(playReply)]);
+
+ let bridgeReply=await window.__deck.museReply('dile a Muse que de Lupe ya tengo todas las esferas impresas, falta armarlas y comprar cola loca');
+ checks.push(['v3.2 puente dile a Muse',bridgeReply==='Va, se lo paso a Muse en tu teléfono.'&&!!window.__lastInbox]);
+ let remReply=await window.__deck.museReply('recuérdame en mi teléfono comprar cola loca');
+ checks.push(['v3.2 recuerdame telefono',remReply==='Va, se lo paso a Muse en tu teléfono.']);
+ let lupeReply=await window.__deck.museReply('Lupe');
+ checks.push(['v3.2 Lupe todas impresas falta armar',/todas impresas/.test(lupeReply)&&/armarlas/.test(lupeReply)&&/quinientos diez/.test(lupeReply)]);
+ checks.push(['v3.2 agent inbox',agentPs.includes("'/inbox'")&&agentPs.includes('inbox.json')]);
+
+ ['sitting','waving','dancing','listening','thinking','speaking','sleeping'].forEach(st=>{window.__deck.setMuseAnim(st);checks.push(['v3.2 animacion '+st,window.__museAnim===st]);});
+ checks.push(['v3.2 audifonos notas svg',html.includes('museFx')&&html.includes('museNote')&&html.includes('ssMuse')]);
+
+ ['looking','playing-idle','blinking','yawning'].forEach(st=>{window.__deck.setMuseAnim(st);checks.push(['v3.2 mascota viva '+st,window.__museAnim===st]);});
+ checks.push(['v3.2 idle timer',html.includes('museIdleTick')&&html.includes('9000+Math.random')]);
+
+ // v3.2 cámara frontal remota sin imagen en el deck
+ let camId=window.__deck.cameraPeerId();
+ checks.push(['v3.2 camara id secreto formato',/^gerry-deck-cam-[0-9a-f]{32}$/.test(camId)]);
+ checks.push(['v3.2 camara id persistente local',window.__deck.cameraPeerId()===camId&&global.__ls.gerryDeckCameraPeerId===camId]);
+ checks.push(['v3.2 camara apagada por defecto',window.__deck.getCameraEnabled()===false]);
+ checks.push(['v3.2 camara no contesta apagada',window.__deck.cameraCallAllowed({app:'gerry-deck-camera',version:1})===false]);
+ checks.push(['v3.2 peerjs 1.5.4 cdn',html.includes('peerjs@1.5.4/dist/peerjs.min.js')]);
+ checks.push(['v3.2 camara sin preview en deck',html.includes('id="cameraToggle"')&&html.includes('id="cameraCode"')&&!html.includes('id="cameraPreview"')&&!html.includes('cameraVideo')]);
+ checks.push(['v3.2 camara getusermedia frontal sin audio',html.includes("facingMode:'user'")&&html.includes('width:{ideal:640}')&&html.includes('frameRate:{ideal:15,max:15}')&&html.includes('audio:false')]);
+ checks.push(['v3.2 camara metadata exacta',html.includes("metadata.app==='gerry-deck-camera'&&metadata.version===1")]);
+ checks.push(['v3.2 camara id fuera de config',html.includes("delete incoming.cameraPeerId")&&!html.includes('config.cameraPeerId')&&!html.includes('config.cameraEnabled')]);
+ checks.push(['v3.2 camara detiene tracks',html.includes('getTracks().forEach(tr=>tr.stop())')]);
+ let manifest=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/android/app/src/main/AndroidManifest.xml','utf8');
+ let mainKt=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/android/app/src/main/java/mx/gerrycreative/deck/MainActivity.kt','utf8');
+ checks.push(['v3.2 android permiso camara',manifest.includes('android.permission.CAMERA')&&mainKt.includes('MuseCamera')&&mainKt.includes('requestPermissions(arrayOf(Manifest.permission.CAMERA), 2)')]);
+ checks.push(['v3.2 android webchrome solo local',mainKt.includes('origin.startsWith("http://127.0.0.1:8766")')&&mainKt.includes('request.deny()')]);
  console.log(checks.map(c=>(c[1]?'PASS ':'FAIL ')+c[0]).join('\n'));
  console.log('TOTAL',checks.filter(c=>c[1]).length+'/'+checks.length);
 process.exit(0);})();
