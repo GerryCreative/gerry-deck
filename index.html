@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-store"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gerry Deck v2.8 — Muse</title>
+<title>Gerry Deck v2.9 — Muse</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#17172b;--radius:20px;--text:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui;overflow:hidden;height:100vh}
@@ -87,7 +87,7 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 <!-- HOME -->
 <section class="page" id="page-home">
  <div class="card" id="photoCard" style="grid-column:1/4;grid-row:1/7"><img id="photoImg" alt=""></div>
- <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v2.8</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
+ <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v2.9</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
  <div class="card" style="grid-column:4/8;grid-row:3/7" id="shortcutsHome"></div>
  <div class="card" style="grid-column:8/13;grid-row:1/4" id="spotifyHome"></div>
  <div class="card" style="grid-column:8/11;grid-row:4/7;text-align:center">
@@ -329,7 +329,7 @@ async function pullRemoteConfig(){
   if(r.ok)applyConfig(await r.json());}catch(e){}
 }
 setInterval(pullRemoteConfig,2000);
-const DECK_VERSION='2.8';
+const DECK_VERSION='2.9';
 function verNum(v){return String(v).split('.').map(x=>parseInt(x)||0);}
 function verNewer(a,b){let x=verNum(a),y=verNum(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
 async function checkForUpdate(manual){
@@ -447,15 +447,19 @@ renderShortcuts();
 // Control PC + volumen
 let vol=50,muted=false;
 async function control(action){
- if((action==='shutdown'||action==='restart')&&!confirm('¿Seguro que quieres '+action+' la PC?'))return;
- await agent('/control?action='+action);
- if(action==='mute'){muted=!muted;}
- let t='PC: '+action+(action==='mute'?(muted?' activado':' desactivado'):'');
- pcState.textContent=t;pcState2.textContent=t;logAction(t);}
+ if((action==='shutdown'||action==='restart')&&!confirm('¿Seguro que quieres '+action+' la PC?'))return {ok:false};
+ let r=await agent('/control?action='+action);
+ if(action==='mute')muted=true;
+ if(action==='unmute')muted=false;
+ if(r&&typeof r.muted==='boolean')muted=r.muted;
+ let t='PC: '+action+(action==='mute'?' activado':action==='unmute'?' desactivado':'');
+ pcState.textContent=t;pcState2.textContent=t;logAction(t);return r;}
 let volTimer=null;
 function paintVol(){window.__vol=vol;document.querySelectorAll('.volLabel,#volLabel').forEach(e=>e.textContent=vol+'%');document.querySelectorAll('.volSlider').forEach(sl=>sl.value=vol);}
 async function setVolume(level,send){vol=Math.max(0,Math.min(100,Math.round(+level)));paintVol();if(send&&typeof renderSpotify==='function')renderSpotify();
- clearTimeout(volTimer);volTimer=setTimeout(async()=>{await agent('/volume?level='+vol);logAction('Volumen PC: '+vol+'%');},send?0:250);}
+ clearTimeout(volTimer);
+ if(send){let r=await agent('/volume?level='+vol+'&unmute=1');if(r&&typeof r.muted==='boolean')muted=r.muted;logAction('Volumen PC: '+vol+'%');return r;}
+ volTimer=setTimeout(()=>setVolume(vol,true),250);}
 async function volume(d){setVolume(vol+d,true);if(typeof renderSpotify==='function')renderSpotify();}
 
 // Spotify mock + agente
@@ -528,7 +532,12 @@ async function spotifyCtl(a){
  if(a==='play')playing=!playing;else playing=true;renderSpotify();
  await agent('/spotify?action='+a);logAction('Spotify app PC: '+a);
  setTimeout(loadNowPlaying,700);setTimeout(loadNowPlaying,1800);}
-async function openSpotifyApp(){if(SIM){logAction('SIMULACIÓN: abrir Spotify app PC');return;}await agent('/spotify?action=open');setTimeout(loadNowPlaying,1200);}
+async function openSpotifyApp(){if(SIM){logAction('SIMULACIÓN: abrir Spotify app PC');return {ok:true};}
+ let r=await agent('/spotify?action=recover');setTimeout(loadNowPlaying,1200);return r;}
+async function spotifyEnsurePlay(){if(SIM){playing=true;renderSpotify();logAction('SIMULACIÓN Spotify recuperado y play');return {ok:true,recovered:false};}
+ let r=await agent('/spotify?action=ensure_play&wasPlaying='+(playing?1:0));playing=true;renderSpotify();
+ logAction(r&&r.recovered?'Spotify estaba colgado, lo reinicié y le di play':'Spotify listo y reproduciendo');
+ setTimeout(loadNowPlaying,900);setTimeout(loadNowPlaying,2200);return r;}
 function playTrack(i){if(!SIM){openSpotifyApp();return;}trackIdx=i;playing=true;renderSpotify();}
 function spotifyVol(d){setVolume(vol+d,true);}
 async function playArtist(name){
@@ -874,18 +883,18 @@ function parseAction(raw){
  if(rem)return {type:'reminder',value:rem[1].trim(),label:'anotar en tu checklist: '+rem[1].trim()};
  return null;
 }
-function executeAction(a){
+async function executeAction(a){
  if(!a)return 'No sé hacer eso todavía, Gerry.';
  switch(a.type){
-  case 'volume_set': setVolume(a.value,true); return 'Listo, volumen de la PC al '+a.value+' por ciento.';
+  case 'volume_set': await setVolume(a.value,true); return 'Listo, volumen de la PC al '+a.value+' por ciento.';
   case 'volume_up': setVolume(Math.min(100,(window.__vol||50)+15),true); return 'Listo, subí el volumen.';
   case 'volume_down': setVolume(Math.max(0,(window.__vol||50)-15),true); return 'Listo, bajé el volumen.';
-  case 'mute': control('mute'); return 'Silenciado.';
-  case 'unmute': if(muted)control('mute'); return 'Sonido de vuelta.';
+  case 'mute': await control('mute'); return 'Silenciado.';
+  case 'unmute': {let r=await control('unmute');return r&&r.ok===false?'No pude quitar el silencio de la PC.':'Sonido de vuelta.';}
   case 'lock': control('lock'); return 'Listo, bloqueando la computadora.';
   case 'screen_off': control('screen_off'); return 'Apagando la pantalla de la computadora.';
-  case 'screen_on': control('screen_on'); return 'Pantalla prendida. Si Windows tiene contraseña, queda en la pantalla de bloqueo para que la desbloquees tú.';
-  case 'spotify_music': openSpotifyApp(); setTimeout(()=>spotifyPlay(),900); return 'Poniendo música en Spotify de la computadora.';
+  case 'screen_on': await control('screen_on'); return 'Pantalla prendida. Si Windows tiene contraseña, queda en la pantalla de bloqueo para que la desbloquees tú.';
+  case 'spotify_music': {let r=await spotifyEnsurePlay();return r&&r.ok===false?'No pude recuperar Spotify en la computadora.':'Poniendo música en Spotify de la computadora.';}
   case 'wait': return 'Esperé '+(a.value||1)+' segundos.';
   case 'play': {let was=playing;spotifyPlay();return was?'Ya está sonando, Gerry.':'Dándole play a la música.';}
   case 'pause': {let was=playing;spotifyPause();return was?'Pausa. Música apagada.':'Ya estaba en pausa, Gerry.';}
@@ -902,7 +911,7 @@ function executeAction(a){
   case 'say': return a.value;
   case 'reminder': config.checklist=config.checklist||[]; config.checklist.push(a.value); saveConfig(); renderCheck();
     return 'Anotado en tu checklist: '+a.value+'.';
-  case 'muse': return museReplyKnown(a.value);
+  case 'muse': return await museReplyKnown(a.value);
  }
  return 'Listo, Gerry.';
 }
@@ -936,7 +945,7 @@ function saveLearned(phrase,action){
 }
 
 
-// ===== Rutinas tipo Alexa/Google v2.8 =====
+// ===== Rutinas tipo Alexa/Google v2.9 =====
 const DEFAULT_ROUTINES=[
  {id:'ya-me-voy',name:'Ya me voy',triggers:['ya me voy'],desc:'Silencia, bloquea la computadora y apaga la pantalla.',reply:'Vale, cuídate.',default:true,
   actions:[{type:'mute',label:'silenciar la PC'},{type:'lock',label:'bloquear la computadora'},{type:'screen_off',label:'apagar la pantalla de la PC'}]},
@@ -953,11 +962,36 @@ function findRoutine(raw){
  seedRoutines(); let q=normQ(raw||'').trim(); if(!q)return null;
  return config.routines.find(r=>(r.triggers||[]).some(t=>{let p=normQ(t).trim();return p&&(q===p||(' '+q+' ').includes(' '+p+' '));}))||null;
 }
-function routineReply(r){
- if(r&&r.reply)return r.reply;
- if(r&&r.id==='ya-me-voy')return 'Vale, cuídate.';
- if(r&&r.id==='ya-llegue')return 'Bueno, vamos a trabajar.';
+function inferRoutineReply(r,phrase){
+ let text=normQ([phrase||'',r&&r.name||'',(r&&r.triggers||[]).join(' '),r&&r.desc||''].join(' '));
+ let types=((r&&r.actions)||[]).map(a=>a.type);
+ const has=(...ws)=>ws.some(w=>text.includes(w));
+ if(has('buenas noches','a dormir','hora de dormir','me voy a dormir'))return 'Vale, descansa.';
+ if(has('buenos dias','buen dia','a despertar','ya desperte'))return 'Buenos días, Gerry. A darle.';
+ if(has('buenas tardes'))return 'Buenas tardes, Gerry.';
+ if(has('ya me voy','me voy','hasta luego','nos vemos','salgo'))return 'Vale, cuídate.';
+ if(has('a trabajar','a chambear','vamos a trabajar','vamos a chambear','ya llegue','llegue','a darle','modo taller'))return 'Bueno, vamos a trabajar.';
+ if(has('modo cine','a ver peli','pelicula','cine'))return 'Va, a ver la peli.';
+ if(has('modo juego','a jugar','gaming','juego'))return 'Va, a jugar.';
+ if(has('modo fiesta','fiesta','a bailar'))return 'Va, que suene.';
+ if(has('modo relax','relax','a descansar','descanso'))return 'Va, a descansar.';
+ if(has('modo estudio','a estudiar','estudiar'))return 'Va, a concentrarnos.';
+ if(has('ejercicio','a entrenar','entrenar','gym'))return 'Va, a entrenar.';
+ if(has('cocina','a cocinar','cocinar'))return 'Va, a cocinar.';
+ if(has('limpieza','a limpiar','limpiar'))return 'Va, a dejar todo limpio.';
+ if(has('gracias'))return 'De nada, Gerry.';
+ if(types.includes('lock')||types.includes('screen_off'))return 'Vale, cuídate.';
+ if(types.includes('spotify_music')||types.includes('artist')||types.includes('play'))return 'Va, que suene.';
+ if(types.includes('pause')||types.includes('mute'))return 'Va, en silencio.';
+ if(types.includes('screen_on'))return 'Va, ya quedó prendido.';
+ let name=String((r&&r.name)||'').trim();
+ if(name&&!/^rutina/i.test(name))return 'Va, '+name.charAt(0).toLowerCase()+name.slice(1)+'.';
  return 'Va, Gerry.';
+}
+function routineReply(r,phrase){
+ let manual=r&&String(r.reply||'').trim();
+ if(manual&&normQ(manual)!=='va, gerry.'&&normQ(manual)!=='va gerry')return manual;
+ return inferRoutineReply(r,phrase);
 }
 async function runRoutineBackground(r){
  let errors=[];
@@ -973,10 +1007,10 @@ async function runRoutineBackground(r){
  if(errors.length){let msg='Oye, Gerry, en la rutina no pude con esto: '+errors.join(' ');addMsg(msg,'muse');speak(msg);}
  return errors;
 }
-function executeRoutine(r){
+function executeRoutine(r,phrase){
  if(!r)return 'No encontré esa rutina, Gerry.';
  runRoutineBackground(r);
- return routineReply(r);
+ return routineReply(r,phrase);
 }
 let editingRoutine=-1, routineDraftActions=[];
 function actionLabel(type,value){
@@ -1022,10 +1056,10 @@ function saveRoutine(){
  let triggers=rTriggers.value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);
  let desc=rDesc.value.trim();
  if(!name||!triggers.length||!routineDraftActions.length){routineMsg.textContent='Falta nombre, frase de activación o acciones.';return;}
- let r={id:editingRoutine>=0?config.routines[editingRoutine].id:'rutina-'+Date.now(),name:name,triggers:triggers,desc:desc,reply:(document.getElementById('rReply').value.trim()||'Va, Gerry.'),actions:JSON.parse(JSON.stringify(routineDraftActions))};
+ let r={id:editingRoutine>=0?config.routines[editingRoutine].id:'rutina-'+Date.now(),name:name,triggers:triggers,desc:desc,reply:document.getElementById('rReply').value.trim(),actions:JSON.parse(JSON.stringify(routineDraftActions))};
  if(editingRoutine>=0)config.routines[editingRoutine]=r; else config.routines.push(r);
  saveConfig(); renderRoutines();
- routineMsg.textContent='Rutina guardada. Toca Guardar arriba para sincronizarla al teléfono.';
+ routineMsg.textContent='Rutina guardada. Si no pusiste respuesta, Muse la infiere sola.';
  logAction('Rutina guardada: '+name);
  if(!SIM&&typeof saveAndSync==='function')saveAndSync();
  newRoutine();
@@ -1048,17 +1082,17 @@ function renderRoutines(){
 }
 
 let museContext={topic:'',last:''};
-function museReply(raw){
+async function museReply(raw){
  let q0=normQ(raw||'');
  if(/^(y eso|y luego|entonces|y que mas|y despues|continua|sigue)$/.test(q0.trim())&&museContext.topic){
    return 'Claro, Gerry. De '+museContext.topic+' te decía: '+museContext.last+' ¿Quieres que te lo detalle o hacemos otra cosa?';}
  if(/^(si|va|dale|ok|bueno)$/.test(q0.trim()))return 'Va, Gerry. Dime qué hacemos: ¿pedidos, cotizar, música o control de la PC?';
  if(/^(no|mejor no)$/.test(q0.trim()))return 'Sale, Gerry, lo dejamos. Aquí sigo por si necesitas otra cosa.';
  let taught=teachReply(raw); if(taught)return taught;
- let routine=findRoutine(raw); if(routine)return executeRoutine(routine);
- let learned=findLearned(raw); if(learned&&!(learned.action.type==='muse'&&normQ(raw)===normQ(learned.action.value)))return executeAction(learned.action);
+ let routine=findRoutine(raw); if(routine)return executeRoutine(routine,raw);
+ let learned=findLearned(raw); if(learned&&!(learned.action.type==='muse'&&normQ(raw)===normQ(learned.action.value)))return await executeAction(learned.action);
  let directAction=parseAction(raw);
- if(directAction&&directAction.type!=='muse')return executeAction(directAction);
+ if(directAction&&directAction.type!=='muse')return await executeAction(directAction);
  let quote=tryQuote(raw);if(quote)return quote;
  let q=normQ(raw||'');let t=window.__gcTotals||{};
  const has=(...ws)=>ws.some(w=>q.includes(w));
@@ -1105,16 +1139,16 @@ function museReply(raw){
  if(has('cansado','estres','triste'))return 'Ánimo, Gerry. Vamos paso a paso, yo te ayudo a ordenar lo pendiente.';
  if(has('adios','bye','nos vemos'))return 'Nos vemos, Gerry. Aquí sigo en tu deck.';
  pendingTeach={phrase:raw}; return 'No sé qué es eso todavía. ¿Qué quieres que haga cuando me digas “'+raw+'”? Enséñame, por ejemplo: sube el volumen al 80, abre MakerWorld, pon Queen o di hola.';}
-function museReplyKnown(raw){
+async function museReplyKnown(raw){
  let saved=pendingTeach; pendingTeach=null;
- let r=museReply(raw); pendingTeach=saved; return r;
+ let r=await museReply(raw); pendingTeach=saved; return r;
 }
 function progressCards(){
  if(!GC)return;let t=window.__gcTotals||{};
  progressCardsEl.innerHTML=`<div class="item">Ventas $${Math.round(t.ing||0)} · Utilidad neta $${Math.round(t.neta||0)} · Por cobrar Karla $475, Lupe $510, Geraldine $250</div>`;}
 const progressCardsEl=document.getElementById('progressCards');
 
-// ===== Multi-órdenes v2.8 =====
+// ===== Multi-órdenes v2.9 =====
 function splitOrders(raw){
  let text=(raw||'').trim(); if(!text)return [];
  let q=normQ(text);
@@ -1184,7 +1218,7 @@ function museTap(){
  goPage(3);listen();}
 addMsg('Hola, Gerry. Tócame o dime: cotiza llavero 40 gramos 1 hora, pedidos, ventas o pon Queen.','muse');
 applyTheme();applyLabels();paintVol();renderLearned();renderRoutines();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}
-window.__deck={checkForUpdate,DECK_VERSION,seedRoutines,findRoutine,executeRoutine,routineReply,runRoutineBackground,renderRoutines,saveRoutine,editRoutine,deleteRoutine,testRoutine,addRoutineAction,moveRoutineAction,removeRoutineAction,newRoutine,DEFAULT_ROUTINES,isNightHour,showScreensaver,hideScreensaver,playQueueItem,loadQueue,spotifyPlay,spotifyPause,seedDefaultCommands,DEFAULT_LEARNED,splitOrders,museReplyMulti,parseAction,executeAction,findLearned,deleteLearned,renderLearned,calcQuote,parseQuote,tryQuote,quoteFromForm,goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
+window.__deck={checkForUpdate,DECK_VERSION,inferRoutineReply,spotifyEnsurePlay,seedRoutines,findRoutine,executeRoutine,routineReply,runRoutineBackground,renderRoutines,saveRoutine,editRoutine,deleteRoutine,testRoutine,addRoutineAction,moveRoutineAction,removeRoutineAction,newRoutine,DEFAULT_ROUTINES,isNightHour,showScreensaver,hideScreensaver,playQueueItem,loadQueue,spotifyPlay,spotifyPause,seedDefaultCommands,DEFAULT_LEARNED,splitOrders,museReplyMulti,parseAction,executeAction,findLearned,deleteLearned,renderLearned,calcQuote,parseQuote,tryQuote,quoteFromForm,goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
 
 // ===== Extensible: herramientas, comandos, preferencias aprendidas, proactividad =====
 config.learned=config.learned||{frequent:{},lastPage:0,voice:true};
