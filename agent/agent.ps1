@@ -86,6 +86,62 @@ function Recover-Spotify{
  return @{ok=($alive.Count -gt 0);recovered=$recovered;processes=$alive.Count}
 }
 
+
+function Send-MediaKey($vk){
+ if(-not ([System.Management.Automation.PSTypeName]'Win32.MediaKey').Type){
+  Add-Type '[DllImport("user32.dll")]public static extern void keybd_event(byte bVk,byte bScan,uint dwFlags,UIntPtr dwExtraInfo);' -Name MediaKey -Namespace Win32}
+ [Win32.MediaKey]::keybd_event($vk,0,0,[UIntPtr]::Zero);Start-Sleep -Milliseconds 60;[Win32.MediaKey]::keybd_event($vk,0,2,[UIntPtr]::Zero)
+}
+function Get-PlaybackState{
+ $state=@{playing=$false;title='';artist='';status='';source='';known=$false}
+ try{
+  Add-Type -AssemblyName System.Runtime.WindowsRuntime -ErrorAction Stop
+  function Await-WinRT2($op,$type){
+   $asTask=[System.WindowsRuntimeSystemExtensions].GetMethods()|Where-Object{$_.Name -eq 'AsTask' -and $_.IsGenericMethod -and $_.GetParameters().Count -eq 1}|Select-Object -First 1
+   $task=$asTask.MakeGenericMethod($type).Invoke($null,@($op));$task.Wait();return $task.Result}
+  $mgrType=[Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager,Windows.Media.Control,ContentType=WindowsRuntime]
+  $mgr=Await-WinRT2 ($mgrType::RequestAsync()) $mgrType
+  $best=$null;$bestScore=-1;$bestProps=$null;$bestInfo=$null
+  foreach($cand in @($mgr.GetSessions())){
+   try{$props=Await-WinRT2 ($cand.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties,Windows.Media.Control,ContentType=WindowsRuntime])
+    $info=$cand.GetPlaybackInfo();$score=0
+    if($cand.SourceAppUserModelId -match 'spotify'){$score+=100}
+    if([int]$info.PlaybackStatus -eq 4){$score+=50}
+    if($props.Title){$score+=20}
+    if($score -gt $bestScore){$bestScore=$score;$best=$cand;$bestProps=$props;$bestInfo=$info}}catch{}}
+  if($best -and $bestProps.Title){
+   $st=[int]$bestInfo.PlaybackStatus
+   return @{playing=($st -eq 4);title=[string]$bestProps.Title;artist=[string]$bestProps.Artist;status=$st;source=[string]$best.SourceAppUserModelId;known=$true}}
+ }catch{}
+ try{$win=Get-Process Spotify -ErrorAction SilentlyContinue|Where-Object{$_.MainWindowTitle -and $_.MainWindowTitle -notmatch '^Spotify( Premium| Free)?$'}|Select-Object -First 1
+  if($win){return @{playing=$true;title=$win.MainWindowTitle;artist='';status=4;source='SpotifyWindowTitle';known=$true}}}catch{}
+ return $state
+}
+function Ensure-SpotifyState($wantPlaying){
+ $recovered=$false
+ $st=Get-PlaybackState
+ if($st.known -and $st.playing -eq $wantPlaying){return @{ok=$true;confirmed=$true;playing=$st.playing;recovered=$false;title=$st.title}}
+ # Si se pide play y no hay sesion, recuperar/abrir primero
+ if($wantPlaying -and -not $st.known){$r=Recover-Spotify;$recovered=$r.recovered;Start-Sleep -Milliseconds 700}
+ for($try=0;$try -lt 2;$try++){
+  Send-MediaKey 0xB3
+  Start-Sleep -Milliseconds 1000
+  $st=Get-PlaybackState
+  if($st.known -and $st.playing -eq $wantPlaying){return @{ok=$true;confirmed=$true;playing=$st.playing;recovered=$recovered;title=$st.title}}
+  if(-not $st.known -and -not $wantPlaying){return @{ok=$true;confirmed=$true;playing=$false;recovered=$recovered;title=''}}
+ }
+ # No se confirmo: recuperar Spotify colgado y reintentar una vez
+ $r=Recover-Spotify;$recovered=$true
+ if(-not $r.ok){return @{ok=$false;confirmed=$false;playing=$st.playing;recovered=$recovered;error='spotify_no_responde'}}
+ Start-Sleep -Milliseconds 800
+ $st=Get-PlaybackState
+ if($st.known -and $st.playing -eq $wantPlaying){return @{ok=$true;confirmed=$true;playing=$st.playing;recovered=$recovered;title=$st.title}}
+ if(-not $wantPlaying -and -not $st.known){return @{ok=$true;confirmed=$true;playing=$false;recovered=$recovered;title=''}}
+ Send-MediaKey 0xB3;Start-Sleep -Milliseconds 1000;$st=Get-PlaybackState
+ if($st.known -and $st.playing -eq $wantPlaying){return @{ok=$true;confirmed=$true;playing=$st.playing;recovered=$recovered;title=$st.title}}
+ return @{ok=$false;confirmed=$false;playing=$st.playing;recovered=$recovered;error='estado_no_confirmado';title=$st.title}
+}
+
 $listener=[Net.HttpListener]::new();$listener.Prefixes.Add('http://127.0.0.1:8766/');$listener.Start()
 Write-Host 'Gerry Deck en http://127.0.0.1:8766/'
 function Send($res,$bytes,$type){$res.ContentType=$type;$res.Headers.Add('Cache-Control','no-store');$res.OutputStream.Write($bytes,0,$bytes.Length);$res.Close()}
@@ -151,15 +207,14 @@ $f.Close()
        $exe=Join-Path $env:APPDATA 'Spotify\Spotify.exe'
        if(Test-Path $exe){Start-Process $exe -ArgumentList "--uri=$uri";return 'spotify-exe'}
        Start-Process $uri;return 'protocol'}
-     $spError='';$spHow='';$spRecovered=$false
+     $spError='';$spHow='';$spRecovered=$false;$spConfirmed=$null;$spPlaying=$null
      switch($a){
       'recover'{$r=Recover-Spotify;$spRecovered=$r.recovered;if(-not $r.ok){$spError='spotify_no_responde'};$spHow='recover'}
-      'ensure_play'{$r=Recover-Spotify;$spRecovered=$r.recovered
-        if(-not $r.ok){$spError='spotify_no_responde'}
-        elseif($spRecovered -or $req.QueryString['wasPlaying'] -ne '1'){Start-Sleep -Milliseconds 700;Send-MediaKey 0xB3}
-        $spHow='ensure_play'}
-      'play'{$r=Recover-Spotify;$spRecovered=$r.recovered;if($r.ok){Send-MediaKey 0xB3}else{$spError='spotify_no_responde'}}
-      'pause'{Send-MediaKey 0xB3}
+      'ensure_play'{$r=Ensure-SpotifyState $true;$spRecovered=$r.recovered;$spConfirmed=$r.confirmed;$spPlaying=$r.playing;if(-not $r.ok){$spError=$r.error};$spHow='ensure_play'}
+      'ensure_pause'{$r=Ensure-SpotifyState $false;$spRecovered=$r.recovered;$spConfirmed=$r.confirmed;$spPlaying=$r.playing;if(-not $r.ok){$spError=$r.error};$spHow='ensure_pause'}
+      'play'{$r=Ensure-SpotifyState $true;$spRecovered=$r.recovered;$spConfirmed=$r.confirmed;$spPlaying=$r.playing;if(-not $r.ok){$spError=$r.error}}
+      'pause'{$r=Ensure-SpotifyState $false;$spRecovered=$r.recovered;$spConfirmed=$r.confirmed;$spPlaying=$r.playing;if(-not $r.ok){$spError=$r.error}}
+      'toggle'{Send-MediaKey 0xB3}
       'next'{Send-MediaKey 0xB0}
       'prev'{Send-MediaKey 0xB1}
       'stop'{Send-MediaKey 0xB2}
@@ -172,7 +227,7 @@ $f.Close()
        elseif($title){try{$spHow=Open-SpotifyUri ("spotify:search:"+[uri]::EscapeDataString("$title $artist"))}catch{$spError=$_.Exception.Message}}
        else{$spError='uri_invalida'}}
       default{Start-Process 'spotify:'}}
-     Json $res @{ok=($spError -eq '');action=$a;target='spotify-app-pc';how=$spHow;recovered=$spRecovered;error=$spError}}
+     Json $res @{ok=($spError -eq '' -or $null -eq $spError);action=$a;target='spotify-app-pc';how=$spHow;recovered=$spRecovered;confirmed=$spConfirmed;playing=$spPlaying;error=$spError}}
    '/now-playing' {$body=@{title='';artist='';album='';status='';playing=$false;source='';cover='';position=0;duration=0;sessions=0;error=''}
      try{
       Add-Type -AssemblyName System.Runtime.WindowsRuntime -ErrorAction Stop
