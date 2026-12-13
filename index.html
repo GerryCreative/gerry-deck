@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-store"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gerry Deck v3.1 — Muse</title>
+<title>Gerry Deck v3.2 — Muse</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#17172b;--radius:20px;--text:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui;overflow:hidden;height:100vh}
@@ -121,7 +121,7 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 <!-- HOME -->
 <section class="page" id="page-home">
  <div class="card" id="photoCard" style="grid-column:1/4;grid-row:1/7"><img id="photoImg" alt=""></div>
- <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v3.1</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
+ <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v3.2</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
  <div class="card" style="grid-column:4/8;grid-row:3/7" id="shortcutsHome"></div>
  <div class="card" style="grid-column:8/13;grid-row:1/4" id="spotifyHome"></div>
  <div class="card" style="grid-column:8/11;grid-row:4/7;text-align:center">
@@ -205,7 +205,15 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
  <button onclick="pullConfig(true)" style="width:100%;padding:12px;margin-top:8px">Actualizar desde la PC</button>
  <button onclick="checkForUpdate(true)" style="width:100%;padding:12px;margin-top:8px">Buscar actualización</button><div class="muted" id="updateState">El deck se actualiza solo: revisa cada minuto y conserva tus rutinas y ajustes. Solo se reinstala si cambia la app mayor.</div>
  <div class="muted" id="saveState">Los cambios se ven aquí al momento. Al guardar, el teléfono se actualiza solo en unos segundos.</div>
- <label><input type="checkbox" id="labelsToggle" checked onchange="setShowLabels(this.checked)" style="width:auto"> Mostrar etiquetas</label><br><br><label>Tema</label><br>
+ <label><input type="checkbox" id="labelsToggle" checked onchange="setShowLabels(this.checked)" style="width:auto"> Mostrar etiquetas</label>
+ <h3>Cámara remota</h3>
+ <label><input type="checkbox" id="cameraToggle" onchange="setCameraEnabled(this.checked)" style="width:auto"> Cámara remota</label>
+ <div class="muted">Solo para verla tú remotamente desde tu espacio. En este deck no se muestra ninguna imagen de la cámara.</div>
+ <label>Código para tu espacio</label>
+ <input id="cameraCode" readonly value="">
+ <button onclick="copyCameraCode()">Copiar código</button>
+ <div class="muted" id="cameraState">Cámara remota desactivada.</div>
+ <br><label>Tema</label><br>
  <button onclick="setTheme('#1E5BFF','#120178','#050510')">Azul GC</button>
  <button onclick="setTheme('#14b8a6','#042f2e','#000')">Turquesa PhoneBox</button>
  <button onclick="setTheme('#a855f7','#581c87','#0a0514')">Morado</button>
@@ -280,6 +288,7 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 <div id="log"></div>
 <div id="screensaver" aria-label="Salvapantallas nocturno"><span class="museWrap sleeping"><video id="ssMuse" src="avatar.mp4" autoplay muted loop playsinline></video></span><div id="ssClock">--:--</div><div id="ssDate"></div><div class="muted">Muse durmiendo · toca para despertar</div></div>
 
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const SIM = location.protocol==='file:' || location.search.includes('sim=1');
 const AGENT = SIM ? null : '';
@@ -333,6 +342,7 @@ function applyConfig(incoming){
  if(!incoming||typeof incoming!=='object')return false;
  if((incoming.version||0)<=(config.version||0))return false;
  let page=curPage;
+ delete incoming.cameraPeerId; delete incoming.cameraCode; delete incoming.cameraEnabled;
  let mergedRoutines=mergeRoutines(config.routines,incoming.routines);
  config=Object.assign({},config,incoming);
  config.routines=mergedRoutines;
@@ -365,7 +375,7 @@ async function pullRemoteConfig(){
   if(r.ok)applyConfig(await r.json());}catch(e){}
 }
 setInterval(pullRemoteConfig,2000);
-const DECK_VERSION='3.1';
+const DECK_VERSION='3.2';
 function verNum(v){return String(v).split('.').map(x=>parseInt(x)||0);}
 function verNewer(a,b){let x=verNum(a),y=verNum(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
 async function checkForUpdate(manual){
@@ -1033,7 +1043,7 @@ function saveLearned(phrase,action){
 }
 
 
-// ===== Rutinas tipo Alexa/Google v3.1 =====
+// ===== Rutinas tipo Alexa/Google v3.2 =====
 const DEFAULT_ROUTINES=[
  {id:'ya-me-voy',name:'Ya me voy',triggers:['ya me voy'],desc:'Pausa la música, silencia, bloquea la computadora y apaga la pantalla.',reply:'Vale, cuídate.',default:true,
   actions:[{type:'pause',label:'pausar la música'},{type:'mute',label:'silenciar la PC'},{type:'lock',label:'bloquear la computadora'},{type:'screen_off',label:'apagar la pantalla de la PC'}]},
@@ -1170,7 +1180,7 @@ function renderRoutines(){
 }
 
 
-// ===== Puente directo con Muse principal v3.1 =====
+// ===== Puente directo con Muse principal v3.2 =====
 function bridgeMessage(raw){
  let text=(raw||'').trim(); let q=normQ(text);
  let m=text.match(/^(?:dile a muse|avisale a muse|avísale a muse|pasale a muse|pásale a muse|recuérdame en mi teléfono|recuerdame en mi telefono|recuérdame en el teléfono|recuerdame en el telefono|recuérdame|recuerdame|dile|avísale|avisale)\b[:,\s]*(.*)$/i);
@@ -1277,7 +1287,7 @@ function progressCards(){
  progressCardsEl.innerHTML=`<div class="item">Ventas $${Math.round(t.ing||0)} · Utilidad neta $${Math.round(t.neta||0)} · Por cobrar Karla $475, Lupe $510, Geraldine $250</div>`;}
 const progressCardsEl=document.getElementById('progressCards');
 
-// ===== Multi-órdenes v3.1 =====
+// ===== Multi-órdenes v3.2 =====
 function splitOrders(raw){
  let text=(raw||'').trim(); if(!text)return [];
  let q=normQ(text);
@@ -1346,8 +1356,104 @@ function museTap(){if(typeof museWave==='function')museWave();
  if(speaking||recognition){stopVoice();logAction('Voz interrumpida');return;}
  goPage(3);listen();}
 addMsg('Hola, Gerry. Tócame o dime: cotiza llavero 40 gramos 1 hora, pedidos, ventas o pon Queen.','muse');
+
+// ===== Cámara frontal remota v3.2 (sin imagen en el deck) =====
+// El ID secreto y el interruptor viven en claves locales separadas, nunca en config
+// (config se sincroniza y puede publicarse como config.json; la cámara no).
+const CAMERA_ID_KEY='gerryDeckCameraPeerId';
+const CAMERA_ON_KEY='gerryDeckCameraEnabled';
+let camEnabled=false;
+try{camEnabled=localStorage.getItem(CAMERA_ON_KEY)==='1';}catch(e){}
+let camPeer=null,camCall=null,camStream=null;
+function cameraPeerId(){
+ let id=null;try{id=localStorage.getItem(CAMERA_ID_KEY);}catch(e){}
+ if(id&&/^gerry-deck-cam-[0-9a-f]{32}$/.test(id))return id;
+ let hex='';
+ try{let b=new Uint8Array(16);crypto.getRandomValues(b);hex=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');}
+ catch(e){for(let i=0;i<32;i++)hex+='0123456789abcdef'[Math.floor(Math.random()*16)];}
+ id='gerry-deck-cam-'+hex;
+ try{localStorage.setItem(CAMERA_ID_KEY,id);}catch(e){}
+ return id;
+}
+function cameraCallAllowed(metadata){
+ return !!camEnabled&&!!metadata&&metadata.app==='gerry-deck-camera'&&metadata.version===1;
+}
+function cameraStatus(t){let el=document.getElementById('cameraState');if(el)el.textContent=t;window.__cameraState=t;}
+function renderCameraSettings(){
+ let t=document.getElementById('cameraToggle');if(t)t.checked=!!camEnabled;
+ let c=document.getElementById('cameraCode');if(c)c.value=cameraPeerId();
+ if(!camEnabled)cameraStatus('Cámara remota desactivada.');
+}
+async function copyCameraCode(){
+ let code=cameraPeerId();let c=document.getElementById('cameraCode');
+ try{await navigator.clipboard.writeText(code);cameraStatus('Código copiado. Pégalo en tu espacio.');}
+ catch(e){if(c){c.focus();if(c.select)c.select();try{document.execCommand('copy');}catch(_){}}cameraStatus('Código listo para copiar: selecciónalo y cópialo.');}
+ logAction('Código de cámara listo para tu espacio');
+}
+function stopCameraStream(){
+ if(camStream){try{camStream.getTracks().forEach(tr=>tr.stop());}catch(e){}camStream=null;}
+}
+function stopCameraCall(){
+ if(camCall){try{camCall.close();}catch(e){}camCall=null;}
+ stopCameraStream();
+}
+function stopCameraPeer(){
+ stopCameraCall();
+ if(camPeer){try{camPeer.destroy();}catch(e){}camPeer=null;}
+}
+async function answerCameraCall(call){
+ if(!cameraCallAllowed(call&&call.metadata)){try{call.close();}catch(e){}return false;}
+ if(camCall){try{call.close();}catch(e){}return false;}
+ camCall=call;
+ try{
+  camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:15,max:15}},audio:false});
+ }catch(e){
+  cameraStatus('No pude abrir la cámara frontal. Revisa el permiso de cámara de la app Gerry Deck.');
+  stopCameraCall();return false;
+ }
+ if(!camEnabled||camCall!==call){stopCameraCall();return false;}
+ call.answer(camStream);
+ cameraStatus('Cámara remota en uso desde tu espacio.');
+ let done=()=>{if(camCall===call){camCall=null;stopCameraStream();if(camEnabled)cameraStatus('Cámara remota lista. Esperando tu espacio.');}};
+ try{call.on('close',done);call.on('error',done);}catch(e){}
+ try{let pc=call.peerConnection;if(pc)pc.oniceconnectionstatechange=()=>{if(['disconnected','failed','closed'].includes(pc.iceConnectionState))done();};}catch(e){}
+ return true;
+}
+function startCameraPeer(){
+ if(!camEnabled||camPeer)return;
+ if(typeof Peer==='undefined'){cameraStatus('Cargando conexión de cámara… revisa internet del teléfono.');setTimeout(()=>{if(camEnabled)startCameraPeer();},3000);return;}
+ cameraStatus('Conectando cámara remota…');
+ try{camPeer=new Peer(cameraPeerId(),{debug:0});}
+ catch(e){cameraStatus('No pude iniciar la cámara remota.');camPeer=null;return;}
+ camPeer.on('open',()=>{if(camEnabled)cameraStatus('Cámara remota lista. Esperando tu espacio.');});
+ camPeer.on('call',call=>{answerCameraCall(call);});
+ camPeer.on('disconnected',()=>{if(camEnabled){cameraStatus('Reconectando cámara remota…');try{camPeer.reconnect();}catch(e){}}});
+ camPeer.on('error',err=>{
+  let type=err&&err.type?err.type:'';
+  if(type==='unavailable-id')cameraStatus('El código de cámara está en uso. Apaga y vuelve a encender la cámara remota.');
+  else if(camEnabled)cameraStatus('Cámara remota sin conexión. Revisa internet del teléfono.');
+ });
+}
+function setCameraEnabled(on){
+ camEnabled=!!on;
+ try{localStorage.setItem(CAMERA_ON_KEY,camEnabled?'1':'0');}catch(e){}
+ renderCameraSettings();
+ if(camEnabled){
+  try{if(window.MuseCamera&&window.MuseCamera.requestPermission)window.MuseCamera.requestPermission();}catch(e){}
+  startCameraPeer();
+  logAction('Cámara remota activada');
+ }else{
+  stopCameraPeer();
+  cameraStatus('Cámara remota desactivada.');
+  logAction('Cámara remota desactivada');
+ }
+ return camEnabled;
+}
+renderCameraSettings();
+if(camEnabled)startCameraPeer();
+
 applyTheme();applyLabels();paintVol();renderLearned();renderRoutines();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}
-window.__deck={museIdleTick,setMuseAnim,museWave,sendToMuse,bridgeMessage,checkForUpdate,DECK_VERSION,inferRoutineReply,spotifyEnsurePlay,spotifyEnsurePause,seedRoutines,findRoutine,executeRoutine,routineReply,runRoutineBackground,renderRoutines,saveRoutine,editRoutine,deleteRoutine,testRoutine,addRoutineAction,moveRoutineAction,removeRoutineAction,newRoutine,DEFAULT_ROUTINES,isNightHour,showScreensaver,hideScreensaver,playQueueItem,loadQueue,spotifyPlay,spotifyPause,seedDefaultCommands,DEFAULT_LEARNED,splitOrders,museReplyMulti,parseAction,executeAction,findLearned,deleteLearned,renderLearned,calcQuote,parseQuote,tryQuote,quoteFromForm,goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
+window.__deck={cameraPeerId,cameraCallAllowed,setCameraEnabled,copyCameraCode,renderCameraSettings,getCameraEnabled:()=>camEnabled,museIdleTick,setMuseAnim,museWave,sendToMuse,bridgeMessage,checkForUpdate,DECK_VERSION,inferRoutineReply,spotifyEnsurePlay,spotifyEnsurePause,seedRoutines,findRoutine,executeRoutine,routineReply,runRoutineBackground,renderRoutines,saveRoutine,editRoutine,deleteRoutine,testRoutine,addRoutineAction,moveRoutineAction,removeRoutineAction,newRoutine,DEFAULT_ROUTINES,isNightHour,showScreensaver,hideScreensaver,playQueueItem,loadQueue,spotifyPlay,spotifyPause,seedDefaultCommands,DEFAULT_LEARNED,splitOrders,museReplyMulti,parseAction,executeAction,findLearned,deleteLearned,renderLearned,calcQuote,parseQuote,tryQuote,quoteFromForm,goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
 
 // ===== Extensible: herramientas, comandos, preferencias aprendidas, proactividad =====
 config.learned=config.learned||{frequent:{},lastPage:0,voice:true};
