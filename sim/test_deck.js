@@ -172,6 +172,9 @@ eval(js);
  checks.push(['ajustes solo settings sin deck',aj.includes('Ajustes Gerry Deck')&&aj.includes('routinesList')&&aj.includes('Color del deck')&&!aj.includes('photoImg')&&!aj.includes('id="clock"')]);
  checks.push(['deck polling config remota 2s',html.includes('pullRemoteConfig')&&html.includes('phonebox-muse/config.json')&&html.includes('setInterval(pullRemoteConfig,2000)')]);
  checks.push(['confirmacion visual actualizado',html.includes('Actualizado desde Ajustes')&&aj.includes('Guardado — el deck se actualiza en segundos')]);
+
+ checks.push(['auto-update deck cada minuto',html.includes('checkForUpdate')&&html.includes('60000')&&html.includes('Buscar actualización')]);
+ checks.push(['ajustes colores y update',aj.includes('Buscar actualización')&&aj.includes('#22c55e')&&aj.includes('#ec4899')]);
  console.log(checks.map(c=>(c[1]?'PASS ':'FAIL ')+c[0]).join('\n'));
  console.log('TOTAL',checks.filter(c=>c[1]).length+'/'+checks.length);
 process.exit(0);})();
