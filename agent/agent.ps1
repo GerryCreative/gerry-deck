@@ -140,6 +140,12 @@ $f.Close()
      }
      Json $res $body}
    '/speak' {$text=$req.QueryString['text'];if($text){Start-Process powershell -WindowStyle Hidden -ArgumentList '-Command',("Add-Type -AssemblyName System.Speech;`$v=New-Object System.Speech.Synthesis.SpeechSynthesizer;`$v.Rate=0;`$v.Speak([uri]::UnescapeDataString('"+[uri]::EscapeDataString($text)+"'))")};Json $res @{ok=$true}}
+   '/update' {$base='https://raw.githubusercontent.com/GerryCreative/gerry-deck/main';$v=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+     try{Invoke-WebRequest "$base/index.html?v=$v" -OutFile $panel -UseBasicParsing
+       Invoke-WebRequest "$base/ajustes.html?v=$v" -OutFile (Join-Path (Split-Path -Parent $root) 'ajustes.html') -UseBasicParsing
+       $html=Get-Content $panel -Raw;$ver='';if($html -match 'Gerry Deck (v[0-9.]+)'){$ver=$matches[1]}
+       Json $res @{ok=$true;version=$ver;updated=$true}}
+     catch{Json $res @{ok=$false;error=$_.Exception.Message}}}
    '/config' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();
       try{$obj=$body|ConvertFrom-Json;if(-not $obj.version){$obj|Add-Member -NotePropertyName version -NotePropertyValue ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) -Force}
       $obj|Add-Member -NotePropertyName updatedAt -NotePropertyValue (Get-Date).ToString('o') -Force
