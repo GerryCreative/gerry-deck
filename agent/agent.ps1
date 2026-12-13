@@ -74,14 +74,26 @@ $f.Close()
       'play_uri'{if($q){Start-Process ("spotify:search:"+[uri]::EscapeDataString($q))}}
       default{Start-Process 'spotify:'}}
      Json $res @{ok=$true;action=$a;target='spotify-app-pc'}}
-   '/now-playing' {$body=@{title='';artist='';album='';status='';source=''}
+   '/now-playing' {$body=@{title='';artist='';album='';status='';source='';cover=''}
      try{Add-Type -AssemblyName System.Runtime.WindowsRuntime
       $mgr=[Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager,Windows.Media.Control,ContentType=WindowsRuntime]::RequestAsync().GetAwaiter().GetResult()
       $sessions=$mgr.GetSessions();$s=$null
       foreach($cand in $sessions){if($cand.SourceAppUserModelId -match 'spotify'){$s=$cand;break}}
       if(-not $s){$s=$mgr.GetCurrentSession()}
       if($s){$p=$s.TryGetMediaPropertiesAsync().GetAwaiter().GetResult();$info=$s.GetPlaybackInfo()
-        $body=@{title=$p.Title;artist=$p.Artist;album=$p.AlbumTitle;status=[string]$info.PlaybackStatus;source=[string]$s.SourceAppUserModelId}}}catch{}
+        $cover=''
+        $coverKey="$($p.Title)|$($p.Artist)"
+        if($script:coverKey -eq $coverKey -and $script:coverData){$cover=$script:coverData}
+        elseif($p.Thumbnail){try{
+          $stream=$p.Thumbnail.OpenReadAsync().GetAwaiter().GetResult()
+          $netStream=[System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($stream)
+          $ms=New-Object System.IO.MemoryStream
+          $netStream.CopyTo($ms)
+          $mime=$stream.ContentType;if(-not $mime){$mime='image/jpeg'}
+          $cover='data:'+$mime+';base64,'+[Convert]::ToBase64String($ms.ToArray())
+          $script:coverKey=$coverKey;$script:coverData=$cover
+        }catch{$cover=''}}
+        $body=@{title=$p.Title;artist=$p.Artist;album=$p.AlbumTitle;status=[string]$info.PlaybackStatus;source=[string]$s.SourceAppUserModelId;cover=$cover}}}catch{}
      Json $res $body}
    '/speak' {$text=$req.QueryString['text'];if($text){Start-Process powershell -WindowStyle Hidden -ArgumentList '-Command',("Add-Type -AssemblyName System.Speech;`$v=New-Object System.Speech.Synthesis.SpeechSynthesizer;`$v.Rate=0;`$v.Speak([uri]::UnescapeDataString('"+[uri]::EscapeDataString($text)+"'))")};Json $res @{ok=$true}}
    '/config' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();
