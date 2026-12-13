@@ -7,6 +7,7 @@ $base = 'https://raw.githubusercontent.com/GerryCreative/gerry-deck/main'
 $rel = 'https://github.com/GerryCreative/gerry-deck/releases/download/v1.4'
 $v = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
 New-Item -ItemType Directory -Force "$dir\agent" | Out-Null
+Remove-Item "$dir\index.html" -Force -ErrorAction SilentlyContinue
 Write-Host 'Descargando Gerry Deck...' -ForegroundColor Cyan
 foreach ($f in @('index.html','avatar.mp4')) {
     Invoke-WebRequest "$base/$f`?v=$v" -OutFile "$dir\$f" -UseBasicParsing
@@ -54,7 +55,9 @@ Write-Host 'Si el telefono pide permitir depuracion USB, toca Permitir / Allow.'
 $devices = & $adb devices
 Write-Host $devices
 & $adb install -r "$dir\gerry-deck.apk"
+& $adb shell am force-stop mx.gerrycreative.deck | Out-Null
 & $adb shell pm clear mx.gerrycreative.deck | Out-Null
+Write-Host 'Cache del telefono limpio.' -ForegroundColor Green
 & $adb reverse tcp:8766 tcp:8766
 & $adb shell am start -n mx.gerrycreative.deck/.MainActivity | Out-Null
 
