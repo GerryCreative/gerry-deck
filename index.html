@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gerry Deck v1.2 — Muse</title>
+<title>Gerry Deck v1.3 — Muse</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#17172b;--radius:20px;--text:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui;overflow:hidden;height:100vh}
@@ -27,6 +27,12 @@ input,select{background:#0d0d1d;color:#fff;border:1px solid #ffffff33;border-rad
 .gridBtns{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .queueItem{padding:8px;border-radius:10px;cursor:pointer}.queueItem.on{background:var(--accent)}
 label{font-size:13px;opacity:.85}
+
+#checklist{max-height:38vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-right:6px}
+.card{overflow-y:auto;-webkit-overflow-scrolling:touch}
+input[type=range]{width:100%;height:36px;accent-color:var(--accent)}
+#tabs button{flex:1;padding:12px 4px;font-size:15px}
+select{width:100%;padding:12px;font-size:16px}
 </style></head><body>
 <div id="phone">
 <div id="pages">
@@ -92,8 +98,9 @@ label{font-size:13px;opacity:.85}
  <button onclick="control('lock')">Bloquear</button><br><br>
  <button onclick="control('screen_off')">Apagar pantalla</button><br><br>
  <button onclick="control('mute')">Mute</button><br><br>
- Volumen <button onclick="volume(-10)">−</button> <span id="volLabel">50%</span> <button onclick="volume(10)">+</button>
- <div class="bar"><i id="volBar" style="width:50%"></i></div>
+ <h3>Volumen</h3><button onclick="volume(-10)">−</button> <span id="volLabel">50%</span> <button onclick="volume(10)">+</button>
+ <input type="range" id="volSlider" min="0" max="100" value="50" oninput="setVolume(this.value)" onchange="setVolume(this.value,true)">
+ <div class="muted">Desliza la barra para acomodar el volumen</div>
  <br><button onclick="control('shutdown')">Apagar PC</button> <button onclick="control('restart')">Reiniciar</button>
  <div class="muted" id="pcState2"></div></div>
 </section>
@@ -116,7 +123,7 @@ label{font-size:13px;opacity:.85}
  <label>Voz femenina</label><select id="voiceSelect" onchange="setVoice(this.value)"></select>
  <label>Velocidad <span id="voiceRateLabel">0.96</span></label>
  <input type="range" id="voiceRate" min="0.80" max="1.10" step="0.02" value="0.96" oninput="setVoiceRate(this.value)">
- <button onclick="testVoice()">Probar voz</button>
+ <label>Tono <span id="voicePitchLabel">1.03</span></label><input type="range" id="voicePitch" min="0.85" max="1.25" step="0.01" value="1.03" oninput="setVoicePitch(this.value)"><button onclick="testVoice()">Probar voz</button><button onclick="fillVoiceSelect();testVoice()">Actualizar voces</button>
  <div class="muted">La calidad depende de las voces instaladas en el cel/PC. Recomendada: voz femenina de Google/Android en español si está disponible.</div>
  <h3>Widgets en Home</h3><div id="widgetToggles"></div>
  <h3>Porta retrato</h3>
@@ -124,7 +131,7 @@ label{font-size:13px;opacity:.85}
  <div class="muted" id="folderLabel">Documents\phone box</div>
  <label>O escribe la ruta de la carpeta</label><input id="folderInput" placeholder="C:\Users\GERRY\Documents\phone box"><button onclick="setFolder()">Usar esta carpeta</button><div class="muted" id="folderMsg"></div>
  </div>
- <div class="card" style="grid-column:7/13;grid-row:1/7"><h3>Sistema</h3><div id="systemInfo">Cargando…</div>
+ <div class="card" style="grid-column:7/13;grid-row:1/7;overflow-y:auto"><h3>Sistema</h3><div id="systemInfo">Cargando…</div>
  <h3>Nota</h3><input id="noteInput" placeholder="Nota rápida" onchange="saveNote()"><div class="muted" id="noteSaved"></div>
  <h3>Checklist</h3><div id="checklist"></div>
  <input id="checkInput" placeholder="Agregar tarea" onkeydown="if(event.key==='Enter')addCheck()">
@@ -217,8 +224,15 @@ fetch('https://api.open-meteo.com/v1/forecast?latitude=19.42&longitude=-98.95&cu
 
 // Páginas swipe + tabs
 let curPage=0;
-function goPage(n,btn){curPage=n;document.getElementById('pages').scrollTo({left:n*innerWidth,behavior:'smooth'});
- document.querySelectorAll('#tabs button').forEach((b,i)=>b.classList.toggle('on',i===n));}
+let idleTimer=null;
+function resetIdle(){clearTimeout(idleTimer);idleTimer=setTimeout(()=>{if(curPage!==0&&!recognition&&!speaking)goPage(0);},10000);}
+['pointerdown','touchstart','keydown','input'].forEach(ev=>document.addEventListener(ev,resetIdle,true));
+function goPage(n,btn){curPage=((n%6)+6)%6;document.getElementById('pages').scrollTo({left:curPage*innerWidth,behavior:'smooth'});
+ document.querySelectorAll('#tabs button').forEach((b,i)=>b.classList.toggle('on',i===curPage));resetIdle();}
+let touchX=null;
+document.getElementById('pages').addEventListener('touchstart',e=>touchX=e.touches[0].clientX,{passive:true});
+document.getElementById('pages').addEventListener('touchend',e=>{if(touchX===null)return;let dx=e.changedTouches[0].clientX-touchX;
+ if(curPage===5&&dx<-60)goPage(0); if(curPage===0&&dx>60)goPage(5); touchX=null;},{passive:true});
 document.getElementById('pages').addEventListener('scroll',e=>{
  let n=Math.round(e.target.scrollLeft/innerWidth);
  if(n!==curPage){curPage=n;document.querySelectorAll('#tabs button').forEach((b,i)=>b.classList.toggle('on',i===n));}});
@@ -266,8 +280,11 @@ async function control(action){
  if(action==='mute'){muted=!muted;}
  let t='PC: '+action+(action==='mute'?(muted?' activado':' desactivado'):'');
  pcState.textContent=t;pcState2.textContent=t;logAction(t);}
-async function volume(d){vol=Math.max(0,Math.min(100,vol+d));volLabel.textContent=vol+'%';volBar.style.width=vol+'%';
- await agent('/volume?level='+vol);logAction('Volumen PC: '+vol+'%');}
+let volTimer=null;
+function paintVol(){volLabel.textContent=vol+'%';let sl=document.getElementById('volSlider');if(sl)sl.value=vol;}
+async function setVolume(level,send){vol=Math.max(0,Math.min(100,Math.round(+level)));paintVol();
+ clearTimeout(volTimer);volTimer=setTimeout(async()=>{await agent('/volume?level='+vol);logAction('Volumen PC: '+vol+'%');},send?0:250);}
+async function volume(d){setVolume(vol+d,true);}
 
 // Spotify mock + agente
 let tracks=[
@@ -292,7 +309,7 @@ async function spotifyCtl(a){
  if(a==='play')playing=!playing;else playing=true;
  await agent('/spotify?action='+a);renderSpotify();logAction('Spotify laptop: '+a+' · '+tracks[trackIdx].title);}
 function playTrack(i){trackIdx=i;playing=true;agent('/spotify?action=play_uri&query='+encodeURIComponent(tracks[i].title+' '+tracks[i].artist));renderSpotify();}
-function spotifyVol(d){spotVol=Math.max(0,Math.min(100,spotVol+d));volume(0);vol=spotVol;volLabel.textContent=vol+'%';volBar.style.width=vol+'%';renderSpotify();}
+function spotifyVol(d){spotVol=Math.max(0,Math.min(100,spotVol+d));volume(0);vol=spotVol;paintVol();renderSpotify();}
 async function playArtist(name){let i=tracks.findIndex(t=>t.artist.includes(name));if(i>=0)trackIdx=i;playing=true;
  await agent('/spotify?action=search&query='+encodeURIComponent(name));renderSpotify();logAction('Poniendo en laptop: '+name);}
 renderSpotify();
@@ -354,7 +371,7 @@ function sortedVoices(){
 }
 function fillVoiceSelect(){
  let sel=document.getElementById('voiceSelect'); if(!sel)return;
- let list=sortedVoices();
+ let list=sortedVoices();if(!list.length&&'speechSynthesis' in window)list=speechSynthesis.getVoices();
  sel.innerHTML=list.map(v=>`<option value="${v.name}">${v.name} (${v.lang})</option>`).join('')||'<option value="">Sin voz en español</option>';
  if(config.voiceName&&list.some(v=>v.name===config.voiceName))sel.value=config.voiceName;
  let rate=document.getElementById('voiceRate');
@@ -369,6 +386,7 @@ function pickVoice(){
 }
 function setVoice(name){config.voiceName=name;saveConfig();pickVoice();testVoice();}
 function setVoiceRate(v){config.voiceRate=+v;voiceRateLabel.textContent=(+v).toFixed(2);saveConfig();}
+function setVoicePitch(v){config.voicePitch=+v;voicePitchLabel.textContent=(+v).toFixed(2);saveConfig();}
 function testVoice(){speak('Hola, Gerry. Soy Muse. Así te voy a hablar, con calma y clarito.');}
 if('speechSynthesis' in window){speechSynthesis.onvoiceschanged=pickVoice;pickVoice();}
 const NUM_WORDS=['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte'];
@@ -410,7 +428,7 @@ function speak(text){
    let chunk=speechQueue.shift();
    let u=new SpeechSynthesisUtterance(chunk);
    let v=pickVoice(); if(v){u.voice=v;u.lang=v.lang;} else u.lang='es-MX';
-   u.rate=config.voiceRate||0.96; u.pitch=1.03; u.volume=1;
+   u.rate=config.voiceRate||0.96; u.pitch=config.voicePitch||1.03; u.volume=1;
    u.onend=()=>setTimeout(next,chunk.endsWith(',')?180:320);
    u.onerror=()=>setTimeout(next,120);
    speechSynthesis.speak(u);
@@ -451,8 +469,8 @@ function museReply(raw){
  if(has('siguiente','otra cancion','cambia la cancion')){spotifyCtl('next');return 'Siguiente canción.';}
  if(has('anterior','regresa la cancion')){spotifyCtl('prev');return 'Canción anterior.';}
  if(has('musica','pon algo','reproduce')){playArtist('Queen');return 'Te pongo música chida en la laptop.';}
- if(has('sube el volumen','mas volumen','volumen arriba')){volume(80);return 'Volumen arriba.';}
- if(has('baja el volumen','menos volumen','volumen abajo')){volume(35);return 'Volumen abajo.';}
+ if(has('sube el volumen','mas volumen','volumen arriba')){setVolume(80,true);return 'Volumen arriba.';}
+ if(has('baja el volumen','menos volumen','volumen abajo')){setVolume(35,true);return 'Volumen abajo.';}
  if(has('mute','silencio','silencia')){control('mute');return 'Silenciado.';}
  if(has('bloquea')){control('lock');return 'Listo, bloqueando la computadora.';}
  if(has('apaga la pantalla','pantalla')){control('screen_off');return 'Apagando la pantalla de la computadora.';}
