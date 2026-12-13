@@ -71,7 +71,7 @@ $f.Close()
       'stop'{Send-MediaKey 0xB2}
       'open'{Start-Process 'spotify:'}
       'search'{if($q){Start-Process ("spotify:search:"+[uri]::EscapeDataString($q))}}
-      'play_uri'{if($q){Start-Process ("spotify:search:"+[uri]::EscapeDataString($q))}}
+      'play_uri'{if($q -match '^spotify:track:'){Start-Process $q}}
       default{Start-Process 'spotify:'}}
      Json $res @{ok=$true;action=$a;target='spotify-app-pc'}}
    '/now-playing' {$body=@{title='';artist='';album='';status='';playing=$false;source='';cover='';position=0;duration=0;sessions=0;error=''}
