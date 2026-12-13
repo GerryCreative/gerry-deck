@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-store"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gerry Deck v2.4 — Muse</title>
+<title>Gerry Deck v2.5 — Muse</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#17172b;--radius:20px;--text:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui;overflow:hidden;height:100vh}
@@ -75,6 +75,11 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 .spArtist{opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .spWidget .progress{margin:8px 0 2px}
 .spWidget .spControls{text-align:center;margin-top:4px}
+
+#screensaver{position:fixed;inset:0;background:#000;z-index:200;display:none;align-items:center;justify-content:center;flex-direction:column;cursor:pointer}
+#screensaver.on{display:flex}
+#ssClock{font-size:19vw;font-weight:200;color:#3a4a7a;letter-spacing:2px;line-height:1}
+#ssDate{font-size:3.2vw;color:#26335c;margin-top:8px;text-transform:capitalize}
 </style></head><body>
 <div id="phone">
 <div id="pages">
@@ -82,7 +87,7 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 <!-- HOME -->
 <section class="page" id="page-home">
  <div class="card" id="photoCard" style="grid-column:1/4;grid-row:1/7"><img id="photoImg" alt=""></div>
- <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v2.4</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
+ <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v2.5</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
  <div class="card" style="grid-column:4/8;grid-row:3/7" id="shortcutsHome"></div>
  <div class="card" style="grid-column:8/13;grid-row:1/4" id="spotifyHome"></div>
  <div class="card" style="grid-column:8/11;grid-row:4/7;text-align:center">
@@ -204,6 +209,7 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 </nav>
 </div>
 <div id="log"></div>
+<div id="screensaver" aria-label="Salvapantallas nocturno"><div id="ssClock">--:--</div><div id="ssDate"></div></div>
 
 <script>
 const SIM = location.protocol==='file:' || location.search.includes('sim=1');
@@ -243,7 +249,7 @@ function applyConfig(incoming){
  config.theme=Object.assign({accent:'#1E5BFF',deep:'#120178',bg:'#050510',radius:20},incoming.theme||{});
  config.widgets=Object.assign({photo:true,clock:true,spotify:true,muse:true,control:true},incoming.widgets||{});
  saveConfig();
- applyTheme(); applyLabels(); renderShortcuts(); renderWidgetToggles(); if(typeof renderLearned==='function')renderLearned();
+ applyTheme(); applyLabels(); renderShortcuts(); renderWidgetToggles(); if(typeof seedDefaultCommands==='function')seedDefaultCommands(); if(typeof renderLearned==='function')renderLearned();
  Object.keys(config.widgets).forEach(k=>{let map={photo:0,clock:1,spotify:3,muse:4,control:5};
   let cards=document.querySelectorAll('#page-home .card');
   if(cards[map[k]])cards[map[k]].style.opacity=config.widgets[k]?'1':'.25';});
@@ -280,9 +286,24 @@ fetch('https://api.open-meteo.com/v1/forecast?latitude=19.42&longitude=-98.95&cu
 
 // Páginas swipe + tabs
 let curPage=0;
-let idleTimer=null;
-function resetIdle(){clearTimeout(idleTimer);idleTimer=setTimeout(()=>{if(curPage!==0&&!recognition&&!speaking)goPage(0);},10000);}
-['pointerdown','touchstart','keydown','input'].forEach(ev=>document.addEventListener(ev,resetIdle,true));
+let idleTimer=null,lastActivity=Date.now(),screensaverOn=false;
+function isNightHour(h){return h>=0&&h<7;}
+function isNight(){return isNightHour(new Date().getHours());}
+function showScreensaver(){if(!isNight())return false;screensaverOn=true;let el=document.getElementById('screensaver');if(el)el.classList.add('on');tickScreensaver();return true;}
+function hideScreensaver(){screensaverOn=false;let el=document.getElementById('screensaver');if(el)el.classList.remove('on');}
+function tickScreensaver(){let d=new Date();let c=document.getElementById('ssClock'),f=document.getElementById('ssDate');
+ if(c)c.textContent=d.toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit',hour12:true});
+ if(f)f.textContent=d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'});}
+setInterval(()=>{tickScreensaver();
+ if(isNight()&&!screensaverOn&&Date.now()-lastActivity>=10000&&!recognition&&!speaking)showScreensaver();
+ if(!isNight()&&screensaverOn)hideScreensaver();},1000);
+function resetIdle(){lastActivity=Date.now();clearTimeout(idleTimer);idleTimer=setTimeout(()=>{
+ if(recognition||speaking){resetIdle();return;}
+ if(isNight())showScreensaver();
+ else if(curPage!==0)goPage(0);},10000);}
+['pointerdown','touchstart','keydown','input'].forEach(ev=>document.addEventListener(ev,e=>{
+ if(screensaverOn){hideScreensaver();e.preventDefault();e.stopPropagation();}
+ resetIdle();},true));
 function goPage(n,btn){curPage=((n%6)+6)%6;document.getElementById('pages').scrollTo({left:curPage*innerWidth,behavior:'smooth'});
  document.querySelectorAll('#tabs button').forEach((b,i)=>b.classList.toggle('on',i===curPage));resetIdle();}
 let touchX=null;
@@ -420,6 +441,10 @@ function renderSpotify(){
   queue.innerHTML=`<div class="item"><b>Ahora suena</b><div>${real?esc(real.title)+' — '+esc(real.artist):'Sin reproducción en la PC'}</div></div>`
    +'<h3>Siguientes</h3>'+(q.length?q.map((x,i)=>`<div class="queueItem" onclick="playQueueItem(${i})">${i+1}. ${esc(x.name||'')} — ${esc(x.artist||'')}</div>`).join(''):'<div class="muted">Cargando lista…</div>');}}
 setInterval(()=>{if(playing){spProgress=(spProgress+1)%100;document.querySelectorAll('.progress i').forEach(e=>e.style.width=spProgress+'%');}},1000);
+async function spotifyPlay(){if(playing){logAction('Spotify ya está reproduciendo');return 'Ya está sonando, Gerry.';}
+ await spotifyCtl('play');return 'Reproduciendo.';}
+async function spotifyPause(){if(!playing){logAction('Spotify ya está en pausa');return 'Ya está en pausa, Gerry.';}
+ await spotifyCtl('play');return 'Pausa. Música apagada.';}
 async function spotifyCtl(a){
  if(SIM){if(a==='next')trackIdx=(trackIdx+1)%tracks.length;if(a==='prev')trackIdx=(trackIdx-1+tracks.length)%tracks.length;
    if(a==='play')playing=!playing;else playing=true;renderSpotify();logAction('SIMULACIÓN Spotify: '+a);return;}
@@ -434,15 +459,34 @@ async function playArtist(name){
  await agent('/spotify?action=search&query='+encodeURIComponent(name));
  logAction('Buscando en Spotify app PC: '+name);setTimeout(loadNowPlaying,1500);}
 renderSpotify();
-async function loadQueue(){try{let r=await fetch('https://gerrycreative.github.io/phonebox-muse/queue.json?v='+Date.now());let d=await r.json();window.__queue=d.queue||[];renderSpotify();}catch(e){}}
-async function playQueueItem(i){let x=(window.__queue||[])[i];if(!x)return;
- let steps=i+1;
- logAction('Saltando a '+(x.name||'')+' — '+(x.artist||'')+' ('+steps+(steps===1?' siguiente':' siguientes')+')');
- if(SIM){trackIdx=(trackIdx+steps)%tracks.length;playing=true;renderSpotify();return;}
+async function loadQueue(){try{let r=await fetch('https://gerrycreative.github.io/phonebox-muse/queue.json?v='+Date.now());let d=await r.json();
+  window.__queue=d.queue||[];window.__queueData=d;window.__queueUpdatedAt=d.updatedAt||null;renderSpotify();return d;}catch(e){return null;}}
+function sameTrack(a,b){if(!a||!b)return false;
+ if(a.uri&&b.uri)return a.uri===b.uri;
+ return normQ(a.name||a.title||'')===normQ(b.name||b.title||'')&&normQ(a.artist||'')===normQ(b.artist||'');}
+async function playQueueItem(i){let target=(window.__queue||[])[i];if(!target)return false;
+ logAction('Revisando la lista antes de saltar a '+(target.name||'')+'…');
+ if(SIM){let fresh=window.__queue||[];let idx=fresh.findIndex(x=>sameTrack(x,target));
+  if(idx<0){logAction('La lista cambió y esa canción ya no está. No salté a ciegas, toca de nuevo.');renderSpotify();return false;}
+  trackIdx=(trackIdx+idx+1)%tracks.length;playing=true;renderSpotify();
+  logAction('Saltando a '+(target.name||'')+' dentro de la lista');return true;}
+ let data=await loadQueue();await loadNowPlaying();
+ if(!data){logAction('No pude refrescar la lista. No salté a ciegas, inténtalo otra vez.');return false;}
+ let age=data.updatedAt?(Date.now()-new Date(data.updatedAt).getTime()):0;
+ if(age>180000){logAction('La lista está desactualizada. No salté a ciegas, espera unos segundos y toca de nuevo.');return false;}
+ if(data.currently&&nowReal&&nowReal.title&&!sameTrack(data.currently,nowReal)){
+  logAction('La lista cambió de canción. Ya la actualicé, toca de nuevo la que quieres.');renderSpotify();return false;}
+ let idx=(window.__queue||[]).findIndex(x=>sameTrack(x,target));
+ if(idx<0){logAction('La lista cambió y esa canción ya no sigue. No salté a ciegas, toca de nuevo.');renderSpotify();return false;}
+ let steps=idx+1;
+ if(idx!==i)logAction('La lista se movió: ahora está '+(steps===1?'enseguida':steps+' canciones adelante')+'. Saltando exacto a '+(target.name||''));
+ else logAction('Saltando a '+(target.name||'')+' — '+(target.artist||'')+' dentro de la lista');
  playing=true;
- for(let n=0;n<steps;n++){await agent('/spotify?action=next');await new Promise(r=>setTimeout(r,650));}
+ for(let n=0;n<steps;n++){await agent('/spotify?action=next');await new Promise(r=>setTimeout(r,750));await loadNowPlaying();
+  if(nowReal&&sameTrack(nowReal,target))break;}
  window.__queue=(window.__queue||[]).slice(steps);renderSpotify();
- setTimeout(loadNowPlaying,800);setTimeout(loadNowPlaying,2000);setTimeout(loadQueue,3500);}
+ setTimeout(loadNowPlaying,800);setTimeout(loadQueue,3000);
+ return true;}
 loadQueue();setInterval(loadQueue,30000);
 let emptyNow=0;
 async function loadNowPlaying(){if(SIM)return;let d=await agent('/now-playing');
@@ -661,7 +705,46 @@ function quoteFromForm(){
 
 // ===== Muse aprende preguntando =====
 let pendingTeach=null;
+
+// Comandos que Gerry ya pidió en la conversación: aprendidos por defecto, visibles y borrables
+const DEFAULT_LEARNED=[
+ ['pon play',{type:'play',label:'reproducir la música'}],
+ ['dale play',{type:'play',label:'reproducir la música'}],
+ ['enciende la música',{type:'play',label:'reproducir la música'}],
+ ['apaga la música',{type:'pause',label:'pausar la música'}],
+ ['pausa la música',{type:'pause',label:'pausar la música'}],
+ ['siguiente canción',{type:'next',label:'poner la siguiente canción'}],
+ ['salta la canción',{type:'next',label:'poner la siguiente canción'}],
+ ['canción anterior',{type:'prev',label:'regresar a la canción anterior'}],
+ ['sube el volumen al 80',{type:'volume_set',value:80,label:'ajustar el volumen de la PC al 80%'}],
+ ['modo taller',{type:'volume_set',value:80,label:'ajustar el volumen de la PC al 80%'}],
+ ['bloquea la computadora',{type:'lock',label:'bloquear la computadora'}],
+ ['apaga la pantalla',{type:'screen_off',label:'apagar la pantalla de la PC'}],
+ ['abre MakerWorld',{type:'open_shortcut',value:'MakerWorld',label:'abrir MakerWorld en la PC'}],
+ ['abre mi catálogo',{type:'open_shortcut',value:'Catálogo GC',label:'abrir Catálogo GC en la PC'}],
+ ['pon Queen',{type:'artist',value:'Queen',label:'poner Queen en Spotify de la PC'}],
+ ['pon Polymarchs',{type:'artist',value:'Polymarchs',label:'poner Polymarchs en Spotify de la PC'}],
+ ['pon Michael Jackson',{type:'artist',value:'Michael Jackson',label:'poner Michael Jackson en Spotify de la PC'}],
+ ['ve a música',{type:'page',value:2,label:'ir a la ventana música'}],
+ ['ve a home',{type:'page',value:0,label:'ir a la ventana home'}],
+ ['ve a personalizar',{type:'page',value:5,label:'ir a la ventana personalizar'}],
+ ['pedidos',{type:'muse',value:'pedidos',label:'decirte tus pedidos'}],
+ ['ventas',{type:'muse',value:'ventas',label:'decirte tus ventas y finanzas'}],
+ ['filamento',{type:'muse',value:'filamento',label:'decirte tu stock de filamento'}]
+];
+function seedDefaultCommands(){
+ config.learnedCommands=Array.isArray(config.learnedCommands)?config.learnedCommands:[];
+ config.deletedDefaults=Array.isArray(config.deletedDefaults)?config.deletedDefaults:[];
+ let added=false;
+ DEFAULT_LEARNED.forEach(([phrase,action])=>{
+  if(config.deletedDefaults.some(x=>normQ(x)===normQ(phrase)))return;
+  if(!config.learnedCommands.some(c=>normQ(c.phrase)===normQ(phrase))){
+   config.learnedCommands.push({phrase,action,learnedAt:'por-defecto',default:true});added=true;}});
+ if(added)saveConfig();
+ return config.learnedCommands.length;
+}
 function renderLearned(){
+ seedDefaultCommands();
  let el=document.getElementById('learnedList'); if(!el)return;
  config.learnedCommands=config.learnedCommands||[];
  el.innerHTML=config.learnedCommands.length?config.learnedCommands.map((c,i)=>
@@ -670,21 +753,24 @@ function renderLearned(){
 }
 function deleteLearned(i){
  let c=(config.learnedCommands||[])[i]; config.learnedCommands.splice(i,1);
+ if(c&&c.default){config.deletedDefaults=config.deletedDefaults||[];config.deletedDefaults.push(c.phrase);}
  saveConfig(); renderLearned(); logAction('Comando aprendido borrado'+(c?': '+c.phrase:''));
 }
 function parseAction(raw){
  let q=normQ(raw||'').trim(); let orig=(raw||'').trim();
  let pct=q.match(/volumen[^0-9]*(\d{1,3})\s*(?:%|por ciento)?/)||q.match(/(\d{1,3})\s*(?:%|por ciento)[^a-z]*volumen/);
  if(pct&&/volumen/.test(q)){let v=Math.max(0,Math.min(100,+pct[1]));return {type:'volume_set',value:v,label:'ajustar el volumen de la PC al '+v+'%'};}
- if(/sube|subir|mas volumen|volumen arriba/.test(q)&&/volumen/.test(q))return {type:'volume_up',label:'subir el volumen de la PC'};
- if(/baja|bajar|menos volumen|volumen abajo/.test(q)&&/volumen/.test(q))return {type:'volume_down',label:'bajar el volumen de la PC'};
- if(/mute|silencia|silencio/.test(q))return {type:'mute',label:'silenciar la PC'};
- if(/bloquea|bloquear/.test(q))return {type:'lock',label:'bloquear la computadora'};
- if(/apaga la pantalla|pantalla/.test(q))return {type:'screen_off',label:'apagar la pantalla de la PC'};
- if(/siguiente|otra cancion|cambia la cancion/.test(q))return {type:'next',label:'poner la siguiente canción'};
- if(/anterior|regresa la cancion/.test(q))return {type:'prev',label:'regresar a la canción anterior'};
- if(/pausa|deten|para la musica/.test(q))return {type:'pause',label:'pausar la música'};
- if(/^(play|reproduce|reanuda|dale play)$/.test(q))return {type:'play',label:'reproducir la música'};
+ if(/sube|subir|mas volumen|volumen arriba|mas fuerte|mas alto|aumenta/.test(q)&&/volumen|fuerte|alto/.test(q))return {type:'volume_up',label:'subir el volumen de la PC'};
+ if(/baja|bajar|menos volumen|volumen abajo|mas bajo|mas despacio|reduce|disminuye/.test(q)&&/volumen|bajo|despacio/.test(q))return {type:'volume_down',label:'bajar el volumen de la PC'};
+ if(/^(desmutea|quita el mute|quita el silencio|vuelve el sonido|pon el sonido)/.test(q))return {type:'unmute',label:'quitar el silencio de la PC'};
+ if(/mute|silencia|silencio/.test(q)&&!/musica|cancion|spotify/.test(q))return {type:'mute',label:'silenciar la PC'};
+ if(/bloquea|bloquear|cierra la sesion|pon el candado/.test(q))return {type:'lock',label:'bloquear la computadora'};
+ if(/apaga la pantalla|apaga el monitor|pantalla negra|duerme la pantalla/.test(q))return {type:'screen_off',label:'apagar la pantalla de la PC'};
+ if(/(siguiente|salta|brinca|cambia|otra|que sigue|la que sigue)/.test(q)&&/(cancion|musica|tema|rola|spotify|siguiente)/.test(q))return {type:'next',label:'poner la siguiente canción'};
+ if(/(anterior|regresa|vuelve|atras|la de antes)/.test(q)&&/(cancion|musica|tema|rola|spotify|anterior)/.test(q))return {type:'prev',label:'regresar a la canción anterior'};
+ if(/(apaga|para|deten|detiene|silencia|quita|pausa|pausala|detenla|parala|callate)/.test(q)&&/(musica|cancion|spotify|rola|tema|eso)/.test(q))return {type:'pause',label:'pausar la música'};
+ if(/^(pausa|pausala|detente|alto)$/.test(q))return {type:'pause',label:'pausar la música'};
+ if(/(pon play|dale play|^play$|reproduce la musica|reproduce eso|reanuda|continua la musica|sigue la musica|siguele|enciende la musica|prende la musica|pon la musica|ponle play|dale a la musica|que suene|pon musica|escuchar musica)/.test(q))return {type:'play',label:'reproducir la música'};
  let say=orig.match(/^(?:di|dime|responde|contesta)(?: que)?\s+(.+)$/i);
  if(say)return {type:'say',value:say[1].trim(),label:'decir “'+say[1].trim()+'”'};
  let page=q.match(/(?:ve a|ir a|abre la ventana de|muestra|ensename)\s+(home|inicio|gerry creative|musica|spotify|muse|shortcuts|accesos|personalizar)/);
@@ -698,7 +784,7 @@ function parseAction(raw){
   let app=q.match(/abre\s+(.+)$/); if(app)return {type:'open_name',value:app[1].trim(),label:'abrir '+app[1].trim()+' en la PC'};
  }
  let artist=orig.match(/^(?:pon|reproduce|quiero escuchar|escuchar)\s+(.+)$/i);
- if(artist&&!/volumen|musica chida/.test(q))return {type:'artist',value:artist[1].trim(),label:'poner '+artist[1].trim()+' en Spotify de la PC'};
+ if(artist&&!/volumen|musica chida|^(pon|reproduce)\s+(la\s+)?musica$|play/.test(q))return {type:'artist',value:artist[1].trim(),label:'poner '+artist[1].trim()+' en Spotify de la PC'};
  if(/cotiza|cotizar/.test(q))return {type:'muse',value:orig,label:'cotizar con tus reglas'};
  if(/pedido/.test(q))return {type:'muse',value:'pedidos',label:'decirte tus pedidos'};
  if(/venta|finanza|ganancia/.test(q))return {type:'muse',value:'ventas',label:'decirte tus ventas y finanzas'};
@@ -714,9 +800,11 @@ function executeAction(a){
   case 'volume_up': setVolume(Math.min(100,(window.__vol||50)+15),true); return 'Listo, subí el volumen.';
   case 'volume_down': setVolume(Math.max(0,(window.__vol||50)-15),true); return 'Listo, bajé el volumen.';
   case 'mute': control('mute'); return 'Silenciado.';
+  case 'unmute': if(muted)control('mute'); return 'Sonido de vuelta.';
   case 'lock': control('lock'); return 'Listo, bloqueando la computadora.';
   case 'screen_off': control('screen_off'); return 'Apagando la pantalla de la computadora.';
-  case 'play': case 'pause': spotifyCtl('play'); return a.type==='play'?'Reproduciendo.':'Pausa.';
+  case 'play': {let was=playing;spotifyPlay();return was?'Ya está sonando, Gerry.':'Dándole play a la música.';}
+  case 'pause': {let was=playing;spotifyPause();return was?'Pausa. Música apagada.':'Ya estaba en pausa, Gerry.';}
   case 'next': spotifyCtl('next'); return 'Siguiente canción.';
   case 'prev': spotifyCtl('prev'); return 'Canción anterior.';
   case 'artist': playArtist(a.value); return 'Va, te pongo '+a.value+' en Spotify de la computadora.';
@@ -736,7 +824,7 @@ function executeAction(a){
 }
 function findLearned(raw){
  let q=normQ(raw||'').trim(); if(!q)return null;
- return (config.learnedCommands||[]).find(c=>{let p=normQ(c.phrase).trim();return p&&(q===p||q.includes(p)||p.includes(q));})||null;
+ return (config.learnedCommands||[]).find(c=>{let p=normQ(c.phrase).trim();return p&&(q===p||(' '+q+' ').includes(' '+p+' '));})||null;
 }
 function teachReply(raw){
  // Enseñanza directa: cuando diga X, haz Y
@@ -766,14 +854,14 @@ function saveLearned(phrase,action){
 let museContext={topic:'',last:''};
 function museReply(raw){
  let q0=normQ(raw||'');
- if(/^(y eso|y luego|entonces|y que mas|y despues|continua|sigue)/.test(q0)&&museContext.topic){
+ if(/^(y eso|y luego|entonces|y que mas|y despues|continua|sigue)$/.test(q0.trim())&&museContext.topic){
    return 'Claro, Gerry. De '+museContext.topic+' te decía: '+museContext.last+' ¿Quieres que te lo detalle o hacemos otra cosa?';}
  if(/^(si|va|dale|ok|bueno)$/.test(q0.trim()))return 'Va, Gerry. Dime qué hacemos: ¿pedidos, cotizar, música o control de la PC?';
  if(/^(no|mejor no)$/.test(q0.trim()))return 'Sale, Gerry, lo dejamos. Aquí sigo por si necesitas otra cosa.';
  let taught=teachReply(raw); if(taught)return taught;
- let learned=findLearned(raw); if(learned)return executeAction(learned.action);
+ let learned=findLearned(raw); if(learned&&!(learned.action.type==='muse'&&normQ(raw)===normQ(learned.action.value)))return executeAction(learned.action);
  let directAction=parseAction(raw);
- if(directAction&&directAction.type==='volume_set')return executeAction(directAction);
+ if(directAction&&directAction.type!=='muse')return executeAction(directAction);
  let quote=tryQuote(raw);if(quote)return quote;
  let q=normQ(raw||'');let t=window.__gcTotals||{};
  const has=(...ws)=>ws.some(w=>q.includes(w));
@@ -798,10 +886,11 @@ function museReply(raw){
  if(has('queen')){playArtist('Queen');return 'Claro, te pongo Queen en la laptop.';}
  if(has('polymarch')){playArtist('Polymarchs');return 'Va, Polymarchs en la laptop.';}
  if(has('michael','jackson')){playArtist('Michael Jackson');return 'Va, Michael Jackson en la laptop.';}
- if(has('pausa','deten la musica','para la musica')){spotifyCtl('play');return 'Listo, pausa.';}
- if(has('siguiente','otra cancion','cambia la cancion')){spotifyCtl('next');return 'Siguiente canción.';}
- if(has('anterior','regresa la cancion')){spotifyCtl('prev');return 'Canción anterior.';}
- if(has('musica','pon algo','reproduce')){playArtist('Queen');return 'Te pongo música chida en la laptop.';}
+ if(has('pausa','apaga la musica','para la musica','deten la musica','quita la musica','silencia la musica')){let was=playing;spotifyPause();return was?'Pausa. Música apagada.':'Ya estaba en pausa, Gerry.';}
+ if(has('siguiente','otra cancion','cambia la cancion','salta la cancion','brinca la cancion')){spotifyCtl('next');return 'Siguiente canción.';}
+ if(has('anterior','regresa la cancion','vuelve la cancion')){spotifyCtl('prev');return 'Canción anterior.';}
+ if(has('pon play','dale play','play','reproduce','reanuda','continua la musica','enciende la musica','prende la musica','pon la musica','que suene')){spotifyPlay();return 'Dándole play a la música.';}
+ if(has('musica','pon algo')){playArtist('Queen');return 'Te pongo música chida en la laptop.';}
  if(has('sube el volumen','mas volumen','volumen arriba')){setVolume(80,true);return 'Volumen arriba.';}
  if(has('baja el volumen','menos volumen','volumen abajo')){setVolume(35,true);return 'Volumen abajo.';}
  if(has('mute','silencio','silencia')){control('mute');return 'Silenciado.';}
@@ -828,7 +917,7 @@ function progressCards(){
  progressCardsEl.innerHTML=`<div class="item">Ventas $${Math.round(t.ing||0)} · Utilidad neta $${Math.round(t.neta||0)} · Por cobrar Karla $475, Lupe $510, Geraldine $250</div>`;}
 const progressCardsEl=document.getElementById('progressCards');
 
-// ===== Multi-órdenes v2.4 =====
+// ===== Multi-órdenes v2.5 =====
 function splitOrders(raw){
  let text=(raw||'').trim(); if(!text)return [];
  let q=normQ(text);
@@ -850,7 +939,7 @@ function isKnownOrder(raw){
  let q=normQ(raw||'').trim(); if(!q)return false;
  if(findLearned(raw))return true;
  if(parseAction(raw))return true;
- return /(hola|buenas|como estas|que tal|gracias|quien eres|que hora|hora es|dime la hora|la hora|que dia|fecha|clima|karla|lupe|geraldine|pedido|entrega|pendiente|facebook|deuda|venta|finanza|ganancia|dinero|caja|filamento|stock|rollo|precio|cuesta|makerworld|youtube|catalogo|queen|polymarch|michael|jackson|pausa|siguiente|anterior|musica|volumen|mute|silencio|bloquea|pantalla|chiste|recordatorio|ayuda|idea|llavero|esfera|kaly|abre|abrir|cansado|adios)/.test(q)
+ return /(hola|buenas|como estas|que tal|gracias|quien eres|que hora|hora es|dime la hora|la hora|que dia|fecha|clima|karla|lupe|geraldine|pedido|entrega|pendiente|facebook|deuda|venta|finanza|ganancia|dinero|caja|filamento|stock|rollo|precio|cuesta|makerworld|youtube|catalogo|queen|polymarch|michael|jackson|pausa|play|reproduce|reanuda|continua|enciende|prende|apaga la musica|para la musica|siguiente|salta|brinca|anterior|regresa|musica|cancion|volumen|mute|silencio|bloquea|pantalla|chiste|recordatorio|ayuda|idea|llavero|esfera|kaly|abre|abrir|cansado|adios)/.test(q)
   || /-?\d+(?:\.\d+)?\s*(\+|-|x|por|\*|\/)\s*-?\d+/.test(q);
 }
 async function museReplyMulti(raw){
@@ -896,7 +985,7 @@ function museTap(){
  goPage(3);listen();}
 addMsg('Hola, Gerry. Tócame o dime: cotiza llavero 40 gramos 1 hora, pedidos, ventas o pon Queen.','muse');
 applyTheme();applyLabels();paintVol();renderLearned();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}
-window.__deck={splitOrders,museReplyMulti,parseAction,executeAction,findLearned,deleteLearned,renderLearned,calcQuote,parseQuote,tryQuote,quoteFromForm,goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
+window.__deck={isNightHour,showScreensaver,hideScreensaver,playQueueItem,loadQueue,spotifyPlay,spotifyPause,seedDefaultCommands,DEFAULT_LEARNED,splitOrders,museReplyMulti,parseAction,executeAction,findLearned,deleteLearned,renderLearned,calcQuote,parseQuote,tryQuote,quoteFromForm,goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
 
 // ===== Extensible: herramientas, comandos, preferencias aprendidas, proactividad =====
 config.learned=config.learned||{frequent:{},lastPage:0,voice:true};
