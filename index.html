@@ -292,7 +292,7 @@ function applyConfig(incoming){
  if(typeof renderCheck==='function')renderCheck();
  if(typeof pickVoice==='function')pickVoice();
  goPage(page);
- logAction('Actualizado desde el editor');
+ logAction('✓ Actualizado desde Ajustes — sin recargar');
  return true;
 }
 async function pullConfig(manual){
@@ -305,6 +305,11 @@ async function pullConfig(manual){
  }catch(e){if(manual)logAction('No pude actualizar desde la PC');}
 }
 setInterval(pullConfig,2000);
+async function pullRemoteConfig(){
+ try{let r=await fetch('https://gerrycreative.github.io/phonebox-muse/config.json?v='+Date.now());
+  if(r.ok)applyConfig(await r.json());}catch(e){}
+}
+setInterval(pullRemoteConfig,2000);
 window.addEventListener('storage',e=>{if(e.key==='gerryDeckConfig'&&e.newValue)applyConfig(JSON.parse(e.newValue));});
 function logAction(t){let el=document.getElementById('log');el.style.display='block';el.textContent=t;
  clearTimeout(window._logT);window._logT=setTimeout(()=>el.style.display='none',4000); window.__lastAction=t;}
