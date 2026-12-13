@@ -33,3 +33,16 @@ Simulación test_deck.js: 49/49 PASS. Pausa+bloquea, Queen+volumen80+MakerWorld,
 - Simulación test_deck.js: 82/82 PASS.
 - Espacio de Ajustes ajustes.html (solo configuración, móvil): rutinas, color, etiquetas, voz, accesos/íconos, carpeta foto, comandos aprendidos. Guardar publica config versionada al agente PC /config; deck polling agente+config remota cada 2 s, aplica sin recargar con confirmación visual. Sin token en navegador: config.json remoto lo publica Muse/cron, ajustes en red del agente sincroniza directo.
 - Simulación: 85/85 PASS.
+
+## v2.8 rutinas respuesta corta
+- ya me voy -> "Vale, cuídate." acciones en fondo, sin listar
+- ya llegué/a trabajar -> "Bueno, vamos a trabajar." acciones en fondo
+- Respuesta configurable por rutina en deck Personalizar y Ajustes (rReply)
+- Errores de rutina se avisan; éxitos no se listan. Multi-órdenes confirman breve
+- Simulación 90/90 PASS, auto-update v2.8, setup15 respaldo auditado
+
+## v2.9 respuestas inferidas + unmute/Spotify recovery
+- Toda rutina sin reply manual (o reply genérico Va, Gerry) infiere respuesta corta por frase/nombre/descripción/acciones: buenas noches -> Vale, descansa; buenos días, modo cine/juego/fiesta/relax/estudio, ya me voy, a trabajar, etc. Reply manual manda. Acciones en fondo sin listar.
+- Unmute/volumen deterministas Core Audio IAudioEndpointVolume SetMute/SetMasterVolumeLevelScalar, endpoint devuelve muted real; volumen con unmute=1. Fallback teclas solo si Core Audio falla, reportado honesto.
+- Spotify colgado: agente detecta proceso Responding=false, cierra Spotify, reabre app PC, espera respuesta y ensure_play da play; orden ya llegué pantalla -> unmute -> volumen 30 -> Spotify recuperado play.
+- Simulación 100/100 PASS.
