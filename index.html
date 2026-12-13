@@ -169,6 +169,7 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
  <div class="card" style="grid-column:1/7;grid-row:1/7;overflow-y:auto"><h3>Personalizar</h3>
  <button id="saveBtn" onclick="saveAndSync()" style="width:100%;padding:16px;font-size:18px;background:var(--accent)">Guardar</button>
  <button onclick="pullConfig(true)" style="width:100%;padding:12px;margin-top:8px">Actualizar desde la PC</button>
+ <button onclick="checkForUpdate(true)" style="width:100%;padding:12px;margin-top:8px">Buscar actualización</button><div class="muted" id="updateState">El deck se actualiza solo: revisa cada minuto y conserva tus rutinas y ajustes. Solo se reinstala si cambia la app mayor.</div>
  <div class="muted" id="saveState">Los cambios se ven aquí al momento. Al guardar, el teléfono se actualiza solo en unos segundos.</div>
  <label><input type="checkbox" id="labelsToggle" checked onchange="setShowLabels(this.checked)" style="width:auto"> Mostrar etiquetas</label><br><br><label>Tema</label><br>
  <button onclick="setTheme('#1E5BFF','#120178','#050510')">Azul GC</button>
@@ -310,6 +311,24 @@ async function pullRemoteConfig(){
   if(r.ok)applyConfig(await r.json());}catch(e){}
 }
 setInterval(pullRemoteConfig,2000);
+const DECK_VERSION='2.6';
+function verNum(v){return String(v).split('.').map(x=>parseInt(x)||0);}
+function verNewer(a,b){let x=verNum(a),y=verNum(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
+async function checkForUpdate(manual){
+ try{
+  let r=await fetch('https://raw.githubusercontent.com/GerryCreative/gerry-deck/main/index.html?v='+Date.now());
+  let t=await r.text();let m=t.match(/Gerry Deck v([0-9.]+)/);
+  if(m&&verNewer(m[1],DECK_VERSION)){
+   let st=document.getElementById('updateState');if(st)st.textContent='Actualizando a v'+m[1]+'…';
+   logAction('Actualizando a v'+m[1]+'…');
+   if(!SIM)await agent('/update');
+   saveConfig();setTimeout(()=>location.reload(),1200);return true;
+  }
+  if(manual){let st=document.getElementById('updateState');if(st)st.textContent='✓ Ya estás en la última versión v'+DECK_VERSION;logAction('✓ Ya estás en la última versión');}
+ }catch(e){if(manual)logAction('No pude revisar actualización');}
+ return false;
+}
+setInterval(()=>checkForUpdate(false),60000);
 window.addEventListener('storage',e=>{if(e.key==='gerryDeckConfig'&&e.newValue)applyConfig(JSON.parse(e.newValue));});
 function logAction(t){let el=document.getElementById('log');el.style.display='block';el.textContent=t;
  clearTimeout(window._logT);window._logT=setTimeout(()=>el.style.display='none',4000); window.__lastAction=t;}
@@ -1134,7 +1153,7 @@ function museTap(){
  goPage(3);listen();}
 addMsg('Hola, Gerry. Tócame o dime: cotiza llavero 40 gramos 1 hora, pedidos, ventas o pon Queen.','muse');
 applyTheme();applyLabels();paintVol();renderLearned();renderRoutines();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}
-window.__deck={seedRoutines,findRoutine,executeRoutine,renderRoutines,saveRoutine,editRoutine,deleteRoutine,testRoutine,addRoutineAction,moveRoutineAction,removeRoutineAction,newRoutine,DEFAULT_ROUTINES,isNightHour,showScreensaver,hideScreensaver,playQueueItem,loadQueue,spotifyPlay,spotifyPause,seedDefaultCommands,DEFAULT_LEARNED,splitOrders,museReplyMulti,parseAction,executeAction,findLearned,deleteLearned,renderLearned,calcQuote,parseQuote,tryQuote,quoteFromForm,goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
+window.__deck={checkForUpdate,DECK_VERSION,seedRoutines,findRoutine,executeRoutine,renderRoutines,saveRoutine,editRoutine,deleteRoutine,testRoutine,addRoutineAction,moveRoutineAction,removeRoutineAction,newRoutine,DEFAULT_ROUTINES,isNightHour,showScreensaver,hideScreensaver,playQueueItem,loadQueue,spotifyPlay,spotifyPause,seedDefaultCommands,DEFAULT_LEARNED,splitOrders,museReplyMulti,parseAction,executeAction,findLearned,deleteLearned,renderLearned,calcQuote,parseQuote,tryQuote,quoteFromForm,goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
 
 // ===== Extensible: herramientas, comandos, preferencias aprendidas, proactividad =====
 config.learned=config.learned||{frequent:{},lastPage:0,voice:true};
