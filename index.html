@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gerry Deck v1.3 — Muse</title>
+<title>Gerry Deck v1.4 — Muse</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#17172b;--radius:20px;--text:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui;overflow:hidden;height:100vh}
@@ -33,13 +33,22 @@ label{font-size:13px;opacity:.85}
 input[type=range]{width:100%;height:36px;accent-color:var(--accent)}
 #tabs button{flex:1;padding:12px 4px;font-size:15px}
 select{width:100%;padding:12px;font-size:16px}
+
+body.no-labels .card h3,body.no-labels .labelTag{display:none!important}
+.volSlider{height:52px!important;touch-action:none;cursor:pointer}
+.volSlider::-webkit-slider-thumb{width:38px;height:38px}
+.scBtn{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;min-height:118px;padding:14px 8px;font-size:16px}
+.scBtn img{width:58px;height:58px;object-fit:contain;border-radius:14px;background:#ffffff12}
+.scHome{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.scHome .scBtn{min-height:92px}.scHome .scBtn img{width:42px;height:42px}
+#versionBadge{position:fixed;left:10px;top:8px;z-index:60;background:#000a;border:1px solid var(--accent);border-radius:99px;padding:4px 10px;font-size:12px;font-weight:800}
 </style></head><body>
-<div id="phone">
+<div id="versionBadge">Gerry Deck v1.4</div><div id="phone">
 <div id="pages">
 
 <!-- HOME -->
 <section class="page" id="page-home">
- <div class="card" style="grid-column:1/4;grid-row:1/7"><div class="muted">Porta retrato</div><img id="photoImg" alt="Porta retrato"><div class="muted" id="photoName"></div></div>
+ <div class="card" style="grid-column:1/4;grid-row:1/7"><div class="muted labelTag">Porta retrato</div><img id="photoImg" alt="Porta retrato"><div class="muted" id="photoName"></div></div>
  <div class="card" style="grid-column:4/8;grid-row:1/4"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán</div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
  <div class="card" style="grid-column:4/8;grid-row:4/7" id="shortcutsHome"></div>
  <div class="card" style="grid-column:8/13;grid-row:1/4" id="spotifyHome"></div>
@@ -92,14 +101,14 @@ select{width:100%;padding:12px;font-size:16px}
  <div class="card" style="grid-column:1/9;grid-row:1/7;overflow-y:auto"><h3>Accesos directos (abren en la PC)</h3><div class="gridBtns" id="shortcutGrid"></div>
  <h3>Agregar acceso</h3>
  <input id="scName" placeholder="Nombre, ej. MakerWorld"><br><br>
- <input id="scUrl" placeholder="URL https://… o app: Files, Calculator"><br><br>
+ <input id="scUrl" placeholder="URL https://… o app: Files, Calculator"><br><br><input id="scIcon" placeholder="Ícono URL (opcional, automático si lo dejas vacío)"><br><br><label>o sube una imagen como ícono</label><input type="file" id="scIconFile" accept="image/*"><br><br>
  <button onclick="addShortcut()">Agregar acceso</button></div>
  <div class="card" style="grid-column:9/13;grid-row:1/7"><h3>Control PC</h3>
  <button onclick="control('lock')">Bloquear</button><br><br>
  <button onclick="control('screen_off')">Apagar pantalla</button><br><br>
  <button onclick="control('mute')">Mute</button><br><br>
- <h3>Volumen</h3><button onclick="volume(-10)">−</button> <span id="volLabel">50%</span> <button onclick="volume(10)">+</button>
- <input type="range" id="volSlider" min="0" max="100" value="50" oninput="setVolume(this.value)" onchange="setVolume(this.value,true)">
+ <h3>Volumen</h3><button onclick="volume(-10)">−</button> <span id="volLabel" class="volLabel">50%</span> <button onclick="volume(10)">+</button>
+ <input type="range" class="volSlider" id="volSlider" min="0" max="100" value="50" oninput="setVolume(this.value)" onchange="setVolume(this.value,true)">
  <div class="muted">Desliza la barra para acomodar el volumen</div>
  <br><button onclick="control('shutdown')">Apagar PC</button> <button onclick="control('restart')">Reiniciar</button>
  <div class="muted" id="pcState2"></div></div>
@@ -111,7 +120,7 @@ select{width:100%;padding:12px;font-size:16px}
  <button id="saveBtn" onclick="saveAndSync()" style="width:100%;padding:16px;font-size:18px;background:var(--accent)">Guardar</button>
  <button onclick="pullConfig(true)" style="width:100%;padding:12px;margin-top:8px">Actualizar desde la PC</button>
  <div class="muted" id="saveState">Los cambios se ven aquí al momento. Al guardar, el teléfono se actualiza solo en unos segundos.</div>
- <label>Tema</label><br>
+ <label><input type="checkbox" id="labelsToggle" checked onchange="setShowLabels(this.checked)" style="width:auto"> Mostrar etiquetas</label><br><br><label>Tema</label><br>
  <button onclick="setTheme('#1E5BFF','#120178','#050510')">Azul GC</button>
  <button onclick="setTheme('#14b8a6','#042f2e','#000')">Turquesa PhoneBox</button>
  <button onclick="setTheme('#a855f7','#581c87','#0a0514')">Morado</button>
@@ -163,7 +172,7 @@ config.shortcuts=config.shortcuts||[
 ];
 config.widgets=config.widgets||{photo:true,clock:true,spotify:true,muse:true,control:true};
 config.note=config.note||''; config.checklist=config.checklist||['Revisar pedidos','Imprimir ejemplo'];
-config.version=config.version||0;
+config.version=config.version||0; if(config.showLabels===undefined)config.showLabels=true;
 function saveConfig(){localStorage.setItem('gerryDeckConfig',JSON.stringify(config));}
 async function saveAndSync(){
  config.version=Date.now(); config.updatedAt=new Date().toISOString(); saveConfig();
@@ -187,7 +196,7 @@ function applyConfig(incoming){
  config.theme=Object.assign({accent:'#1E5BFF',deep:'#120178',bg:'#050510',radius:20},incoming.theme||{});
  config.widgets=Object.assign({photo:true,clock:true,spotify:true,muse:true,control:true},incoming.widgets||{});
  saveConfig();
- applyTheme(); renderShortcuts(); renderWidgetToggles();
+ applyTheme(); applyLabels(); renderShortcuts(); renderWidgetToggles();
  Object.keys(config.widgets).forEach(k=>{let map={photo:0,clock:1,spotify:3,muse:4,control:5};
   let cards=document.querySelectorAll('#page-home .card');
   if(cards[map[k]])cards[map[k]].style.opacity=config.widgets[k]?'1':'.25';});
@@ -230,7 +239,7 @@ function resetIdle(){clearTimeout(idleTimer);idleTimer=setTimeout(()=>{if(curPag
 function goPage(n,btn){curPage=((n%6)+6)%6;document.getElementById('pages').scrollTo({left:curPage*innerWidth,behavior:'smooth'});
  document.querySelectorAll('#tabs button').forEach((b,i)=>b.classList.toggle('on',i===curPage));resetIdle();}
 let touchX=null;
-document.getElementById('pages').addEventListener('touchstart',e=>touchX=e.touches[0].clientX,{passive:true});
+document.getElementById('pages').addEventListener('touchstart',e=>{touchX=e.target.closest('input[type=range],select,input,button')?null:e.touches[0].clientX;},{passive:true});
 document.getElementById('pages').addEventListener('touchend',e=>{if(touchX===null)return;let dx=e.changedTouches[0].clientX-touchX;
  if(curPage===5&&dx<-60)goPage(0); if(curPage===0&&dx>60)goPage(5); touchX=null;},{passive:true});
 document.getElementById('pages').addEventListener('scroll',e=>{
@@ -241,8 +250,10 @@ document.getElementById('pages').addEventListener('scroll',e=>{
 function applyTheme(){let t=config.theme;document.documentElement.style.setProperty('--accent',t.accent);
  document.documentElement.style.setProperty('--deep',t.deep);document.documentElement.style.setProperty('--bg',t.bg);
  document.documentElement.style.setProperty('--radius',t.radius+'px');radiusLabel.textContent=t.radius;}
-function setTheme(accent,deep,bg){config.theme.accent=accent;if(deep)config.theme.deep=deep;if(bg)config.theme.bg=bg;applyTheme();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}saveConfig();logAction('Tema aplicado: '+accent);}
-function setRadius(v){config.theme.radius=+v;applyTheme();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}saveConfig();}
+function applyLabels(){document.body.classList.toggle('no-labels',config.showLabels===false);let t=document.getElementById('labelsToggle');if(t)t.checked=config.showLabels!==false;}
+function setShowLabels(on){config.showLabels=!!on;applyLabels();saveConfig();logAction(on?'Etiquetas visibles':'Etiquetas ocultas');}
+function setTheme(accent,deep,bg){config.theme.accent=accent;if(deep)config.theme.deep=deep;if(bg)config.theme.bg=bg;applyTheme();applyLabels();paintVol();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}saveConfig();logAction('Tema aplicado: '+accent);}
+function setRadius(v){config.theme.radius=+v;applyTheme();applyLabels();paintVol();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}saveConfig();}
 
 // Porta retrato
 let photos=[],photoIdx=0;
@@ -260,15 +271,31 @@ async function chooseFolder(){folderMsg.textContent='Abriendo selector en la PC�
 async function setFolder(){let v=folderInput.value.trim();if(!v)return;let d=await agent('/set-folder?path='+encodeURIComponent(v));if(d&&d.ok){folderLabel.textContent=d.folder;folderMsg.textContent='Carpeta guardada: '+d.photos+' fotos.';loadPhotos();}else folderMsg.textContent='Esa carpeta no existe en la PC. Revisa la ruta.';}
 
 // Accesos
+function iconFor(sc){
+ if(sc.icon)return sc.icon;
+ let n=(sc.name||'').toLowerCase(),u=(sc.url||'').toLowerCase();
+ if(n.includes('spotify')||u.includes('spotify'))return 'https://cdn.simpleicons.org/spotify/1DB954';
+ if(n.includes('youtube')||u.includes('youtube'))return 'https://cdn.simpleicons.org/youtube/FF0000';
+ if(n.includes('makerworld')||u.includes('makerworld'))return 'https://www.google.com/s2/favicons?domain=makerworld.com&sz=128';
+ if(n.includes('catalogo')||n.includes('catálogo')||u.includes('catalogo-gerry'))return 'https://gerrycreative.github.io/phonebox-muse/icon.png';
+ if(n.includes('muse')||u.includes('muse'))return 'https://www.google.com/s2/favicons?domain=muse.ai&sz=128';
+ if(sc.url){try{return 'https://www.google.com/s2/favicons?domain='+new URL(sc.url).hostname+'&sz=128';}catch(e){}}
+ return 'https://gerrycreative.github.io/phonebox-muse/icon.png';
+}
+function esc(x){return String(x||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function renderShortcuts(){
- let html=config.shortcuts.map((s,i)=>`<button onclick="openShortcut(${i})">${s.name}</button>`).join(' ');
- shortcutsHome.innerHTML='<h3>Accesos</h3>'+html;
- shortcutGrid.innerHTML=config.shortcuts.map((s,i)=>`<div><button style="width:100%" onclick="openShortcut(${i})">${s.name}</button><button onclick="removeShortcut(${i})">Quitar</button></div>`).join('');}
-async function openShortcut(i){let s=config.shortcuts[i];
- if(s.url)await agent('/open?url='+encodeURIComponent(s.url));else await agent('/app?name='+encodeURIComponent(s.app));
- logAction('Abriendo en la PC: '+s.name);}
+ shortcutsHome.innerHTML='<h3>Accesos</h3><div class="scHome">'+config.shortcuts.map((s,i)=>`<button class="scBtn" onclick="openShortcut(${i})"><img src="${esc(iconFor(s))}" alt=""><span>${esc(s.name)}</span></button>`).join('')+'</div>';
+ shortcutGrid.innerHTML=config.shortcuts.map((s,i)=>`<div><button class="scBtn" onclick="openShortcut(${i})"><img src="${esc(iconFor(s))}" alt=""><span>${esc(s.name)}</span></button><button onclick="setShortcutIcon(${i})">Ícono URL</button><label style="display:block;margin-top:6px">Subir imagen<input type="file" accept="image/*" onchange="uploadShortcutIcon(${i},this)"></label><button onclick="removeShortcut(${i})">Quitar</button></div>`).join('');}
+async function openUrl(url,name){await agent('/open?url='+encodeURIComponent(url));logAction('Abriendo en la PC: '+(name||url));}
+async function openShortcut(i){let s=config.shortcuts[i];if(!s)return;
+ if(s.url)await openUrl(s.url,s.name);else{await agent('/app?name='+encodeURIComponent(s.app));logAction('Abriendo en la PC: '+s.name);}}
+function setShortcutIcon(i){let v=prompt('Pega la URL del ícono para '+config.shortcuts[i].name,config.shortcuts[i].icon||'');if(v===null)return;config.shortcuts[i].icon=v.trim();saveConfig();renderShortcuts();logAction('Ícono actualizado. Toca Guardar para sincronizar.');}
+function uploadShortcutIcon(i,input){let f=input.files&&input.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{config.shortcuts[i].icon=r.result;saveConfig();renderShortcuts();logAction('Imagen puesta como ícono. Toca Guardar para sincronizar.');};r.readAsDataURL(f);}
 function addShortcut(){let name=scName.value.trim(),v=scUrl.value.trim();if(!name||!v)return;
- config.shortcuts.push(v.startsWith('http')?{name,url:v}:{name,app:v});saveConfig();renderShortcuts();scName.value='';scUrl.value='';}
+ let sc=v.startsWith('http')?{name,url:v}:{name,app:v};let icon=scIcon.value.trim();if(icon)sc.icon=icon;
+ let f=scIconFile.files&&scIconFile.files[0];
+ const done=()=>{config.shortcuts.push(sc);saveConfig();renderShortcuts();scName.value='';scUrl.value='';scIcon.value='';scIconFile.value='';};
+ if(f){let r=new FileReader();r.onload=()=>{sc.icon=r.result;done();};r.readAsDataURL(f);}else done();}
 function removeShortcut(i){config.shortcuts.splice(i,1);saveConfig();renderShortcuts();}
 renderShortcuts();
 
@@ -281,7 +308,7 @@ async function control(action){
  let t='PC: '+action+(action==='mute'?(muted?' activado':' desactivado'):'');
  pcState.textContent=t;pcState2.textContent=t;logAction(t);}
 let volTimer=null;
-function paintVol(){volLabel.textContent=vol+'%';let sl=document.getElementById('volSlider');if(sl)sl.value=vol;}
+function paintVol(){document.querySelectorAll('.volLabel,#volLabel').forEach(e=>e.textContent=vol+'%');document.querySelectorAll('.volSlider').forEach(sl=>sl.value=vol);}
 async function setVolume(level,send){vol=Math.max(0,Math.min(100,Math.round(+level)));paintVol();
  clearTimeout(volTimer);volTimer=setTimeout(async()=>{await agent('/volume?level='+vol);logAction('Volumen PC: '+vol+'%');},send?0:250);}
 async function volume(d){setVolume(vol+d,true);}
@@ -296,11 +323,11 @@ let tracks=[
 let trackIdx=0,playing=false,spotVol=60;
 function renderSpotify(){
  let t=tracks[trackIdx];
- let html=`<div class="muted">Spotify en la laptop</div><h3>${t.title}</h3><div>${t.artist} · ${t.album}</div>
+ let html=`<div class="muted labelTag">Spotify en la laptop</div><h3>${t.title}</h3><div>${t.artist} · ${t.album}</div>
  <div style="font-size:52px">🎵</div>
  <button onclick="spotifyCtl('prev')">⏮</button> <button onclick="spotifyCtl('play')">${playing?'⏸ Pausa':'▶ Play'}</button> <button onclick="spotifyCtl('next')">⏭</button>
- <div>Volumen <button onclick="spotifyVol(-10)">−</button> ${spotVol}% <button onclick="spotifyVol(10)">+</button></div>
- <div class="bar"><i style="width:${spotVol}%"></i></div>`;
+ <div>Volumen <button onclick="volume(-10)">−</button> <span class="volLabel">${vol}%</span> <button onclick="volume(10)">+</button></div>
+ <input type="range" class="volSlider" min="0" max="100" value="${vol}" oninput="setVolume(this.value)" onchange="setVolume(this.value,true)">`;
  spotifyHome.innerHTML=html;spotifyBig.innerHTML=html;
  queue.innerHTML=tracks.map((x,i)=>`<div class="queueItem ${i===trackIdx?'on':''}" onclick="playTrack(${i})">${i+1}. ${x.title} — ${x.artist}</div>`).join('');}
 async function spotifyCtl(a){
@@ -380,7 +407,7 @@ function fillVoiceSelect(){
 function pickVoice(){
  let list=sortedVoices();
  let pick=list.find(v=>v.name===config.voiceName)||list[0]||(('speechSynthesis' in window)?speechSynthesis.getVoices()[0]:null);
- voiceInfo.textContent=pick?('Voz: '+pick.name+' ('+pick.lang+')'):'Sin voz TTS en este navegador, texto siempre';
+ voiceInfo.textContent=window.MuseTTS?'Voz nativa Android es-MX femenina':pick?('Voz: '+pick.name+' ('+pick.lang+')'):'Voz por la PC si el agente responde, texto siempre';
  fillVoiceSelect();
  return pick;
 }
@@ -417,8 +444,12 @@ function cleanForSpeech(text){
 }
 let speechQueue=[];
 function speak(text){
- if(!('speechSynthesis' in window))return;
  stopVoice(true);
+ let cleanNative=cleanForSpeech(text);
+ if(window.MuseTTS&&MuseTTS.speak){speaking=true;setMuseState('hablando…');
+   try{MuseTTS.speak(cleanNative,config.voiceRate||0.96,config.voicePitch||1.03);}catch(e){}
+   clearTimeout(window._ttsT);window._ttsT=setTimeout(()=>{speaking=false;setMuseState('Tócame para hablar');},Math.max(1800,cleanNative.length*85));return;}
+ if(!('speechSynthesis' in window)){if(!SIM)agent('/speak?text='+encodeURIComponent(cleanNative));speaking=true;setMuseState('hablando…');setTimeout(()=>{speaking=false;setMuseState('Tócame para hablar');},2000);return;}
  let clean=cleanForSpeech(text);
  let sentences=clean.match(/[^.!?…]+[.!?…]*/g)||[clean];
  speechQueue=sentences.map(x=>x.trim()).filter(Boolean);
@@ -435,7 +466,7 @@ function speak(text){
  };
  next();
 }
-function stopVoice(silent){speechQueue=[];if('speechSynthesis' in window)speechSynthesis.cancel();speaking=false;
+function stopVoice(silent){speechQueue=[];clearTimeout(window._ttsT);if(window.MuseTTS&&MuseTTS.stop)try{MuseTTS.stop()}catch(e){} if('speechSynthesis' in window)speechSynthesis.cancel();speaking=false;
  if(recognition){try{recognition.stop()}catch(e){} recognition=null;}
  if(!silent)setMuseState('Tócame para hablar');}
 function addMsg(text,who){let d=document.createElement('div');d.className='msg '+who;d.textContent=text;
@@ -459,9 +490,9 @@ function museReply(raw){
  if(has('venta','finanza','ganancia','dinero','caja'))return `Ventas ${Math.round(t.ing||510)} pesos, gastos ${Math.round(t.gast||329)} pesos, utilidad neta ${Math.round(t.neta||-24)} pesos. Por cobrar mil doscientos treinta y cinco.`;
  if(has('filamento','stock','rollo'))return 'El filamento más bajo está en rojo en Stock. Rojo con cincuenta y un gramos y azul rey con noventa urge pedir.';
  if(has('precio','cuanto cuesta','cuesta'))return 'Esferas con luz setenta pesos, llaveros desde veinte, logo y QR desde veinticinco, mayoreo desde diez piezas.';
- if(has('makerworld')){openShortcut('https://makerworld.com');return 'Te abro MakerWorld en la computadora.';}
- if(has('youtube')){openShortcut('https://youtube.com');return 'Te abro YouTube en la computadora.';}
- if(has('catalogo')){openShortcut('https://gerrycreative.github.io/catalogo-gerry-creative/');return 'Te abro tu catálogo en la computadora.';}
+ if(has('makerworld')){openUrl('https://makerworld.com','MakerWorld');return 'Te abro MakerWorld en la computadora.';}
+ if(has('youtube')){openUrl('https://youtube.com','YouTube');return 'Te abro YouTube en la computadora.';}
+ if(has('catalogo')){openUrl('https://gerrycreative.github.io/catalogo-gerry-creative/','Catálogo GC');return 'Te abro tu catálogo en la computadora.';}
  if(has('queen')){playArtist('Queen');return 'Claro, te pongo Queen en la laptop.';}
  if(has('polymarch')){playArtist('Polymarchs');return 'Va, Polymarchs en la laptop.';}
  if(has('michael','jackson')){playArtist('Michael Jackson');return 'Va, Michael Jackson en la laptop.';}
@@ -477,14 +508,22 @@ function museReply(raw){
  if(has('chiste'))return '¿Por qué la impresora tres D nunca se enoja? Porque todo lo toma por capas, Gerry.';
  if(has('recordatorio','recuerdame'))return 'Claro, dime qué quieres que te recuerde y a qué hora, y te lo dejo anotado aquí.';
  if(has('ayuda','que puedes hacer','que sabes hacer'))return 'Puedo decirte pedidos, ventas, filamento, precios, poner música, abrir MakerWorld o tu catálogo, subir volumen y bloquear la computadora. Dime qué necesitas.';
- return 'Te escuché decir: '+raw+'. Todavía estoy aprendiendo eso, Gerry. Pídeme pedidos, ventas, filamento, música o ayuda y te respondo al momento.';}
+ if(has('idea','llavero'))return 'Idea gancho: llavero universal barato con Gerry Creative y tu WhatsApp atrás, para regalar a negocios locales. Revisa licencia antes de imprimir lote.';
+ if(has('esfera'))return 'Esferas con luz setenta pesos, mayoreo desde diez piezas. Karla, Lupe y Geraldine ya están en curso.';
+ if(has('kaly'))return 'Kaly es tu mascota y la cara de Gerry Creative, suéter azul con logo GC en blanco.';
+ if(has('abrir','abre')){let sc=config.shortcuts.find(x=>q.includes(normQ(x.name)));if(sc){openShortcut(config.shortcuts.indexOf(sc));return 'Te abro '+sc.name+' en la computadora.';}return 'Dime qué abro: MakerWorld, catálogo, Spotify, YouTube o Muse.';}
+ let math=q.match(/(-?\d+(?:\.\d+)?)\s*(\+|-|x|por|\*|\/)\s*(-?\d+(?:\.\d+)?)/);
+ if(math){let a=+math[1],b=+math[3],op=math[2];let r=op==='+'?a+b:op==='-'?a-b:(op==='/'?(b?a/b:NaN):a*b);return 'Eso da '+r+'.';}
+ if(has('cansado','estres','triste'))return 'Ánimo, Gerry. Vamos paso a paso, yo te ayudo a ordenar lo pendiente.';
+ if(has('adios','bye','nos vemos'))return 'Nos vemos, Gerry. Aquí sigo en tu deck.';
+ return 'Te escuché decir: '+raw+'. Todavía estoy aprendiendo eso, Gerry. Puedo ayudarte con pedidos, ventas, filamento, precios, música, volumen o abrir un acceso. ¿Cuál quieres?';}
 function progressCards(){
  if(!GC)return;let t=window.__gcTotals||{};
  progressCardsEl.innerHTML=`<div class="item">Ventas $${Math.round(t.ing||0)} · Utilidad neta $${Math.round(t.neta||0)} · Por cobrar Karla $475, Lupe $510, Geraldine $250</div>`;}
 const progressCardsEl=document.getElementById('progressCards');
 async function askMuse(text){
  addMsg(text,'me');learn(text);setMuseState('pensando…');
- await new Promise(r=>setTimeout(r,450));
+ await new Promise(r=>setTimeout(r,60));
  let reply=museReply(text);addMsg(reply,'muse');progressCards();speak(reply);
  if(!speaking)setMuseState('Tócame para hablar');}
 function sendChat(){let v=chatInput.value.trim();if(!v)return;chatInput.value='';askMuse(v);}
@@ -502,8 +541,8 @@ function museTap(){
  if(speaking||recognition){stopVoice();logAction('Voz interrumpida');return;}
  goPage(3);listen();}
 addMsg('Hola, Gerry. Tócame o dime pedidos, ventas, filamento o pon Queen.','muse');
-applyTheme();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}
-window.__deck={goPage,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
+applyTheme();applyLabels();paintVol();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}
+window.__deck={goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
 
 // ===== Extensible: herramientas, comandos, preferencias aprendidas, proactividad =====
 config.learned=config.learned||{frequent:{},lastPage:0,voice:true};
