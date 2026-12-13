@@ -31,3 +31,5 @@ Simulación test_deck.js: 49/49 PASS. Pausa+bloquea, Queen+volumen80+MakerWorld,
 - Editor en Personalizar desde computadora: crear/editar/borrar, nombre, varias frases, descripción, agregar/quitar/reordenar acciones del catálogo, probar con botón, Guardar/sync.
 - Voz/texto dispara rutinas; multi-órdenes y aprendizaje se mantienen.
 - Simulación test_deck.js: 82/82 PASS.
+- Espacio de Ajustes ajustes.html (solo configuración, móvil): rutinas, color, etiquetas, voz, accesos/íconos, carpeta foto, comandos aprendidos. Guardar publica config versionada al agente PC /config; deck polling agente+config remota cada 2 s, aplica sin recargar con confirmación visual. Sin token en navegador: config.json remoto lo publica Muse/cron, ajustes en red del agente sincroniza directo.
+- Simulación: 85/85 PASS.
