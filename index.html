@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-store"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gerry Deck v1.7 — Muse</title>
+<title>Gerry Deck v1.8 — Muse</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#17172b;--radius:20px;--text:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui;overflow:hidden;height:100vh}
@@ -75,7 +75,7 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 .spWidget .progress{margin:8px 0 2px}
 .spWidget .spControls{text-align:center;margin-top:4px}
 </style></head><body>
-<div id="versionBadge">Gerry Deck v1.7</div><div id="phone">
+<div id="versionBadge">Gerry Deck v1.8</div><div id="phone">
 <div id="pages">
 
 <!-- HOME -->
@@ -178,6 +178,7 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
  <input type="range" id="voiceRate" min="0.80" max="1.10" step="0.02" value="0.96" oninput="setVoiceRate(this.value)">
  <label>Tono <span id="voicePitchLabel">1.03</span></label><input type="range" id="voicePitch" min="0.85" max="1.25" step="0.01" value="1.03" oninput="setVoicePitch(this.value)"><button onclick="testVoice()">Probar voz</button><button onclick="fillVoiceSelect();testVoice()">Actualizar voces</button>
  <div class="muted">La calidad depende de las voces instaladas en el cel/PC. Recomendada: voz femenina de Google/Android en español si está disponible.</div>
+ <h3>Comandos que me enseñaste</h3><div id="learnedList" class="muted">Todavía ninguno. Pídeme algo nuevo y te pregunto qué quieres que haga.</div>
  <h3>Widgets en Home</h3><div id="widgetToggles"></div>
  <h3>Porta retrato</h3>
  <button onclick="chooseFolder()">Elegir carpeta en la PC</button>
@@ -217,6 +218,7 @@ config.shortcuts=config.shortcuts||[
 config.widgets=config.widgets||{photo:true,clock:true,spotify:true,muse:true,control:true};
 config.note=config.note||''; config.checklist=config.checklist||['Revisar pedidos','Imprimir ejemplo'];
 config.version=config.version||0; if(config.showLabels===undefined)config.showLabels=true;
+config.learnedCommands=Array.isArray(config.learnedCommands)?config.learnedCommands:[];
 function saveConfig(){localStorage.setItem('gerryDeckConfig',JSON.stringify(config));}
 async function saveAndSync(){
  config.version=Date.now(); config.updatedAt=new Date().toISOString(); saveConfig();
@@ -240,7 +242,7 @@ function applyConfig(incoming){
  config.theme=Object.assign({accent:'#1E5BFF',deep:'#120178',bg:'#050510',radius:20},incoming.theme||{});
  config.widgets=Object.assign({photo:true,clock:true,spotify:true,muse:true,control:true},incoming.widgets||{});
  saveConfig();
- applyTheme(); applyLabels(); renderShortcuts(); renderWidgetToggles();
+ applyTheme(); applyLabels(); renderShortcuts(); renderWidgetToggles(); if(typeof renderLearned==='function')renderLearned();
  Object.keys(config.widgets).forEach(k=>{let map={photo:0,clock:1,spotify:3,muse:4,control:5};
   let cards=document.querySelectorAll('#page-home .card');
   if(cards[map[k]])cards[map[k]].style.opacity=config.widgets[k]?'1':'.25';});
@@ -296,8 +298,8 @@ function applyTheme(){let t=config.theme;document.documentElement.style.setPrope
  document.documentElement.style.setProperty('--radius',t.radius+'px');radiusLabel.textContent=t.radius;}
 function applyLabels(){document.body.classList.toggle('no-labels',config.showLabels===false);let t=document.getElementById('labelsToggle');if(t)t.checked=config.showLabels!==false;}
 function setShowLabels(on){config.showLabels=!!on;applyLabels();saveConfig();logAction(on?'Etiquetas visibles':'Etiquetas ocultas');}
-function setTheme(accent,deep,bg){config.theme.accent=accent;if(deep)config.theme.deep=deep;if(bg)config.theme.bg=bg;applyTheme();applyLabels();paintVol();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}saveConfig();logAction('Tema aplicado: '+accent);}
-function setRadius(v){config.theme.radius=+v;applyTheme();applyLabels();paintVol();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}saveConfig();}
+function setTheme(accent,deep,bg){config.theme.accent=accent;if(deep)config.theme.deep=deep;if(bg)config.theme.bg=bg;applyTheme();applyLabels();paintVol();renderLearned();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}saveConfig();logAction('Tema aplicado: '+accent);}
+function setRadius(v){config.theme.radius=+v;applyTheme();applyLabels();paintVol();renderLearned();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}saveConfig();}
 
 // Porta retrato
 let photos=[],photoIdx=0;
@@ -352,8 +354,8 @@ async function control(action){
  let t='PC: '+action+(action==='mute'?(muted?' activado':' desactivado'):'');
  pcState.textContent=t;pcState2.textContent=t;logAction(t);}
 let volTimer=null;
-function paintVol(){document.querySelectorAll('.volLabel,#volLabel').forEach(e=>e.textContent=vol+'%');document.querySelectorAll('.volSlider').forEach(sl=>sl.value=vol);}
-async function setVolume(level,send){vol=Math.max(0,Math.min(100,Math.round(+level)));paintVol();
+function paintVol(){window.__vol=vol;document.querySelectorAll('.volLabel,#volLabel').forEach(e=>e.textContent=vol+'%');document.querySelectorAll('.volSlider').forEach(sl=>sl.value=vol);}
+async function setVolume(level,send){vol=Math.max(0,Math.min(100,Math.round(+level)));paintVol();if(send&&typeof renderSpotify==='function')renderSpotify();
  clearTimeout(volTimer);volTimer=setTimeout(async()=>{await agent('/volume?level='+vol);logAction('Volumen PC: '+vol+'%');},send?0:250);}
 async function volume(d){setVolume(vol+d,true);if(typeof renderSpotify==='function')renderSpotify();}
 
@@ -639,7 +641,116 @@ function quoteFromForm(){
  let reply=quoteReplyText(r);addMsg(reply,'muse');speak(reply);
 }
 
+
+// ===== Muse aprende preguntando =====
+let pendingTeach=null;
+function renderLearned(){
+ let el=document.getElementById('learnedList'); if(!el)return;
+ config.learnedCommands=config.learnedCommands||[];
+ el.innerHTML=config.learnedCommands.length?config.learnedCommands.map((c,i)=>
+  '<div class="item"><b>“'+c.phrase+'”</b> → '+c.action.label+' <button onclick="deleteLearned('+i+')">Borrar</button></div>').join('')
+  :'Todavía ninguno. Pídeme algo nuevo y te pregunto qué quieres que haga.';
+}
+function deleteLearned(i){
+ let c=(config.learnedCommands||[])[i]; config.learnedCommands.splice(i,1);
+ saveConfig(); renderLearned(); logAction('Comando aprendido borrado'+(c?': '+c.phrase:''));
+}
+function parseAction(raw){
+ let q=normQ(raw||'').trim(); let orig=(raw||'').trim();
+ let pct=q.match(/volumen[^0-9]*(\d{1,3})\s*(?:%|por ciento)?/)||q.match(/(\d{1,3})\s*(?:%|por ciento)[^a-z]*volumen/);
+ if(pct&&/volumen/.test(q)){let v=Math.max(0,Math.min(100,+pct[1]));return {type:'volume_set',value:v,label:'ajustar el volumen de la PC al '+v+'%'};}
+ if(/sube|subir|mas volumen|volumen arriba/.test(q)&&/volumen/.test(q))return {type:'volume_up',label:'subir el volumen de la PC'};
+ if(/baja|bajar|menos volumen|volumen abajo/.test(q)&&/volumen/.test(q))return {type:'volume_down',label:'bajar el volumen de la PC'};
+ if(/mute|silencia|silencio/.test(q))return {type:'mute',label:'silenciar la PC'};
+ if(/bloquea|bloquear/.test(q))return {type:'lock',label:'bloquear la computadora'};
+ if(/apaga la pantalla|pantalla/.test(q))return {type:'screen_off',label:'apagar la pantalla de la PC'};
+ if(/siguiente|otra cancion|cambia la cancion/.test(q))return {type:'next',label:'poner la siguiente canción'};
+ if(/anterior|regresa la cancion/.test(q))return {type:'prev',label:'regresar a la canción anterior'};
+ if(/pausa|deten|para la musica/.test(q))return {type:'pause',label:'pausar la música'};
+ if(/^(play|reproduce|reanuda|dale play)$/.test(q))return {type:'play',label:'reproducir la música'};
+ let say=orig.match(/^(?:di|dime|responde|contesta)(?: que)?\s+(.+)$/i);
+ if(say)return {type:'say',value:say[1].trim(),label:'decir “'+say[1].trim()+'”'};
+ let page=q.match(/(?:ve a|ir a|abre la ventana de|muestra|ensename)\s+(home|inicio|gerry creative|musica|spotify|muse|shortcuts|accesos|personalizar)/);
+ if(page){let map={home:0,inicio:0,'gerry creative':1,musica:2,spotify:2,muse:3,shortcuts:4,accesos:4,personalizar:5};
+  return {type:'page',value:map[page[1]],label:'ir a la ventana '+page[1]};}
+ let url=orig.match(/https?:\/\/\S+/i);
+ if(url&&/abre|abrir|ve a/.test(q))return {type:'open_url',value:url[0],label:'abrir '+url[0]+' en la PC'};
+ if(/abre|abrir/.test(q)){
+  let sc=(config.shortcuts||[]).find(x=>q.includes(normQ(x.name)));
+  if(sc)return {type:'open_shortcut',value:sc.name,label:'abrir '+sc.name+' en la PC'};
+  let app=q.match(/abre\s+(.+)$/); if(app)return {type:'open_name',value:app[1].trim(),label:'abrir '+app[1].trim()+' en la PC'};
+ }
+ let artist=orig.match(/^(?:pon|reproduce|quiero escuchar|escuchar)\s+(.+)$/i);
+ if(artist&&!/volumen|musica chida/.test(q))return {type:'artist',value:artist[1].trim(),label:'poner '+artist[1].trim()+' en Spotify de la PC'};
+ if(/cotiza|cotizar/.test(q))return {type:'muse',value:orig,label:'cotizar con tus reglas'};
+ if(/pedido/.test(q))return {type:'muse',value:'pedidos',label:'decirte tus pedidos'};
+ if(/venta|finanza|ganancia/.test(q))return {type:'muse',value:'ventas',label:'decirte tus ventas y finanzas'};
+ if(/filamento|stock/.test(q))return {type:'muse',value:'filamento',label:'decirte tu stock de filamento'};
+ let rem=orig.match(/^(?:recuerdame|recuerda|anota|agrega a la lista)\s+(.+)$/i);
+ if(rem)return {type:'reminder',value:rem[1].trim(),label:'anotar en tu checklist: '+rem[1].trim()};
+ return null;
+}
+function executeAction(a){
+ if(!a)return 'No sé hacer eso todavía, Gerry.';
+ switch(a.type){
+  case 'volume_set': setVolume(a.value,true); return 'Listo, volumen de la PC al '+a.value+' por ciento.';
+  case 'volume_up': setVolume(Math.min(100,(window.__vol||50)+15),true); return 'Listo, subí el volumen.';
+  case 'volume_down': setVolume(Math.max(0,(window.__vol||50)-15),true); return 'Listo, bajé el volumen.';
+  case 'mute': control('mute'); return 'Silenciado.';
+  case 'lock': control('lock'); return 'Listo, bloqueando la computadora.';
+  case 'screen_off': control('screen_off'); return 'Apagando la pantalla de la computadora.';
+  case 'play': case 'pause': spotifyCtl('play'); return a.type==='play'?'Reproduciendo.':'Pausa.';
+  case 'next': spotifyCtl('next'); return 'Siguiente canción.';
+  case 'prev': spotifyCtl('prev'); return 'Canción anterior.';
+  case 'artist': playArtist(a.value); return 'Va, te pongo '+a.value+' en Spotify de la computadora.';
+  case 'open_url': openUrl(a.value,a.value); return 'Te lo abro en la computadora.';
+  case 'open_shortcut': {let i=(config.shortcuts||[]).findIndex(x=>normQ(x.name)===normQ(a.value));
+    if(i>=0){openShortcut(i);return 'Te abro '+a.value+' en la computadora.';} return 'No encontré ese acceso, Gerry.';}
+  case 'open_name': {let i=(config.shortcuts||[]).findIndex(x=>normQ(a.value).includes(normQ(x.name))||normQ(x.name).includes(normQ(a.value)));
+    if(i>=0){openShortcut(i);return 'Te abro '+config.shortcuts[i].name+' en la computadora.';}
+    playArtist(a.value); return 'Te lo busco en Spotify de la computadora.';}
+  case 'page': goPage(a.value); return 'Listo, ya estás ahí.';
+  case 'say': return a.value;
+  case 'reminder': config.checklist=config.checklist||[]; config.checklist.push(a.value); saveConfig(); renderCheck();
+    return 'Anotado en tu checklist: '+a.value+'.';
+  case 'muse': return museReplyKnown(a.value);
+ }
+ return 'Listo, Gerry.';
+}
+function findLearned(raw){
+ let q=normQ(raw||'').trim(); if(!q)return null;
+ return (config.learnedCommands||[]).find(c=>{let p=normQ(c.phrase).trim();return p&&(q===p||q.includes(p)||p.includes(q));})||null;
+}
+function teachReply(raw){
+ // Enseñanza directa: cuando diga X, haz Y
+ let direct=(raw||'').match(/cuando (?:te )?diga\s+[“"']?(.+?)[”"']?\s*,\s*(.+)$/i);
+ if(direct){
+  let action=parseAction(direct[2]);
+  if(action){saveLearned(direct[1].trim(),action);
+   return 'Ya aprendí: cuando digas “'+direct[1].trim()+'” haré '+action.label+'. Pruébalo.';}
+ }
+ if(!pendingTeach)return null;
+ let q=normQ(raw||'');
+ if(/^(nada|no|cancela|cancelar|olvidalo|olvídalo)$/.test(q.trim())){pendingTeach=null;return 'Va, lo olvido, Gerry. Pídeme otra cosa.';}
+ let action=parseAction(raw);
+ if(!action)return 'Todavía no te entiendo la enseñanza, Gerry. Dime la acción así: “sube el volumen al 80”, “abre MakerWorld”, “pon Queen”, “ve a música” o “di hola”. ¿Qué quieres que haga cuando digas “'+pendingTeach.phrase+'”?';
+ let phrase=pendingTeach.phrase; pendingTeach=null; saveLearned(phrase,action);
+ return 'Ya aprendí: cuando digas “'+phrase+'” haré '+action.label+'. Pruébalo.';
+}
+function saveLearned(phrase,action){
+ config.learnedCommands=config.learnedCommands||[];
+ let i=config.learnedCommands.findIndex(c=>normQ(c.phrase)===normQ(phrase));
+ let item={phrase:phrase,action:action,learnedAt:new Date().toISOString()};
+ if(i>=0)config.learnedCommands[i]=item; else config.learnedCommands.push(item);
+ saveConfig(); renderLearned();
+ if(typeof saveAndSync==='function'&&!SIM)saveAndSync();
+}
+
 function museReply(raw){
+ let taught=teachReply(raw); if(taught)return taught;
+ let learned=findLearned(raw); if(learned)return executeAction(learned.action);
+ let directAction=parseAction(raw);
+ if(directAction&&directAction.type==='volume_set')return executeAction(directAction);
  let quote=tryQuote(raw);if(quote)return quote;
  let q=normQ(raw||'');let t=window.__gcTotals||{};
  const has=(...ws)=>ws.some(w=>q.includes(w));
@@ -684,7 +795,11 @@ function museReply(raw){
  if(math){let a=+math[1],b=+math[3],op=math[2];let r=op==='+'?a+b:op==='-'?a-b:(op==='/'?(b?a/b:NaN):a*b);return 'Eso da '+r+'.';}
  if(has('cansado','estres','triste'))return 'Ánimo, Gerry. Vamos paso a paso, yo te ayudo a ordenar lo pendiente.';
  if(has('adios','bye','nos vemos'))return 'Nos vemos, Gerry. Aquí sigo en tu deck.';
- return 'Te escuché decir: '+raw+'. Todavía estoy aprendiendo eso, Gerry. Puedo ayudarte con pedidos, ventas, filamento, precios, música, volumen o abrir un acceso. ¿Cuál quieres?';}
+ pendingTeach={phrase:raw}; return 'No sé qué es eso todavía. ¿Qué quieres que haga cuando me digas “'+raw+'”? Enséñame, por ejemplo: sube el volumen al 80, abre MakerWorld, pon Queen o di hola.';}
+function museReplyKnown(raw){
+ let saved=pendingTeach; pendingTeach=null;
+ let r=museReply(raw); pendingTeach=saved; return r;
+}
 function progressCards(){
  if(!GC)return;let t=window.__gcTotals||{};
  progressCardsEl.innerHTML=`<div class="item">Ventas $${Math.round(t.ing||0)} · Utilidad neta $${Math.round(t.neta||0)} · Por cobrar Karla $475, Lupe $510, Geraldine $250</div>`;}
@@ -709,8 +824,8 @@ function museTap(){
  if(speaking||recognition){stopVoice();logAction('Voz interrumpida');return;}
  goPage(3);listen();}
 addMsg('Hola, Gerry. Tócame o dime: cotiza llavero 40 gramos 1 hora, pedidos, ventas o pon Queen.','muse');
-applyTheme();applyLabels();paintVol();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}
-window.__deck={calcQuote,parseQuote,tryQuote,quoteFromForm,goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
+applyTheme();applyLabels();paintVol();renderLearned();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}
+window.__deck={parseAction,executeAction,findLearned,deleteLearned,renderLearned,calcQuote,parseQuote,tryQuote,quoteFromForm,goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
 
 // ===== Extensible: herramientas, comandos, preferencias aprendidas, proactividad =====
 config.learned=config.learned||{frequent:{},lastPage:0,voice:true};
