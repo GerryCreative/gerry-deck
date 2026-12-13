@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gerry Deck v1.4 — Muse</title>
+<title>Gerry Deck v1.5 — Muse</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#17172b;--radius:20px;--text:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui;overflow:hidden;height:100vh}
@@ -13,7 +13,7 @@ button{background:#ffffff14;color:#fff;border:1px solid #ffffff2a;border-radius:
 button:active{background:var(--accent)}
 .big{font-size:44px;font-weight:800}.muted{opacity:.75;font-size:13px}
 #photoImg{width:100%;height:100%;object-fit:cover;border-radius:12px}
-#avatar{width:130px;height:130px;object-fit:cover;border-radius:50%;box-shadow:0 0 40px var(--accent);cursor:pointer}
+#avatar{width:112px;height:112px;object-fit:cover;border-radius:50%;box-shadow:0 0 40px var(--accent);cursor:pointer}
 #avatar.listening{outline:4px solid #22c55e}#avatar.thinking{outline:4px solid #f59e0b}#avatar.speaking{outline:4px solid var(--accent)}
 #tabs{display:flex;gap:8px;justify-content:center;padding:8px;background:#0d0d1d}
 #tabs button.on{background:var(--accent)}
@@ -37,10 +37,10 @@ select{width:100%;padding:12px;font-size:16px}
 body.no-labels .card h3,body.no-labels .labelTag{display:none!important}
 .volSlider{height:52px!important;touch-action:none;cursor:pointer}
 .volSlider::-webkit-slider-thumb{width:38px;height:38px}
-.scBtn{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;min-height:118px;padding:14px 8px;font-size:16px}
-.scBtn img{width:58px;height:58px;object-fit:contain;border-radius:14px;background:#ffffff12}
+.scBtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:100%;min-height:72px;padding:8px 4px;font-size:13px}
+.scBtn img{width:36px;height:36px;object-fit:contain;border-radius:14px;background:#ffffff12}
 .scHome{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.scHome .scBtn{min-height:92px}.scHome .scBtn img{width:42px;height:42px}
+.scHome .scBtn{min-height:64px}.scHome .scBtn img{width:32px;height:32px}
 #versionBadge{position:fixed;left:10px;top:8px;z-index:60;background:#000a;border:1px solid var(--accent);border-radius:99px;padding:4px 10px;font-size:12px;font-weight:800}
 
 html,body{width:100vw;height:100dvh;margin:0;padding:0}
@@ -50,25 +50,25 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 #tabs button{flex:0 0 auto;width:11px;height:11px;min-width:11px;padding:0;border-radius:99px;background:#ffffff44;border:none;font-size:0}
 #tabs button.on{width:30px;background:var(--accent)}
 #photoImg{height:calc(100% - 4px)}
-.cover{height:118px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:900;color:#fff;text-shadow:0 2px 18px #0009;margin:6px 0}
-.coverSmall{height:64px;font-size:32px}
+.cover{height:104px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:900;color:#fff;text-shadow:0 2px 18px #0009;margin:6px 0}
+.coverSmall{height:52px;font-size:26px}
 .spControls button{font-size:22px;padding:12px 18px;border-radius:99px}
 .progress{height:7px;background:#ffffff2a;border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;background:#1DB954;transition:width 1s linear}
 </style></head><body>
-<div id="versionBadge">Gerry Deck v1.4</div><div id="phone">
+<div id="versionBadge">Gerry Deck v1.5</div><div id="phone">
 <div id="pages">
 
 <!-- HOME -->
 <section class="page" id="page-home">
- <div class="card" style="grid-column:1/6;grid-row:1/7;padding:6px"><div class="muted labelTag">Porta retrato</div><img id="photoImg" alt="Porta retrato"><div class="muted" id="photoName"></div></div>
- <div class="card" style="grid-column:6/10;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán</div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
- <div class="card" style="grid-column:6/10;grid-row:3/7" id="shortcutsHome"></div>
- <div class="card" style="grid-column:10/13;grid-row:1/4" id="spotifyHome"></div>
- <div class="card" style="grid-column:10/12;grid-row:4/7;text-align:center">
+ <div class="card" style="grid-column:1/4;grid-row:1/7;padding:6px"><div class="muted labelTag">Porta retrato</div><img id="photoImg" alt="Porta retrato"><div class="muted" id="photoName"></div></div>
+ <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán</div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
+ <div class="card" style="grid-column:4/8;grid-row:3/7" id="shortcutsHome"></div>
+ <div class="card" style="grid-column:8/13;grid-row:1/4" id="spotifyHome"></div>
+ <div class="card" style="grid-column:8/11;grid-row:4/7;text-align:center">
    <video id="avatar" src="avatar.mp4" autoplay muted loop playsinline onclick="museTap()"></video>
    <div><b>Muse</b> · <span id="museState">Tócame para hablar</span></div>
  </div>
- <div class="card" style="grid-column:12/13;grid-row:4/7">
+ <div class="card" style="grid-column:11/13;grid-row:4/7">
    <button onclick="control('lock')">Bloquear</button><br><br>
    <button onclick="control('screen_off')">Apagar pantalla</button><br><br>
    <button onclick="control('mute')">Mute</button>
@@ -335,20 +335,28 @@ let tracks=[
 let trackIdx=0,playing=false,spotVol=60;let nowReal=null;
 let spProgress=32;
 function renderSpotify(){
- let t=(!SIM&&nowReal&&nowReal.title)?nowReal:(!SIM?{title:'Spotify app PC',artist:'Toca play o abre la app',album:''}:tracks[trackIdx]);let hues=[280,150,45,210,320];let h=hues[trackIdx%hues.length];
- let cover=`<div class="cover" style="background:linear-gradient(135deg,hsl(${h},85%,45%),hsl(${(h+70)%360},85%,25%))">${esc(t.artist.slice(0,1))}♪</div>`;
- let html=`<div class="muted labelTag">${SIM?'SIMULACIÓN Spotify':'Spotify app en la PC'}</div>${cover}<h3 style="margin:4px 0">${esc(t.title)}</h3><div>${esc(t.artist)} · ${esc(t.album)}</div>
- <div class="progress"><i style="width:${spProgress}%"></i></div><div class="muted">${Math.floor(spProgress/25)}:${String((spProgress*2)%60).padStart(2,'0')} · cola abajo en Música</div>
- <div class="spControls"><button onclick="spotifyCtl('prev')">⏮</button> <button onclick="spotifyCtl('play')">${playing?'⏸':'▶'}</button> <button onclick="spotifyCtl('next')">⏭</button></div>
+ let real=(!SIM&&nowReal&&nowReal.title)?nowReal:null;
+ let t=real||(SIM?tracks[trackIdx]:null);
+ let hues=[280,150,45,210,320];let h=hues[trackIdx%hues.length];
+ let cover=t?`<div class="cover" style="background:linear-gradient(135deg,hsl(${h},85%,45%),hsl(${(h+70)%360},85%,25%))">♪</div>`
+  :`<div class="cover" style="background:linear-gradient(135deg,#1DB954,#14532d)"><img src="https://www.google.com/s2/favicons?domain=open.spotify.com&sz=128" alt="Spotify" style="width:52px;height:52px;border-radius:50%"></div>`;
+ let title=t?esc(t.title):'Sin reproducción en la PC';
+ let sub=t?esc(t.artist)+(t.album?' · '+esc(t.album):''):'Toca play y suena en tu computadora';
+ let state=SIM?(playing?'Reproduciendo':'Pausado'):(real?(playing?'Reproduciendo':'Pausado'):'');
+ let html=`<div class="muted labelTag">${SIM?'SIMULACIÓN Spotify':'Spotify'}</div>${cover}<h3 style="margin:4px 0">${title}</h3><div>${sub}</div>
+ ${SIM?`<div class="progress"><i style="width:${spProgress}%"></i></div>`:''}
+ <div class="muted">${state}</div>
+ <div class="spControls"><button onclick="spotifyCtl('prev')" aria-label="Anterior">⏮</button> <button onclick="spotifyCtl('play')" aria-label="${playing?'Pausar':'Reproducir'}" style="font-size:26px;padding:14px 24px">${playing?'⏸':'▶'}</button> <button onclick="spotifyCtl('next')" aria-label="Siguiente">⏭</button></div>
  <div>Volumen <button onclick="volume(-10)">−</button> <span class="volLabel">${vol}%</span> <button onclick="volume(10)">+</button></div>
  <input type="range" class="volSlider" min="0" max="100" value="${vol}" oninput="setVolume(this.value)" onchange="setVolume(this.value,true)">`;
  spotifyHome.innerHTML=html.replace('class="cover"','class="cover coverSmall"');spotifyBig.innerHTML=html;
  queue.innerHTML=SIM?('<div class="muted labelTag">SIMULACIÓN</div>'+tracks.map((x,i)=>`<div class="queueItem ${i===trackIdx?'on':''}" onclick="playTrack(${i})">${i+1}. ${esc(x.title)} — ${esc(x.artist)}</div>`).join(''))
-  :`<div class="item"><b>Ahora suena en Spotify app PC</b><div>${nowReal&&nowReal.title?esc(nowReal.title)+' — '+esc(nowReal.artist):'Abre Spotify en la PC y pon play'}</div><div class="muted">Cola real requiere API/token de Spotify; no se finge cola.</div><button onclick="openSpotifyApp()">Abrir Spotify en la PC</button></div>`;}
+  :`<div class="item"><b>Ahora suena</b><div>${real?esc(real.title)+' — '+esc(real.artist):'Sin reproducción en la PC'}</div><div class="muted">${real?(playing?'Reproduciendo':'Pausado'):''}</div></div>`;}
 setInterval(()=>{if(playing){spProgress=(spProgress+1)%100;document.querySelectorAll('.progress i').forEach(e=>e.style.width=spProgress+'%');}},1000);
 async function spotifyCtl(a){
  if(SIM){if(a==='next')trackIdx=(trackIdx+1)%tracks.length;if(a==='prev')trackIdx=(trackIdx-1+tracks.length)%tracks.length;
    if(a==='play')playing=!playing;else playing=true;renderSpotify();logAction('SIMULACIÓN Spotify: '+a);return;}
+ if(a==='play')playing=!playing;else playing=true;renderSpotify();
  await agent('/spotify?action='+a);logAction('Spotify app PC: '+a);
  setTimeout(loadNowPlaying,700);setTimeout(loadNowPlaying,1800);}
 async function openSpotifyApp(){if(SIM){logAction('SIMULACIÓN: abrir Spotify app PC');return;}await agent('/spotify?action=open');setTimeout(loadNowPlaying,1200);}
@@ -360,7 +368,7 @@ async function playArtist(name){
  logAction('Buscando en Spotify app PC: '+name);setTimeout(loadNowPlaying,1500);}
 renderSpotify();
 async function loadNowPlaying(){if(SIM)return;let d=await agent('/now-playing');
- if(d){nowReal=d;playing=/playing/i.test(d.status||'');renderSpotify();}}
+ if(d&&d.title){nowReal=d;playing=/playing/i.test(d.status||'');renderSpotify();}else if(d&&!d.title&&nowReal&&nowReal.title){nowReal=d;playing=false;renderSpotify();}}
 loadNowPlaying();setInterval(loadNowPlaying,3000);
 
 // Datos Gerry Creative
