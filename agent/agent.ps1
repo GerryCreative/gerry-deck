@@ -63,17 +63,28 @@ $f.Close()
      if(-not ([System.Management.Automation.PSTypeName]'MediaKey').Type){
        Add-Type '[DllImport("user32.dll")]public static extern void keybd_event(byte bVk,byte bScan,uint dwFlags,UIntPtr dwExtraInfo);' -Name MediaKey -Namespace Win32}
      function Send-MediaKey($vk){[Win32.MediaKey]::keybd_event($vk,0,0,[UIntPtr]::Zero);Start-Sleep -Milliseconds 60;[Win32.MediaKey]::keybd_event($vk,0,2,[UIntPtr]::Zero)}
+
+     function Open-SpotifyUri($uri){
+       $exe=Join-Path $env:APPDATA 'Spotify\Spotify.exe'
+       if(Test-Path $exe){Start-Process $exe -ArgumentList "--uri=$uri";return 'spotify-exe'}
+       Start-Process $uri;return 'protocol'}
+     $spError='';$spHow=''
      switch($a){
       'play'{Send-MediaKey 0xB3}
       'pause'{Send-MediaKey 0xB3}
       'next'{Send-MediaKey 0xB0}
       'prev'{Send-MediaKey 0xB1}
       'stop'{Send-MediaKey 0xB2}
-      'open'{Start-Process 'spotify:'}
-      'search'{if($q){Start-Process ("spotify:search:"+[uri]::EscapeDataString($q))}}
-      'play_uri'{if($q -match '^spotify:track:'){Start-Process $q}}
+      'open'{try{$spHow=Open-SpotifyUri 'spotify:'}catch{$spError=$_.Exception.Message}}
+      'search'{if($q){try{$spHow=Open-SpotifyUri ("spotify:search:"+[uri]::EscapeDataString($q))}catch{$spError=$_.Exception.Message}}}
+      'play_uri'{$title=$req.QueryString['title'];$artist=$req.QueryString['artist']
+       if($q -match '^spotify:track:[A-Za-z0-9]{22}$'){
+         try{$spHow=Open-SpotifyUri $q}catch{$spError=$_.Exception.Message
+           try{$spHow=Open-SpotifyUri ("spotify:search:"+[uri]::EscapeDataString("$title $artist"))}catch{$spError=$_.Exception.Message}}}
+       elseif($title){try{$spHow=Open-SpotifyUri ("spotify:search:"+[uri]::EscapeDataString("$title $artist"))}catch{$spError=$_.Exception.Message}}
+       else{$spError='uri_invalida'}}
       default{Start-Process 'spotify:'}}
-     Json $res @{ok=$true;action=$a;target='spotify-app-pc'}}
+     Json $res @{ok=($spError -eq '');action=$a;target='spotify-app-pc';how=$spHow;error=$spError}}
    '/now-playing' {$body=@{title='';artist='';album='';status='';playing=$false;source='';cover='';position=0;duration=0;sessions=0;error=''}
      try{
       Add-Type -AssemblyName System.Runtime.WindowsRuntime -ErrorAction Stop
