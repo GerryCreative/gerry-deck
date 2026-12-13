@@ -46,3 +46,17 @@ Simulación test_deck.js: 49/49 PASS. Pausa+bloquea, Queen+volumen80+MakerWorld,
 - Unmute/volumen deterministas Core Audio IAudioEndpointVolume SetMute/SetMasterVolumeLevelScalar, endpoint devuelve muted real; volumen con unmute=1. Fallback teclas solo si Core Audio falla, reportado honesto.
 - Spotify colgado: agente detecta proceso Responding=false, cierra Spotify, reabre app PC, espera respuesta y ensure_play da play; orden ya llegué pantalla -> unmute -> volumen 30 -> Spotify recuperado play.
 - Simulación 100/100 PASS.
+
+## v3.1 puente Muse + mascota viva
+- Dile a Muse / recuérdame en mi teléfono -> inbox config+agente /inbox, respuesta Va, se lo paso a Muse en tu teléfono.
+- Cron deck-muse-inbox cada 1m lee inbox.json/config.json phonebox-muse, deduplica y marca procesado.
+- Lupe: 12 impresas, falta armar, $510 por cobrar.
+- Animaciones: sentada, saludando, bailando audífonos/notas, escuchando/pensando/hablando, durmiendo salvapantallas; idle mirando/jugando/parpadea/bosteza/saluda ocasional, transiciones suaves.
+- Simulación 123/123 PASS.
+
+## v3.2 cámara frontal remota
+- WebRTC PeerJS cloud 1.5.4; ningún frame va a GitHub.
+- ID secreto local persistente gerry-deck-cam-<32 hex> en clave local separada, nunca en config/config.json; Personalizar muestra código para copiar al espacio.
+- Interruptor Cámara remota desactivado por defecto; sin preview ni imagen de cámara en el deck.
+- Solo contesta llamadas metadata {app:'gerry-deck-camera',version:1} estando activada; getUserMedia frontal 640x480 15fps audio:false; al colgar detiene tracks.
+- Android permiso CAMERA pedido al activar; WebChromeClient solo concede a http://127.0.0.1:8766.
