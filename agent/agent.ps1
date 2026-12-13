@@ -5,6 +5,87 @@ $panel=Join-Path (Split-Path -Parent $root) 'index.html'
 $configPath=Join-Path $root 'config.json'
 $photoFolder=Join-Path $env:USERPROFILE 'Documents\phone box'
 if(Test-Path $configPath){try{$c=Get-Content $configPath -Raw|ConvertFrom-Json;if($c.photoFolder){$photoFolder=$c.photoFolder}}catch{}}
+
+# Core Audio determinista: mute/unmute y volumen por endpoint, sin toggle a ciegas
+if(-not ([System.Management.Automation.PSTypeName]'GerryAudio').Type){
+Add-Type -TypeDefinition @"
+using System; using System.Runtime.InteropServices;
+[ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class MMDeviceEnumeratorComObject {}
+[Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IMMDeviceEnumerator { int EnumAudioEndpoints(int dataFlow,int stateMask,out IntPtr devices); int GetDefaultAudioEndpoint(int dataFlow,int role,out IMMDevice device); }
+[Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IMMDevice { int Activate(ref Guid iid,int clsCtx,IntPtr activationParams,[MarshalAs(UnmanagedType.IUnknown)] out object iface); }
+[Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IAudioEndpointVolume {
+ int RegisterControlChangeNotify(IntPtr pNotify); int UnregisterControlChangeNotify(IntPtr pNotify);
+ int GetChannelCount(out uint count); int SetMasterVolumeLevel(float level,ref Guid ctx);
+ int SetMasterVolumeLevelScalar(float level,ref Guid ctx); int GetMasterVolumeLevel(out float level);
+ int GetMasterVolumeLevelScalar(out float level); int SetChannelVolumeLevel(uint ch,float level,ref Guid ctx);
+ int SetChannelVolumeLevelScalar(uint ch,float level,ref Guid ctx); int GetChannelVolumeLevel(uint ch,out float level);
+ int GetChannelVolumeLevelScalar(uint ch,out float level); int SetMute([MarshalAs(UnmanagedType.Bool)] bool mute,ref Guid ctx);
+ int GetMute([MarshalAs(UnmanagedType.Bool)] out bool mute); int GetVolumeStepInfo(out uint step,out uint count);
+ int VolumeStepUp(ref Guid ctx); int VolumeStepDown(ref Guid ctx); int QueryHardwareSupport(out uint mask);
+ int GetVolumeRange(out float min,out float max,out float inc);
+}
+public static class GerryAudio {
+ static IAudioEndpointVolume Endpoint(){
+  var en=(IMMDeviceEnumerator)new MMDeviceEnumeratorComObject(); IMMDevice dev;
+  int hr=en.GetDefaultAudioEndpoint(0,1,out dev); if(hr!=0) throw new COMException("GetDefaultAudioEndpoint",hr);
+  Guid iid=new Guid("5CDF2C82-841E-4546-9722-0CF74078229A"); object o;
+  hr=dev.Activate(ref iid,23,IntPtr.Zero,out o); if(hr!=0) throw new COMException("Activate",hr);
+  return (IAudioEndpointVolume)o;
+ }
+ public static bool GetMute(){ bool m; Guid g=Guid.Empty; int hr=Endpoint().GetMute(out m); if(hr!=0)throw new COMException("GetMute",hr); return m; }
+ public static bool SetMute(bool mute){ Guid g=Guid.Empty; int hr=Endpoint().SetMute(mute,ref g); if(hr!=0)throw new COMException("SetMute",hr); return GetMute(); }
+ public static int SetVolume(int level){ Guid g=Guid.Empty; float scalar=Math.Max(0,Math.Min(100,level))/100f;
+  int hr=Endpoint().SetMasterVolumeLevelScalar(scalar,ref g); if(hr!=0)throw new COMException("SetVolume",hr);
+  float now; hr=Endpoint().GetMasterVolumeLevelScalar(out now); if(hr!=0)throw new COMException("GetVolume",hr);
+  return (int)Math.Round(now*100); }
+}
+"@
+}
+function Set-PCMute($mute){
+ try{return @{ok=$true;muted=[GerryAudio]::SetMute([bool]$mute);how='core-audio'}}catch{
+  # Fallback con estado solo si Core Audio no responde: una tecla mute y reporte honesto
+  $w=New-Object -ComObject WScript.Shell;$w.SendKeys([char]173)
+  return @{ok=$false;muted=$null;how='fallback-key';error=$_.Exception.Message}}
+}
+function Set-PCVolume($level,$unmute){
+ try{$now=[GerryAudio]::SetVolume([int]$level);$muted=[GerryAudio]::GetMute()
+  if($unmute -and $muted){$muted=[GerryAudio]::SetMute($false)}
+  return @{ok=$true;level=$now;muted=$muted;how='core-audio'}}catch{
+  $w=New-Object -ComObject WScript.Shell
+  1..50|ForEach-Object{$w.SendKeys([char]174)};1..[math]::Round($level/2)|ForEach-Object{$w.SendKeys([char]175)}
+  return @{ok=$false;level=$level;muted=$null;how='fallback-keys';error=$_.Exception.Message}}
+}
+function Get-SpotifyExe(){
+ $exe=Join-Path $env:APPDATA 'Spotify\Spotify.exe'
+ if(Test-Path $exe){return $exe}
+ $cmd=Get-Command Spotify.exe -ErrorAction SilentlyContinue
+ if($cmd){return $cmd.Source}
+ return $null
+}
+function Recover-Spotify{
+ $procs=@(Get-Process Spotify -ErrorAction SilentlyContinue)
+ $hung=@($procs|Where-Object{try{-not $_.Responding}catch{$true}})
+ $recovered=$false
+ if($hung.Count -gt 0){
+  # Proceso colgado: cerrar todo Spotify para quitar el dialogo force-close y reabrir limpio
+  $procs|Stop-Process -Force -ErrorAction SilentlyContinue
+  Start-Sleep -Milliseconds 1200;$recovered=$true;$procs=@()
+ }
+ if($procs.Count -eq 0){
+  $exe=Get-SpotifyExe
+  if($exe){Start-Process $exe}else{Start-Process 'spotify:'}
+  $recovered=$true
+  for($i=0;$i -lt 16;$i++){Start-Sleep -Milliseconds 500
+   $p=@(Get-Process Spotify -ErrorAction SilentlyContinue|Where-Object{try{$_.Responding}catch{$false}})
+   if($p.Count -gt 0){break}}
+ }
+ $alive=@(Get-Process Spotify -ErrorAction SilentlyContinue|Where-Object{try{$_.Responding}catch{$false}})
+ return @{ok=($alive.Count -gt 0);recovered=$recovered;processes=$alive.Count}
+}
+
 $listener=[Net.HttpListener]::new();$listener.Prefixes.Add('http://127.0.0.1:8766/');$listener.Start()
 Write-Host 'Gerry Deck en http://127.0.0.1:8766/'
 function Send($res,$bytes,$type){$res.ContentType=$type;$res.Headers.Add('Cache-Control','no-store');$res.OutputStream.Write($bytes,0,$bytes.Length);$res.Close()}
@@ -50,15 +131,16 @@ $f.Close()
      else{Json $res @{ok=$false;error='cancelled'}}}
    '/open' {$url=$req.QueryString['url'];if($url -match '^https://'){Start-Process $url};Json $res @{ok=$true}}
    '/app' {switch($req.QueryString['name']){'Files'{Start-Process explorer.exe}'Calculator'{Start-Process calc.exe}'Settings'{Start-Process 'ms-settings:'}'Task Manager'{Start-Process taskmgr.exe}};Json $res @{ok=$true}}
-   '/control' {switch($req.QueryString['action']){
+   '/control' {$act=$req.QueryString['action']
+     if($act -eq 'mute' -or $act -eq 'unmute'){$r=Set-PCMute ($act -eq 'mute');Json $res @{ok=$r.ok;action=$act;muted=$r.muted;how=$r.how;error=$r.error}}
+     else{switch($act){
       'lock'{rundll32.exe user32.dll,LockWorkStation}
       'screen_off'{(Add-Type '[DllImport("user32.dll")]public static extern int SendMessage(int h,int m,int w,int l);' -Name W -PassThru)::SendMessage(-1,0x0112,0xF170,2)}
       'screen_on'{(Add-Type '[DllImport("user32.dll")]public static extern int SendMessage(int h,int m,int w,int l);[DllImport("user32.dll")]public static extern void mouse_event(int f,int x,int y,int d,int e);' -Name W2 -PassThru)::SendMessage(-1,0x0112,0xF170,-1);(Add-Type '[DllImport("user32.dll")]public static extern void mouse_event(int f,int x,int y,int d,int e);' -Name W3 -PassThru)::mouse_event(1,1,1,0,0)}
-      'mute'{$w=New-Object -ComObject WScript.Shell;$w.SendKeys([char]173)}
       'shutdown'{shutdown.exe /s /t 5}'restart'{shutdown.exe /r /t 5}}
-     Json $res @{ok=$true}}
-   '/volume' {$level=[int]$req.QueryString['level'];$w=New-Object -ComObject WScript.Shell
-     1..50|ForEach-Object{$w.SendKeys([char]174)};1..[math]::Round($level/2)|ForEach-Object{$w.SendKeys([char]175)};Json $res @{ok=$true;level=$level}}
+     Json $res @{ok=$true}}}
+   '/volume' {$level=[int]$req.QueryString['level'];$unmute=($req.QueryString['unmute'] -eq '1')
+     $r=Set-PCVolume $level $unmute;Json $res @{ok=$r.ok;level=$r.level;muted=$r.muted;how=$r.how;error=$r.error}}
    '/spotify' {$a=$req.QueryString['action'];$q=$req.QueryString['query']
      # Teclas multimedia reales Windows (VK_MEDIA_*) + app Spotify, nunca navegador
      if(-not ([System.Management.Automation.PSTypeName]'MediaKey').Type){
@@ -69,14 +151,19 @@ $f.Close()
        $exe=Join-Path $env:APPDATA 'Spotify\Spotify.exe'
        if(Test-Path $exe){Start-Process $exe -ArgumentList "--uri=$uri";return 'spotify-exe'}
        Start-Process $uri;return 'protocol'}
-     $spError='';$spHow=''
+     $spError='';$spHow='';$spRecovered=$false
      switch($a){
-      'play'{Send-MediaKey 0xB3}
+      'recover'{$r=Recover-Spotify;$spRecovered=$r.recovered;if(-not $r.ok){$spError='spotify_no_responde'};$spHow='recover'}
+      'ensure_play'{$r=Recover-Spotify;$spRecovered=$r.recovered
+        if(-not $r.ok){$spError='spotify_no_responde'}
+        elseif($spRecovered -or $req.QueryString['wasPlaying'] -ne '1'){Start-Sleep -Milliseconds 700;Send-MediaKey 0xB3}
+        $spHow='ensure_play'}
+      'play'{$r=Recover-Spotify;$spRecovered=$r.recovered;if($r.ok){Send-MediaKey 0xB3}else{$spError='spotify_no_responde'}}
       'pause'{Send-MediaKey 0xB3}
       'next'{Send-MediaKey 0xB0}
       'prev'{Send-MediaKey 0xB1}
       'stop'{Send-MediaKey 0xB2}
-      'open'{try{$spHow=Open-SpotifyUri 'spotify:'}catch{$spError=$_.Exception.Message}}
+      'open'{$r=Recover-Spotify;$spRecovered=$r.recovered;try{$spHow=Open-SpotifyUri 'spotify:'}catch{$spError=$_.Exception.Message}}
       'search'{if($q){try{$spHow=Open-SpotifyUri ("spotify:search:"+[uri]::EscapeDataString($q))}catch{$spError=$_.Exception.Message}}}
       'play_uri'{$title=$req.QueryString['title'];$artist=$req.QueryString['artist']
        if($q -match '^spotify:track:[A-Za-z0-9]{22}$'){
@@ -85,7 +172,7 @@ $f.Close()
        elseif($title){try{$spHow=Open-SpotifyUri ("spotify:search:"+[uri]::EscapeDataString("$title $artist"))}catch{$spError=$_.Exception.Message}}
        else{$spError='uri_invalida'}}
       default{Start-Process 'spotify:'}}
-     Json $res @{ok=($spError -eq '');action=$a;target='spotify-app-pc';how=$spHow;error=$spError}}
+     Json $res @{ok=($spError -eq '');action=$a;target='spotify-app-pc';how=$spHow;recovered=$spRecovered;error=$spError}}
    '/now-playing' {$body=@{title='';artist='';album='';status='';playing=$false;source='';cover='';position=0;duration=0;sessions=0;error=''}
      try{
       Add-Type -AssemblyName System.Runtime.WindowsRuntime -ErrorAction Stop
