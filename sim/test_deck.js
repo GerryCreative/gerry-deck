@@ -77,7 +77,7 @@ eval(js);
  let delIdx=items.find(m=>m[1]==='modo prueba xyz');
  window.__deck.deleteLearned(+delIdx[2]);
  checks.push(['borrar aprendido',!learnedList.innerHTML.includes('modo prueba xyz')]);
- checks.push(['version v2.5 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v2.5</b>')]);
+ checks.push(['version v2.6 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v2.6</b>')]);
  checks.push(['now-playing parse playing numerico',html.includes('d.status==4')&&html.includes('setInterval(loadNowPlaying,2500)')]);
  let agentPs=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/agent/agent.ps1','utf8');
  checks.push(['agente enumera sesiones Spotify playing',agentPs.includes('GetSessions()')&&agentPs.includes('PlaybackStatus -eq 4')&&agentPs.includes('Await-WinRT')]);
@@ -138,6 +138,33 @@ eval(js);
  // salvapantallas horario
  checks.push(['noche 0 y 6, no 7 ni 23',window.__deck.isNightHour(0)&&window.__deck.isNightHour(6)&&!window.__deck.isNightHour(7)&&!window.__deck.isNightHour(23)]);
  checks.push(['salvapantallas overlay reloj tenue',html.includes('id="screensaver"')&&html.includes('ssClock')&&html.includes('10000')]);
+
+
+ // v2.6 rutinas
+ checks.push(['rutinas por defecto sembradas',window.__deck.seedRoutines().length>=2&&routinesList.innerHTML.includes('Ya me voy')&&routinesList.innerHTML.includes('ya llegué')]);
+ let rt1=await window.__deck.museReply('ya me voy');
+ checks.push(['rutina ya me voy mute+bloquea+pantalla',/Rutina/.test(rt1)&&/Silenciado/.test(rt1)&&/bloqueando/.test(rt1)&&/pantalla/.test(rt1)]);
+ let rt2=await window.__deck.museReply('vamos a chambear');
+ checks.push(['rutina chambear pantalla+volumen30+spotify',/Pantalla prendida/.test(rt2)&&/30 por ciento/.test(rt2)&&/Spotify/.test(rt2)&&spotifyHome.innerHTML.includes('30%')]);
+ checks.push(['rutina ya llegue frase',!!window.__deck.findRoutine('ya llegué')&&!!window.__deck.findRoutine('vamos a trabajar')]);
+ // editor crear rutina
+ window.__deck.newRoutine();
+ rName.value='Modo cine'; rTriggers.value='modo cine, a ver peli'; rDesc.value='Baja volumen y pausa';
+ rActionType.value='volume_set'; rActionValue.value='20'; window.__deck.addRoutineAction();
+ rActionType.value='pause'; rActionValue.value=''; window.__deck.addRoutineAction();
+ window.__deck.moveRoutineAction(1,-1);
+ checks.push(['editor acciones reordenar',rDraftActions.innerHTML.includes('pausar')&&rDraftActions.innerHTML.indexOf('pausar')<rDraftActions.innerHTML.indexOf('volumen')]);
+ window.__deck.saveRoutine();
+ checks.push(['editor guardar rutina lista',routinesList.innerHTML.includes('Modo cine')&&routinesList.innerHTML.includes('a ver peli')]);
+ let rt3=await window.__deck.museReply('a ver peli');
+ checks.push(['rutina creada se dispara por voz',/Modo cine/.test(rt3)]);
+ let rIdx=window.__deck.seedRoutines().findIndex(r=>r.name==='Modo cine');
+ window.__deck.editRoutine(rIdx);
+ checks.push(['editor editar carga rutina',rName.value==='Modo cine'&&rDraftActions.innerHTML.includes('volumen')]);
+ window.__deck.deleteRoutine(rIdx);
+ checks.push(['editor borrar rutina',!routinesList.innerHTML.includes('Modo cine')]);
+ checks.push(['agente screen_on',agentPs.includes('screen_on')&&agentPs.includes('0xF170,-1')]);
+ checks.push(['editor rutinas html catalogo',html.includes('id="routinesList"')&&html.includes('Agregar acción')&&html.includes('Guardar rutina')]);
 
  console.log(checks.map(c=>(c[1]?'PASS ':'FAIL ')+c[0]).join('\n'));
  console.log('TOTAL',checks.filter(c=>c[1]).length+'/'+checks.length);
