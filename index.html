@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-store"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gerry Deck v1.6 — Muse</title>
+<title>Gerry Deck v1.7 — Muse</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#17172b;--radius:20px;--text:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui;overflow:hidden;height:100vh}
@@ -54,8 +54,28 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 .coverSmall{height:52px;font-size:26px}
 .spControls button{font-size:22px;padding:12px 18px;border-radius:99px}
 .progress{height:7px;background:#ffffff2a;border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;background:#1DB954;transition:width 1s linear}
+
+#chatLog{height:40%}
+.quoteGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;text-align:left}
+.quoteGrid label{font-size:12px}
+.quoteGrid input{padding:7px}
+.quoteGrid .chk{display:flex;align-items:center;gap:6px;font-size:13px}
+.quoteGrid .chk input{width:auto}
+#quoteCard .item{border:1px solid color-mix(in srgb,var(--accent) 55%,transparent)}
+.spWidget{position:relative;border-radius:18px;padding:10px;overflow:hidden;background:linear-gradient(135deg,#1a2b1f,#0d0d1d)}
+.spWidget .spBg{position:absolute;inset:0;background-size:cover;background-position:center;filter:blur(22px) brightness(.45);transform:scale(1.2)}
+.spRow{position:relative;display:flex;gap:12px;align-items:center;text-align:left}
+.spCover{flex:0 0 auto;width:128px;height:128px;border-radius:16px;object-fit:cover;box-shadow:0 10px 28px #000a;background:#14532d}
+.spCoverSmall{width:84px;height:84px;border-radius:14px}
+.spFallback{display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1DB954,#14532d)}
+.spFallback img{width:46%;height:46%;border-radius:50%}
+.spMeta{flex:1;min-width:0}
+.spTitle{font-size:20px;font-weight:800;line-height:1.15;overflow:hidden;text-overflow:ellipsis}
+.spArtist{opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spWidget .progress{margin:8px 0 2px}
+.spWidget .spControls{text-align:center;margin-top:4px}
 </style></head><body>
-<div id="versionBadge">Gerry Deck v1.6</div><div id="phone">
+<div id="versionBadge">Gerry Deck v1.7</div><div id="phone">
 <div id="pages">
 
 <!-- HOME -->
@@ -95,16 +115,28 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 <!-- MUSE CHAT -->
 <section class="page" id="page-muse">
  <div class="card" style="grid-column:1/4;grid-row:1/7;text-align:center">
-   <video id="avatar2" src="avatar.mp4" autoplay muted loop playsinline style="width:170px;height:170px;object-fit:cover;border-radius:50%;box-shadow:0 0 40px var(--accent)" onclick="museTap()"></video>
+   <video id="avatar2" src="avatar.mp4" autoplay muted loop playsinline style="width:118px;height:118px;object-fit:cover;border-radius:50%;box-shadow:0 0 40px var(--accent)" onclick="museTap()"></video>
    <div><b>Muse</b></div><div class="muted" id="voiceState">Lista</div>
    <br><button id="micBtn" onclick="listen()">🎙 Hablar</button>
    <button onclick="stopVoice()">Parar voz</button>
    <div class="muted" id="voiceInfo"></div>
+   <h3 style="margin:8px 0 0">Cotizador</h3>
+   <div class="quoteGrid">
+    <label>Gramos totales<input id="qGrams" type="number" min="0" step="0.01" placeholder="40"></label>
+    <label>Cantidad piezas<input id="qQty" type="number" min="1" step="1" value="1"></label>
+    <label>Horas<input id="qHours" type="number" min="0" step="0.01" placeholder="1"></label>
+    <label>Minutos<input id="qMins" type="number" min="0" step="1" placeholder="0"></label>
+    <label class="chk"><input id="qKey" type="checkbox"> Es llavero (+$2)</label>
+    <label class="chk"><input id="qSilk" type="checkbox"> Silk</label>
+   </div>
+   <button onclick="quoteFromForm()" style="width:100%;margin-top:8px;background:var(--accent)">Cotizar</button>
+   <div class="muted">Gramos ya con soportes y torre. Sin IVA.</div>
+
  </div>
  <div class="card" style="grid-column:4/13;grid-row:1/7">
    <h3>Conversación</h3><div id="chatLog"></div>
-   <div style="display:flex;gap:8px;margin-top:10px"><input id="chatInput" placeholder="Escríbeme o dime: pedidos, ventas, filamento, pon Queen…" onkeydown="if(event.key==='Enter')sendChat()"><button onclick="sendChat()">Enviar</button></div>
-   <div id="progressCards"></div>
+   <div style="display:flex;gap:8px;margin-top:10px"><input id="chatInput" placeholder="Dime: cotiza llavero 40 gramos 1 hora…" onkeydown="if(event.key==='Enter')sendChat()"><button onclick="sendChat()">Enviar</button></div>
+   <div id="quoteCard"></div><div id="progressCards"></div>
  </div>
 </section>
 
@@ -323,7 +355,7 @@ let volTimer=null;
 function paintVol(){document.querySelectorAll('.volLabel,#volLabel').forEach(e=>e.textContent=vol+'%');document.querySelectorAll('.volSlider').forEach(sl=>sl.value=vol);}
 async function setVolume(level,send){vol=Math.max(0,Math.min(100,Math.round(+level)));paintVol();
  clearTimeout(volTimer);volTimer=setTimeout(async()=>{await agent('/volume?level='+vol);logAction('Volumen PC: '+vol+'%');},send?0:250);}
-async function volume(d){setVolume(vol+d,true);}
+async function volume(d){setVolume(vol+d,true);if(typeof renderSpotify==='function')renderSpotify();}
 
 // Spotify mock + agente
 let tracks=[
@@ -334,22 +366,52 @@ let tracks=[
  {title:"Let's Groove",artist:"Earth, Wind & Fire",album:"Raise!"}];
 let trackIdx=0,playing=false,spotVol=60;let nowReal=null;
 let spProgress=32;
-function renderSpotify(){
- let real=(!SIM&&nowReal&&nowReal.title)?nowReal:null;
- let t=real||(SIM?tracks[trackIdx]:null);
- let hues=[280,150,45,210,320];let h=hues[trackIdx%hues.length];
- let cover=t?`<div class="cover" style="background:linear-gradient(135deg,hsl(${h},85%,45%),hsl(${(h+70)%360},85%,25%))">♪</div>`
-  :`<div class="cover" style="background:linear-gradient(135deg,#1DB954,#14532d)"><img src="https://www.google.com/s2/favicons?domain=open.spotify.com&sz=128" alt="Spotify" style="width:52px;height:52px;border-radius:50%"></div>`;
+let coverCache={},coverPending={};
+async function fetchCover(t){
+ if(!t||!t.title)return;
+ let key=(t.title+'|'+(t.artist||'')).toLowerCase();
+ if(coverCache[key]||coverPending[key])return;
+ coverPending[key]=true;
+ try{
+  let term=encodeURIComponent((t.artist?t.artist+' ':'')+t.title);
+  let d=await (await fetch('https://itunes.apple.com/search?term='+term+'&media=music&entity=song&limit=1')).json();
+  let art=d.results&&d.results[0]&&d.results[0].artworkUrl100;
+  if(art){coverCache[key]=art.replace('100x100','600x600');renderSpotify();}
+ }catch(e){}
+ coverPending[key]=false;
+}
+function coverUrl(t){
+ if(!t)return '';
+ if(t.cover)return t.cover;
+ let key=(t.title+'|'+(t.artist||'')).toLowerCase();
+ if(coverCache[key])return coverCache[key];
+ fetchCover(t);return '';
+}
+function spHtml(t,real,big){
  let title=t?esc(t.title):'Sin reproducción en la PC';
  let sub=t?esc(t.artist)+(t.album?' · '+esc(t.album):''):'Toca play y suena en tu computadora';
  let state=SIM?(playing?'Reproduciendo':'Pausado'):(real?(playing?'Reproduciendo':'Pausado'):'');
- let html=`<div class="muted labelTag">${SIM?'SIMULACIÓN Spotify':'Spotify'}</div>${cover}<h3 style="margin:4px 0">${title}</h3><div>${sub}</div>
- ${SIM?`<div class="progress"><i style="width:${spProgress}%"></i></div>`:''}
+ let url=coverUrl(t);
+ let cover=url?`<img class="spCover${big?'':' spCoverSmall'}" src="${url}" alt="Portada de ${title}" onerror="this.outerHTML=spFallback(${big})">`
+  :spFallback(big);
+ return `<div class="muted labelTag">${SIM?'SIMULACIÓN Spotify':'Spotify'}</div>
+ <div class="spWidget">${url?`<div class="spBg" style="background-image:url('${url}')"></div>`:''}
+ <div class="spRow">${cover}<div class="spMeta"><div class="spTitle">${title}</div><div class="spArtist">${sub}</div>
  <div class="muted">${state}</div>
- <div class="spControls"><button onclick="spotifyCtl('prev')" aria-label="Anterior">⏮</button> <button onclick="spotifyCtl('play')" aria-label="${playing?'Pausar':'Reproducir'}" style="font-size:26px;padding:14px 24px">${playing?'⏸':'▶'}</button> <button onclick="spotifyCtl('next')" aria-label="Siguiente">⏭</button></div>
- <div>Volumen <button onclick="volume(-10)">−</button> <span class="volLabel">${vol}%</span> <button onclick="volume(10)">+</button></div>
- <input type="range" class="volSlider" min="0" max="100" value="${vol}" oninput="setVolume(this.value)" onchange="setVolume(this.value,true)">`;
- spotifyHome.innerHTML=html.replace('class="cover"','class="cover coverSmall"');spotifyBig.innerHTML=html;
+ ${t?`<div class="progress"><i style="width:${spProgress}%"></i></div>`:''}
+ </div></div>
+ <div class="spControls" style="position:relative"><button onclick="spotifyCtl('prev')" aria-label="Anterior">⏮</button> <button onclick="spotifyCtl('play')" aria-label="${playing?'Pausar':'Reproducir'}" style="font-size:26px;padding:12px 24px">${playing?'⏸':'▶'}</button> <button onclick="spotifyCtl('next')" aria-label="Siguiente">⏭</button></div>
+ <div style="position:relative">Volumen <button onclick="volume(-10)">−</button> <span class="volLabel">${vol}%</span> <button onclick="volume(10)">+</button>
+ <input type="range" class="volSlider" min="0" max="100" value="${vol}" oninput="setVolume(this.value)" onchange="setVolume(this.value,true)"></div></div>`;
+}
+function spFallback(big){
+ return `<div class="spCover${big?'':' spCoverSmall'} spFallback"><img src="https://www.google.com/s2/favicons?domain=open.spotify.com&sz=128" alt="Spotify"></div>`;
+}
+function renderSpotify(){
+ let real=(!SIM&&nowReal&&nowReal.title)?nowReal:null;
+ let t=real||(SIM?tracks[trackIdx]:null);
+ spotifyHome.innerHTML=spHtml(t,real,false);
+ spotifyBig.innerHTML=spHtml(t,real,true);
  queue.innerHTML=SIM?('<div class="muted labelTag">SIMULACIÓN</div>'+tracks.map((x,i)=>`<div class="queueItem ${i===trackIdx?'on':''}" onclick="playTrack(${i})">${i+1}. ${esc(x.title)} — ${esc(x.artist)}</div>`).join(''))
   :`<div class="item"><b>Ahora suena</b><div>${real?esc(real.title)+' — '+esc(real.artist):'Sin reproducción en la PC'}</div><div class="muted">${real?(playing?'Reproduciendo':'Pausado'):''}</div></div>`;}
 setInterval(()=>{if(playing){spProgress=(spProgress+1)%100;document.querySelectorAll('.progress i').forEach(e=>e.style.width=spProgress+'%');}},1000);
@@ -499,7 +561,86 @@ function stopVoice(silent){speechQueue=[];clearTimeout(window._ttsT);if(window.M
 function addMsg(text,who){let d=document.createElement('div');d.className='msg '+who;d.textContent=text;
  chatLog.appendChild(d);chatLog.scrollTop=chatLog.scrollHeight;return d;}
 function normQ(q){return q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+
+// ===== Cotizador Gerry Creative (reglas de Gerry) =====
+// Costo = gramos/1000*precioKg + horas*3.10 + argolla $2 si llavero. PLA $400/kg, silk $450/kg.
+// Calculadora = costo*1.7 (70% sobre costo). Sugerido = calculadora + $5..$20 por tamaño, nunca final.
+// Mayoreo interno: 10-19 5%, 20-49 8%, 50+ 13%, unitario hacia arriba. No mostrar % al cliente.
+function calcQuote(o){
+ let grams=+o.grams||0, hours=+o.hours||0, qty=Math.max(1,Math.round(+o.qty||1));
+ let kg=o.silk?450:400;
+ let cost=Math.round(grams/1000*kg + hours*3.10 + (o.llavero?2:0));
+ let calc=Math.round(cost*1.7);
+ let extra=(grams>150||hours>6)?20:(grams>50||hours>2)?15:(grams<=10&&hours<=0.75)?8:10;
+ let suggested=calc+extra;
+ let disc=qty>=50?0.13:qty>=20?0.08:qty>=10?0.05:0;
+ let unit=disc?Math.ceil(suggested*(1-disc)):suggested;
+ let total=unit*qty;
+ let anticipo=Math.round(total/2), saldo=total-anticipo;
+ return {grams,hours,qty,llavero:!!o.llavero,silk:!!o.silk,cost,calc,extra,suggested,unit,total,anticipo,saldo};
+}
+function quoteCardHtml(r){
+ return `<div class="item"><b>Cotización${r.llavero?' llavero':''}${r.silk?' silk':''}</b>
+ <div class="muted">${r.grams} g · ${r.hours.toFixed(2)} h · ${r.qty} pieza${r.qty>1?'s':''} · gramos ya con soportes/torre · sin IVA</div>
+ <div>Costo $${r.cost} · Calculadora $${r.calc} · <b>Sugerido $${r.suggested} c/u</b> <span class="muted">(no es precio final, tú decides)</span></div>
+ ${r.qty>1?`<div>Mayoreo interno: $${r.unit} c/u · <b>Total $${r.total}</b></div>`:`<div><b>Total $${r.total}</b></div>`}
+ <div>Anticipo 50% $${r.anticipo} · Saldo al entregar $${r.saldo}</div></div>`;
+}
+function showQuote(r){
+ let el=document.getElementById('quoteCard');if(el)el.innerHTML=quoteCardHtml(r);
+ window.__lastQuote=r;return r;
+}
+function quoteReplyText(r){
+ let base=`Costo ${r.cost} pesos, calculadora ${r.calc}, precio sugerido ${r.suggested} pesos por pieza, sin IVA. Tú decides el final, Gerry.`;
+ if(r.qty>1)base+=` Para ${r.qty} piezas, mayoreo interno ${r.unit} por pieza, total ${r.total}. Anticipo ${r.anticipo}, saldo ${r.saldo}.`;
+ else base+=` Anticipo ${r.anticipo}, saldo ${r.saldo}.`;
+ return base;
+}
+const NUM_WORDS_Q={un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,quince:15,veinte:20,treinta:30,cuarenta:40,cincuenta:50,cien:100};
+function wordsToNums(q){
+ return q.replace(/\b(un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|quince|veinte|treinta|cuarenta|cincuenta|cien)\b/g,m=>NUM_WORDS_Q[m]);
+}
+function parseQuote(raw){
+ let q=wordsToNums(normQ(raw||'').replace(',','.'));
+ let num=re=>{let m=q.match(re);return m?parseFloat(m[1]):null;};
+ let grams=num(/(\d+(?:\.\d+)?)\s*(?:gramos|gramo|gr|g)\b/);
+ let h=num(/(\d+(?:\.\d+)?)\s*(?:horas|hora|hrs|hr|h)\b/)||0;
+ let min=num(/(\d+(?:\.\d+)?)\s*(?:minutos|minuto|min)\b/)||0;
+ let sec=num(/(\d+(?:\.\d+)?)\s*(?:segundos|segundo|seg)\b/)||0;
+ let qty=num(/(\d+)\s*(?:piezas|pieza|unidades|unidad)\b/)||1;
+ return {grams,hours:(h+min/60+sec/3600)||null,qty,llavero:/llavero/.test(q),silk:/silk|seda/.test(q)};
+}
+let pendingQuote=null;
+function tryQuote(raw){
+ let q=normQ(raw||'');
+ let intent=/cotiza|cotizar|cotizacion|cuanto cobro|cuanto cobrar|cuanto sale|precio de/.test(q);
+ if(!intent&&!pendingQuote)return null;
+ let parsed=parseQuote(raw);
+ if(pendingQuote){
+  parsed={grams:parsed.grams??pendingQuote.grams,hours:parsed.hours??pendingQuote.hours,
+   qty:parsed.qty>1?parsed.qty:pendingQuote.qty,llavero:parsed.llavero||pendingQuote.llavero,silk:parsed.silk||pendingQuote.silk};
+ }
+ if(parsed.grams==null&&parsed.hours==null){
+  pendingQuote=parsed;
+  return 'Claro, te cotizo como siempre. Dime gramos totales y tiempo de impresión, por ejemplo: llavero 40 gramos, 1 hora.';
+ }
+ if(parsed.grams==null){pendingQuote=parsed;return '¿Cuántos gramos totales lleva? Ya con soportes y torre incluidos.';}
+ if(parsed.hours==null){pendingQuote=parsed;return '¿Cuánto tiempo tarda en imprimirse? Dime horas o minutos.';}
+ pendingQuote=null;
+ let r=showQuote(calcQuote(parsed));
+ return quoteReplyText(r);
+}
+function quoteFromForm(){
+ let grams=parseFloat(document.getElementById('qGrams').value);
+ let hours=(parseFloat(document.getElementById('qHours').value)||0)+(parseFloat(document.getElementById('qMins').value)||0)/60;
+ if(!(grams>0)||!(hours>0)){addMsg('Para cotizar dime gramos totales y tiempo de impresión, Gerry.','muse');return;}
+ let r=showQuote(calcQuote({grams,hours,qty:parseInt(document.getElementById('qQty').value)||1,
+  llavero:document.getElementById('qKey').checked,silk:document.getElementById('qSilk').checked}));
+ let reply=quoteReplyText(r);addMsg(reply,'muse');speak(reply);
+}
+
 function museReply(raw){
+ let quote=tryQuote(raw);if(quote)return quote;
  let q=normQ(raw||'');let t=window.__gcTotals||{};
  const has=(...ws)=>ws.some(w=>q.includes(w));
  if(has('hola','buenas'))return 'Hola, Gerry. Aquí estoy contigo. ¿Qué hacemos hoy?';
@@ -567,9 +708,9 @@ function listen(){
 function museTap(){
  if(speaking||recognition){stopVoice();logAction('Voz interrumpida');return;}
  goPage(3);listen();}
-addMsg('Hola, Gerry. Tócame o dime pedidos, ventas, filamento o pon Queen.','muse');
+addMsg('Hola, Gerry. Tócame o dime: cotiza llavero 40 gramos 1 hora, pedidos, ventas o pon Queen.','muse');
 applyTheme();applyLabels();paintVol();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}
-window.__deck={goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
+window.__deck={calcQuote,parseQuote,tryQuote,quoteFromForm,goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
 
 // ===== Extensible: herramientas, comandos, preferencias aprendidas, proactividad =====
 config.learned=config.learned||{frequent:{},lastPage:0,voice:true};
