@@ -74,26 +74,58 @@ $f.Close()
       'play_uri'{if($q){Start-Process ("spotify:search:"+[uri]::EscapeDataString($q))}}
       default{Start-Process 'spotify:'}}
      Json $res @{ok=$true;action=$a;target='spotify-app-pc'}}
-   '/now-playing' {$body=@{title='';artist='';album='';status='';source='';cover=''}
-     try{Add-Type -AssemblyName System.Runtime.WindowsRuntime
-      $mgr=[Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager,Windows.Media.Control,ContentType=WindowsRuntime]::RequestAsync().GetAwaiter().GetResult()
-      $sessions=$mgr.GetSessions();$s=$null
-      foreach($cand in $sessions){if($cand.SourceAppUserModelId -match 'spotify'){$s=$cand;break}}
-      if(-not $s){$s=$mgr.GetCurrentSession()}
-      if($s){$p=$s.TryGetMediaPropertiesAsync().GetAwaiter().GetResult();$info=$s.GetPlaybackInfo()
-        $cover=''
-        $coverKey="$($p.Title)|$($p.Artist)"
+   '/now-playing' {$body=@{title='';artist='';album='';status='';playing=$false;source='';cover='';position=0;duration=0;sessions=0;error=''}
+     try{
+      Add-Type -AssemblyName System.Runtime.WindowsRuntime -ErrorAction Stop
+      # Await WinRT IAsyncOperation<T> correctamente en Windows PowerShell 5.1
+      function Await-WinRT($op,$type){
+        $asTask=[System.WindowsRuntimeSystemExtensions].GetMethods()|Where-Object{$_.Name -eq 'AsTask' -and $_.IsGenericMethod -and $_.GetParameters().Count -eq 1}|Select-Object -First 1
+        $task=$asTask.MakeGenericMethod($type).Invoke($null,@($op))
+        $task.Wait();return $task.Result}
+      $mgrType=[Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager,Windows.Media.Control,ContentType=WindowsRuntime]
+      $mgr=Await-WinRT ($mgrType::RequestAsync()) $mgrType
+      $sessions=@($mgr.GetSessions());$body.sessions=$sessions.Count
+      $best=$null;$bestScore=-1;$bestProps=$null;$bestInfo=$null
+      foreach($cand in $sessions){
+        try{
+          $props=Await-WinRT ($cand.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties,Windows.Media.Control,ContentType=WindowsRuntime])
+          $info=$cand.GetPlaybackInfo();$score=0
+          if($cand.SourceAppUserModelId -match 'spotify'){$score+=100}
+          if([int]$info.PlaybackStatus -eq 4){$score+=50}
+          if($props.Title){$score+=20}
+          if($props.Artist){$score+=5}
+          if($score -gt $bestScore){$bestScore=$score;$best=$cand;$bestProps=$props;$bestInfo=$info}
+        }catch{}
+      }
+      if(-not $best -or -not $bestProps.Title){
+        $cur=$mgr.GetCurrentSession()
+        if($cur){try{$cp=Await-WinRT ($cur.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties,Windows.Media.Control,ContentType=WindowsRuntime])
+          if($cp.Title){$best=$cur;$bestProps=$cp;$bestInfo=$cur.GetPlaybackInfo()}}catch{}}
+      }
+      if($best -and $bestProps.Title){
+        $cover='';$coverKey="$($bestProps.Title)|$($bestProps.Artist)"
         if($script:coverKey -eq $coverKey -and $script:coverData){$cover=$script:coverData}
-        elseif($p.Thumbnail){try{
-          $stream=$p.Thumbnail.OpenReadAsync().GetAwaiter().GetResult()
+        elseif($bestProps.Thumbnail){try{
+          $stream=Await-WinRT ($bestProps.Thumbnail.OpenReadAsync()) ([Windows.Storage.Streams.IRandomAccessStreamWithContentType,Windows.Storage.Streams,ContentType=WindowsRuntime])
           $netStream=[System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($stream)
-          $ms=New-Object System.IO.MemoryStream
-          $netStream.CopyTo($ms)
+          $ms=New-Object System.IO.MemoryStream;$netStream.CopyTo($ms)
           $mime=$stream.ContentType;if(-not $mime){$mime='image/jpeg'}
           $cover='data:'+$mime+';base64,'+[Convert]::ToBase64String($ms.ToArray())
-          $script:coverKey=$coverKey;$script:coverData=$cover
-        }catch{$cover=''}}
-        $body=@{title=$p.Title;artist=$p.Artist;album=$p.AlbumTitle;status=[string]$info.PlaybackStatus;source=[string]$s.SourceAppUserModelId;cover=$cover}}}catch{}
+          $script:coverKey=$coverKey;$script:coverData=$cover}catch{}}
+        $pos=0;$dur=0;try{$tl=$best.GetTimelineProperties();$pos=$tl.Position.TotalSeconds;$dur=$tl.EndTime.TotalSeconds}catch{}
+        $st=[int]$bestInfo.PlaybackStatus
+        $body=@{title=[string]$bestProps.Title;artist=[string]$bestProps.Artist;album=[string]$bestProps.AlbumTitle;status=$st;playing=($st -eq 4);source=[string]$best.SourceAppUserModelId;cover=$cover;position=$pos;duration=$dur;sessions=$sessions.Count;error=''}
+      }
+     }catch{$body.error=$_.Exception.Message}
+     if(-not $body.title){
+       # Fallback: titulo de ventana de Spotify app PC
+       try{$win=Get-Process Spotify -ErrorAction SilentlyContinue|Where-Object{$_.MainWindowTitle -and $_.MainWindowTitle -notmatch '^Spotify( Premium| Free)?$'}|Select-Object -First 1
+         if($win){$wt=$win.MainWindowTitle
+           if($wt -match '^(.+?)\s+-\s+(.+)$'){$body.artist=$Matches[1].Trim();$body.title=$Matches[2].Trim()}
+           else{$body.title=$wt}
+           $body.status=4;$body.playing=$true;$body.source='SpotifyWindowTitle'}
+       }catch{}
+     }
      Json $res $body}
    '/speak' {$text=$req.QueryString['text'];if($text){Start-Process powershell -WindowStyle Hidden -ArgumentList '-Command',("Add-Type -AssemblyName System.Speech;`$v=New-Object System.Speech.Synthesis.SpeechSynthesizer;`$v.Rate=0;`$v.Speak([uri]::UnescapeDataString('"+[uri]::EscapeDataString($text)+"'))")};Json $res @{ok=$true}}
    '/config' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();
