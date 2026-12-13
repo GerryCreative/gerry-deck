@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $dir = "$env:LOCALAPPDATA\GerryDeck"
 $base = 'https://raw.githubusercontent.com/GerryCreative/gerry-deck/main'
-$rel = 'https://github.com/GerryCreative/gerry-deck/releases/download/v1.0'
+$rel = 'https://github.com/GerryCreative/gerry-deck/releases/download/v1.4'
 $v = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
 New-Item -ItemType Directory -Force "$dir\agent" | Out-Null
 Write-Host 'Descargando Gerry Deck...' -ForegroundColor Cyan
