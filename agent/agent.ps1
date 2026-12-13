@@ -3,6 +3,7 @@ $ErrorActionPreference='SilentlyContinue'
 $root=Split-Path -Parent $MyInvocation.MyCommand.Path
 $panel=Join-Path (Split-Path -Parent $root) 'index.html'
 $configPath=Join-Path $root 'config.json'
+$inboxPath=Join-Path $root 'inbox.json'
 $photoFolder=Join-Path $env:USERPROFILE 'Documents\phone box'
 if(Test-Path $configPath){try{$c=Get-Content $configPath -Raw|ConvertFrom-Json;if($c.photoFolder){$photoFolder=$c.photoFolder}}catch{}}
 
@@ -288,6 +289,17 @@ $f.Close()
        $html=Get-Content $panel -Raw;$ver='';if($html -match 'Gerry Deck (v[0-9.]+)'){$ver=$matches[1]}
        Json $res @{ok=$true;version=$ver;updated=$true}}
      catch{Json $res @{ok=$false;error=$_.Exception.Message}}}
+
+   '/inbox' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd()
+      try{$item=$body|ConvertFrom-Json}catch{$item=@{text=$body}}
+      $items=@();if(Test-Path $inboxPath){try{$old=Get-Content $inboxPath -Raw|ConvertFrom-Json;if($old.messages){$items=@($old.messages)}elseif($old -is [array]){$items=@($old)}}catch{}}
+      if(-not ($items | Where-Object {$_.id -eq $item.id})){$items+=@($item)}
+      @{messages=@($items | Select-Object -Last 50);updatedAt=(Get-Date).ToString('o')}|ConvertTo-Json -Depth 8|Out-File $inboxPath -Encoding utf8
+      # Publicar a phonebox-muse si gh esta autenticado en la PC; si no, queda en agente/config para Ajustes/cron
+      $published=$false
+      try{$gh=Get-Command gh -ErrorAction SilentlyContinue;if($gh){$b64=[Convert]::ToBase64String([IO.File]::ReadAllBytes($inboxPath));$sha='';try{$sha=(gh api repos/GerryCreative/phonebox-muse/contents/inbox.json --jq .sha 2>$null)}catch{};$args=@('api','-X','PUT','repos/GerryCreative/phonebox-muse/contents/inbox.json','-f','message=Inbox deck Muse','-f',"content=$b64");if($sha){$args+=@('-f',"sha=$sha")};gh @args 2>$null|Out-Null;if($LASTEXITCODE -eq 0){$published=$true}}}catch{}
+      Json $res @{ok=$true;id=$item.id;published=$published}}
+     elseif(Test-Path $inboxPath){Send $res ([IO.File]::ReadAllBytes($inboxPath)) 'application/json'}else{Json $res @{messages=@()}}}
    '/config' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();
       try{$obj=$body|ConvertFrom-Json;if(-not $obj.version){$obj|Add-Member -NotePropertyName version -NotePropertyValue ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) -Force}
       $obj|Add-Member -NotePropertyName updatedAt -NotePropertyValue (Get-Date).ToString('o') -Force
