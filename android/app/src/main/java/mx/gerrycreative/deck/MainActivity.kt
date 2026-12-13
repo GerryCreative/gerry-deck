@@ -36,6 +36,18 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         @JavascriptInterface fun stop() { runOnUiThread { tts?.stop() } }
         @JavascriptInterface fun ready(): Boolean = ttsReady
     }
+
+    inner class MuseCamera {
+        @JavascriptInterface fun requestPermission() {
+            runOnUiThread {
+                if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(arrayOf(Manifest.permission.CAMERA), 2)
+                }
+            }
+        }
+        @JavascriptInterface fun hasPermission(): Boolean =
+            checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+    }
     override fun onInit(status: Int) {
         if (status != TextToSpeech.SUCCESS) return
         val engine = tts ?: return
@@ -85,6 +97,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         tts = TextToSpeech(this, this)
         web = WebView(this)
         web.addJavascriptInterface(MuseTTS(), "MuseTTS")
+        web.addJavascriptInterface(MuseCamera(), "MuseCamera")
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.settings.mediaPlaybackRequiresUserGesture = false
@@ -92,7 +105,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         web.settings.allowFileAccess = true
         web.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
-                runOnUiThread { request.grant(request.resources) }
+                runOnUiThread {
+                    // Cámara/micrófono solo para la página local del deck servida por el agente.
+                    val origin = request.origin?.toString() ?: ""
+                    if (origin.startsWith("http://127.0.0.1:8766")) {
+                        request.grant(request.resources)
+                    } else {
+                        request.deny()
+                    }
+                }
             }
         }
         web.webViewClient = object : WebViewClient() {
