@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-store"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gerry Deck v2.3 — Muse</title>
+<title>Gerry Deck v2.4 — Muse</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#17172b;--radius:20px;--text:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui;overflow:hidden;height:100vh}
@@ -82,7 +82,7 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 <!-- HOME -->
 <section class="page" id="page-home">
  <div class="card" id="photoCard" style="grid-column:1/4;grid-row:1/7"><img id="photoImg" alt=""></div>
- <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v2.3</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
+ <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v2.4</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
  <div class="card" style="grid-column:4/8;grid-row:3/7" id="shortcutsHome"></div>
  <div class="card" style="grid-column:8/13;grid-row:1/4" id="spotifyHome"></div>
  <div class="card" style="grid-column:8/11;grid-row:4/7;text-align:center">
@@ -781,7 +781,7 @@ function museReply(raw){
  if(has('como estas','que tal'))return 'Muy bien, Gerry, lista para ayudarte. ¿Tú cómo vas?';
  if(has('gracias'))return 'De nada, Gerry. Para eso estoy.';
  if(has('quien eres','como te llamas'))return 'Soy Muse, tu asistente de Gerry Creative. Te ayudo con pedidos, ventas, música y tu computadora, sin salir del deck.';
- if(has('que hora','hora es'))return 'Son las '+new Date().toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'})+'.';
+ if(has('que hora','hora es','dime la hora','la hora'))return 'Son las '+new Date().toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'})+'.';
  if(has('que dia','fecha','dia es hoy'))return 'Hoy es '+new Date().toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})+'.';
  if(has('clima','temperatura','va a llover'))return 'En Chimalhuacán el clima está en la ventana principal. Échale un ojo ahí, Gerry.';
  if(has('karla'))return 'Karla tiene diez esferas con luz, entrega el dieciséis de diciembre, por cobrar cuatrocientos setenta y cinco pesos. Faltan sus fotos.';
@@ -827,10 +827,58 @@ function progressCards(){
  if(!GC)return;let t=window.__gcTotals||{};
  progressCardsEl.innerHTML=`<div class="item">Ventas $${Math.round(t.ing||0)} · Utilidad neta $${Math.round(t.neta||0)} · Por cobrar Karla $475, Lupe $510, Geraldine $250</div>`;}
 const progressCardsEl=document.getElementById('progressCards');
+
+// ===== Multi-órdenes v2.4 =====
+function splitOrders(raw){
+ let text=(raw||'').trim(); if(!text)return [];
+ let q=normQ(text);
+ // No romper enseñanza, cotización ni frases cuyo contenido lleva comas/y
+ if(pendingTeach||pendingQuote)return [text];
+ if(/^cuando (te )?diga\b/.test(q))return [text];
+ if(/cotiz/.test(q))return [text];
+ if(/^(di|dime|responde|contesta|anota|recuerdame|recuerda)\b/.test(q))return [text];
+ let parts=text
+  .replace(/\s*;\s*/g,'\n')
+  .replace(/\s*,\s*(?=(?:y\s+|luego\s+|despues\s+|tambien\s+)?[a-záéíóúñ])/gi,'\n')
+  .split(/\n+/)
+  .flatMap(part=>part.split(/\s+(?:y luego|luego|después|despues|también|tambien|y)\s+/i))
+  .map(x=>x.trim().replace(/^(?:y|luego|después|despues|también|tambien)\s+/i,'').trim())
+  .filter(Boolean);
+ return parts.length?parts:[text];
+}
+function isKnownOrder(raw){
+ let q=normQ(raw||'').trim(); if(!q)return false;
+ if(findLearned(raw))return true;
+ if(parseAction(raw))return true;
+ return /(hola|buenas|como estas|que tal|gracias|quien eres|que hora|hora es|dime la hora|la hora|que dia|fecha|clima|karla|lupe|geraldine|pedido|entrega|pendiente|facebook|deuda|venta|finanza|ganancia|dinero|caja|filamento|stock|rollo|precio|cuesta|makerworld|youtube|catalogo|queen|polymarch|michael|jackson|pausa|siguiente|anterior|musica|volumen|mute|silencio|bloquea|pantalla|chiste|recordatorio|ayuda|idea|llavero|esfera|kaly|abre|abrir|cansado|adios)/.test(q)
+  || /-?\d+(?:\.\d+)?\s*(\+|-|x|por|\*|\/)\s*-?\d+/.test(q);
+}
+async function museReplyMulti(raw){
+ let parts=splitOrders(raw);
+ if(parts.length<2)return museReply(raw);
+ let known=parts.filter(isKnownOrder);
+ if(!known.length)return museReply(raw);
+ let done=[],unknown=[];
+ for(let part of parts){
+  if(!isKnownOrder(part)){unknown.push(part);continue;}
+  let reply=museReplyKnown(part);
+  if(/^No sé qué es eso todavía/.test(reply)){unknown.push(part);continue;}
+  done.push(reply);
+  await new Promise(r=>setTimeout(r,350));
+ }
+ let out='Listo, Gerry, hice '+done.length+(done.length===1?' orden':' órdenes')+':\n'+done.map((r,i)=>(i+1)+'. '+r).join('\n');
+ if(unknown.length){
+  pendingTeach={phrase:unknown[0]};
+  out+='\nNo sé qué es “'+unknown[0]+'” todavía. ¿Qué quieres que haga cuando me digas eso? Enséñame y lo guardo.';
+  if(unknown.length>1)out+='\nTambién quedaron sin hacer: '+unknown.slice(1).join(', ')+'.';
+ }
+ return out;
+}
+
 async function askMuse(text){
  addMsg(text,'me');learn(text);setMuseState('pensando…');
  await new Promise(r=>setTimeout(r,60));
- let reply=museReply(text);museContext.last=reply;if(/pedido|karla|lupe|geraldine/.test(normQ(text)))museContext.topic='tus pedidos';else if(/venta|finanza|dinero/.test(normQ(text)))museContext.topic='tus ventas';else if(/musica|queen|spotify/.test(normQ(text)))museContext.topic='la música';else if(/cotiz/.test(normQ(text)))museContext.topic='la cotización';addMsg(reply,'muse');progressCards();speak(reply);
+ let reply=await museReplyMulti(text);museContext.last=reply;if(/pedido|karla|lupe|geraldine/.test(normQ(text)))museContext.topic='tus pedidos';else if(/venta|finanza|dinero/.test(normQ(text)))museContext.topic='tus ventas';else if(/musica|queen|spotify/.test(normQ(text)))museContext.topic='la música';else if(/cotiz/.test(normQ(text)))museContext.topic='la cotización';addMsg(reply,'muse');progressCards();speak(reply);
  if(!speaking)setMuseState('Tócame para hablar');}
 function sendChat(){let v=chatInput.value.trim();if(!v)return;chatInput.value='';askMuse(v);}
 function listen(){
@@ -848,7 +896,7 @@ function museTap(){
  goPage(3);listen();}
 addMsg('Hola, Gerry. Tócame o dime: cotiza llavero 40 gramos 1 hora, pedidos, ventas o pon Queen.','muse');
 applyTheme();applyLabels();paintVol();renderLearned();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}
-window.__deck={parseAction,executeAction,findLearned,deleteLearned,renderLearned,calcQuote,parseQuote,tryQuote,quoteFromForm,goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
+window.__deck={splitOrders,museReplyMulti,parseAction,executeAction,findLearned,deleteLearned,renderLearned,calcQuote,parseQuote,tryQuote,quoteFromForm,goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
 
 // ===== Extensible: herramientas, comandos, preferencias aprendidas, proactividad =====
 config.learned=config.learned||{frequent:{},lastPage:0,voice:true};
