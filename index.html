@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-store"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gerry Deck v3.0 — Muse</title>
+<title>Gerry Deck v3.1 — Muse</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#17172b;--radius:20px;--text:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui;overflow:hidden;height:100vh}
@@ -80,6 +80,40 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 #screensaver.on{display:flex}
 #ssClock{font-size:19vw;font-weight:200;color:#3a4a7a;letter-spacing:2px;line-height:1}
 #ssDate{font-size:3.2vw;color:#26335c;margin-top:8px;text-transform:capitalize}
+
+.museWrap{position:relative;display:inline-block;line-height:0}
+.museFx{position:absolute;inset:-8% -8% auto -8%;height:55%;pointer-events:none;opacity:0;transition:opacity .3s;z-index:3}
+.museWrap.dancing .museFx,.museWrap.waving .museFx,.museWrap.sleeping .museFx{opacity:1}
+.museFx svg{width:100%;height:100%;overflow:visible}
+.museNote{position:absolute;font-size:26px;color:var(--accent);opacity:0;pointer-events:none;z-index:4}
+.museWrap.dancing .museNote{animation:noteFloat 1.6s ease-in-out infinite}
+.museWrap.dancing .n2{animation-delay:.5s}.museWrap.dancing .n3{animation-delay:1s}
+@keyframes noteFloat{0%{transform:translateY(8px);opacity:0}35%{opacity:1}100%{transform:translateY(-28px);opacity:0}}
+@keyframes museDance{0%,100%{transform:rotate(-3deg) translateY(0)}50%{transform:rotate(3deg) translateY(-8px)}}
+@keyframes museWave{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg) scale(1.04)}75%{transform:rotate(6deg) scale(1.04)}}
+@keyframes museBreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+@keyframes museThink{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.museWrap.sitting video{animation:museBreathe 3.2s ease-in-out infinite}
+.museWrap.dancing video{animation:museDance .62s ease-in-out infinite}
+.museWrap.waving video{animation:museWave .55s ease-in-out 4}
+.museWrap.listening video{outline:5px solid #22c55e;animation:museBreathe 1.2s ease-in-out infinite}
+.museWrap.thinking video{outline:5px solid #f59e0b;animation:museThink 1s ease-in-out infinite}
+.museWrap.speaking video{outline:5px solid var(--accent);animation:museBreathe .8s ease-in-out infinite}
+.museWrap.sleeping video{filter:brightness(.55) saturate(.7);animation:museBreathe 4.5s ease-in-out infinite}
+#avatar{width:min(24vh,170px);height:min(24vh,170px)}
+#avatar2{width:min(38vh,240px)!important;height:min(38vh,240px)!important}
+#ssMuse{width:92px;height:92px;object-fit:cover;border-radius:50%;opacity:.55;filter:brightness(.7)}
+
+@keyframes museLook{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-6px) rotate(-2deg)}75%{transform:translateX(6px) rotate(2deg)}}
+@keyframes musePlay{0%,100%{transform:translateY(0) rotate(-2deg)}30%{transform:translateY(-6px) rotate(2deg)}60%{transform:translateY(2px) scale(.98)}}
+@keyframes museBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.92)}}
+@keyframes museYawn{0%,100%{transform:scale(1)}45%{transform:scale(1.06) rotate(-2deg)}}
+.museWrap.looking video{animation:museLook 2.8s ease-in-out}
+.museWrap.playing-idle video{animation:musePlay 2.4s ease-in-out}
+.museWrap.blinking video{animation:museBlink 1.1s ease-in-out}
+.museWrap.yawning video{animation:museYawn 2.6s ease-in-out}
+.museWrap{transition:transform .6s ease}
+.museWrap video{transition:filter .6s ease,outline-color .3s ease}
 </style></head><body>
 <div id="phone">
 <div id="pages">
@@ -87,11 +121,11 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 <!-- HOME -->
 <section class="page" id="page-home">
  <div class="card" id="photoCard" style="grid-column:1/4;grid-row:1/7"><img id="photoImg" alt=""></div>
- <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v3.0</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
+ <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v3.1</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
  <div class="card" style="grid-column:4/8;grid-row:3/7" id="shortcutsHome"></div>
  <div class="card" style="grid-column:8/13;grid-row:1/4" id="spotifyHome"></div>
  <div class="card" style="grid-column:8/11;grid-row:4/7;text-align:center">
-   <video id="avatar" src="avatar.mp4" autoplay muted loop playsinline onclick="museTap()"></video>
+   <span class="museWrap sitting" id="museWrapHome"><video id="avatar" src="avatar.mp4" autoplay muted loop playsinline onclick="museTap()"></video><span class="museFx"><svg viewBox="0 0 200 110"><path d="M25 95 V55 a75 55 0 0 1 150 0 V95" fill="none" stroke="#1E5BFF" stroke-width="13" stroke-linecap="round"/><rect x="8" y="72" width="34" height="48" rx="14" fill="#120178"/><rect x="158" y="72" width="34" height="48" rx="14" fill="#120178"/></svg></span><span class="museNote n1" style="right:2%;top:8%">♪</span><span class="museNote n2" style="left:0;top:18%">♫</span><span class="museNote n3" style="right:14%;top:-4%">♪</span></span>
    <div><b>Muse</b> · <span id="museState">Tócame para hablar</span></div>
  </div>
  <div class="card" style="grid-column:11/13;grid-row:4/7">
@@ -121,7 +155,7 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 <!-- MUSE CHAT -->
 <section class="page" id="page-muse">
  <div class="card" style="grid-column:1/4;grid-row:1/7;text-align:center">
-   <video id="avatar2" src="avatar.mp4" autoplay muted loop playsinline style="width:118px;height:118px;object-fit:cover;border-radius:50%;box-shadow:0 0 40px var(--accent)" onclick="museTap()"></video>
+   <span class="museWrap sitting" id="museWrapChat"><video id="avatar2" src="avatar.mp4" autoplay muted loop playsinline style="object-fit:cover;border-radius:50%;box-shadow:0 0 40px var(--accent)" onclick="museTap()"></video><span class="museFx"><svg viewBox="0 0 200 110"><path d="M25 95 V55 a75 55 0 0 1 150 0 V95" fill="none" stroke="#1E5BFF" stroke-width="13" stroke-linecap="round"/><rect x="8" y="72" width="34" height="48" rx="14" fill="#120178"/><rect x="158" y="72" width="34" height="48" rx="14" fill="#120178"/></svg></span><span class="museNote n1" style="right:2%;top:8%">♪</span><span class="museNote n2" style="left:0;top:18%">♫</span><span class="museNote n3" style="right:14%;top:-4%">♪</span></span>
    <div><b>Muse</b></div><div class="muted" id="voiceState">Lista</div>
    <br><button id="micBtn" onclick="listen()">🎙 Hablar</button>
    <button onclick="stopVoice()">Parar voz</button>
@@ -244,7 +278,7 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 </nav>
 </div>
 <div id="log"></div>
-<div id="screensaver" aria-label="Salvapantallas nocturno"><div id="ssClock">--:--</div><div id="ssDate"></div></div>
+<div id="screensaver" aria-label="Salvapantallas nocturno"><span class="museWrap sleeping"><video id="ssMuse" src="avatar.mp4" autoplay muted loop playsinline></video></span><div id="ssClock">--:--</div><div id="ssDate"></div><div class="muted">Muse durmiendo · toca para despertar</div></div>
 
 <script>
 const SIM = location.protocol==='file:' || location.search.includes('sim=1');
@@ -263,6 +297,7 @@ config.version=config.version||0; if(config.showLabels===undefined)config.showLa
 config.learnedCommands=Array.isArray(config.learnedCommands)?config.learnedCommands:[];
 config.routines=Array.isArray(config.routines)?config.routines:null;
 config.deletedRoutines=Array.isArray(config.deletedRoutines)?config.deletedRoutines:[];
+config.inbox=Array.isArray(config.inbox)?config.inbox:[];
 function saveConfig(){localStorage.setItem('gerryDeckConfig',JSON.stringify(config));}
 async function saveAndSync(){
  config.version=Date.now(); config.updatedAt=new Date().toISOString(); saveConfig();
@@ -330,7 +365,7 @@ async function pullRemoteConfig(){
   if(r.ok)applyConfig(await r.json());}catch(e){}
 }
 setInterval(pullRemoteConfig,2000);
-const DECK_VERSION='3.0';
+const DECK_VERSION='3.1';
 function verNum(v){return String(v).split('.').map(x=>parseInt(x)||0);}
 function verNewer(a,b){let x=verNum(a),y=verNum(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
 async function checkForUpdate(manual){
@@ -528,6 +563,7 @@ function renderSpotify(){
  else{let q=window.__queue||[];
   queue.innerHTML=`<div class="item"><b>Ahora suena</b><div>${real?esc(real.title)+' — '+esc(real.artist):'Sin reproducción en la PC'}</div></div>`
    +'<h3>Siguientes</h3>'+(q.length?q.map((x,i)=>`<div class="queueItem" onclick="playQueueItem(${i})">${i+1}. ${esc(x.name||'')} — ${esc(x.artist||'')}</div>`).join(''):'<div class="muted">Cargando lista…</div>');}}
+setInterval(()=>{if(typeof setMuseAnim==='function'&&!speaking&&!recognition&&museAnim!=='waving')setMuseAnim(playing?'dancing':'sitting');},1500);
 setInterval(()=>{if(playing){spProgress=(spProgress+1)%100;document.querySelectorAll('.progress i').forEach(e=>e.style.width=spProgress+'%');}},1000);
 let spBusy=false;
 function setSpBusy(on,label){spBusy=!!on;window.__spBusy=spBusy;renderSpotify();if(label)logAction(label);}
@@ -661,9 +697,15 @@ systemInfo.innerHTML=`CPU simulada 23%<div class="bar"><i style="width:23%"></i>
 
 // Muse voz + chat dentro del deck
 let speaking=false,recognition=null;
+let museAnim='sitting';
+function setMuseAnim(state){
+ museAnim=state||'sitting';window.__museAnim=museAnim;
+ document.querySelectorAll('.museWrap').forEach(w=>{if(w.querySelector('#ssMuse'))return;w.className='museWrap '+museAnim;});
+}
+function museWave(){setMuseAnim('waving');setTimeout(()=>setMuseAnim(typeof playing!=='undefined'&&playing?'dancing':'sitting'),2400);}
 function setMuseState(s){museState.textContent=s;voiceState.textContent=s;
- let cls=s.includes('escuch')?'listening':s.includes('pens')?'thinking':s.includes('habl')?'speaking':'';
- avatar.className=cls;}
+ let cls=s.includes('escuch')?'listening':s.includes('pens')?'thinking':s.includes('habl')?'speaking':(typeof playing!=='undefined'&&playing?'dancing':'sitting');
+ avatar.className=cls;setMuseAnim(cls);}
 const FEMALE_VOICES=['paulina','sabina','helena','laura','monica','mónica','lucia','lucía','aria','jenny','sofia','sofía','elena','carmen','isabel','female','mujer'];
 function voiceScore(v){
  let n=(v.name||'').toLowerCase(),score=0;
@@ -991,7 +1033,7 @@ function saveLearned(phrase,action){
 }
 
 
-// ===== Rutinas tipo Alexa/Google v3.0 =====
+// ===== Rutinas tipo Alexa/Google v3.1 =====
 const DEFAULT_ROUTINES=[
  {id:'ya-me-voy',name:'Ya me voy',triggers:['ya me voy'],desc:'Pausa la música, silencia, bloquea la computadora y apaga la pantalla.',reply:'Vale, cuídate.',default:true,
   actions:[{type:'pause',label:'pausar la música'},{type:'mute',label:'silenciar la PC'},{type:'lock',label:'bloquear la computadora'},{type:'screen_off',label:'apagar la pantalla de la PC'}]},
@@ -1127,6 +1169,46 @@ function renderRoutines(){
  renderRoutineDraft();
 }
 
+
+// ===== Puente directo con Muse principal v3.1 =====
+function bridgeMessage(raw){
+ let text=(raw||'').trim(); let q=normQ(text);
+ let m=text.match(/^(?:dile a muse|avisale a muse|avísale a muse|pasale a muse|pásale a muse|recuérdame en mi teléfono|recuerdame en mi telefono|recuérdame en el teléfono|recuerdame en el telefono|recuérdame|recuerdame|dile|avísale|avisale)\b[:,\s]*(.*)$/i);
+ if(!m && !/(dile a muse|avisale a muse|recuerdame en (mi|el) telefono)/.test(q))return null;
+ let msg=(m&&m[1]?m[1]:text).trim();
+ if(!msg)msg=text;
+ // Actualizaciones de pedidos también viajan al inbox aunque vengan con contexto
+ return msg;
+}
+async function sendToMuse(raw){
+ let msg=bridgeMessage(raw); if(msg===null)return null;
+ let item={id:'inbox-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),text:msg,raw:raw,createdAt:new Date().toISOString(),source:'deck',processed:false};
+ config.inbox=Array.isArray(config.inbox)?config.inbox:[];
+ if(!config.inbox.some(x=>x.id===item.id))config.inbox.push(item);
+ config.inbox=config.inbox.slice(-50); saveConfig();
+ window.__lastInbox=item;
+ try{await agent('/inbox',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(item)});}catch(e){}
+ try{await saveAndSync();}catch(e){}
+ return 'Va, se lo paso a Muse en tu teléfono.';
+}
+
+
+// Muse mascota viva: idle suave, sin distraer
+let museIdleTimer=null;
+function museIdleTick(){
+ clearTimeout(museIdleTimer);
+ museIdleTimer=setTimeout(()=>{
+  if(!speaking&&!recognition&&!(typeof playing!=='undefined'&&playing)&&!screensaverOn&&curPage===0){
+   let acts=['looking','playing-idle','blinking','yawning','sitting','sitting','waving'];
+   let a=acts[Math.floor(Math.random()*acts.length)];
+   setMuseAnim(a);
+   setTimeout(()=>{if(!speaking&&!recognition)setMuseAnim(typeof playing!=='undefined'&&playing?'dancing':'sitting');},a==='waving'?2400:3000);
+  }
+  museIdleTick();
+ },9000+Math.random()*14000);
+}
+setTimeout(museIdleTick,5000);
+
 let museContext={topic:'',last:''};
 async function museReply(raw){
  let q0=normQ(raw||'');
@@ -1134,6 +1216,7 @@ async function museReply(raw){
    return 'Claro, Gerry. De '+museContext.topic+' te decía: '+museContext.last+' ¿Quieres que te lo detalle o hacemos otra cosa?';}
  if(/^(si|va|dale|ok|bueno)$/.test(q0.trim()))return 'Va, Gerry. Dime qué hacemos: ¿pedidos, cotizar, música o control de la PC?';
  if(/^(no|mejor no)$/.test(q0.trim()))return 'Sale, Gerry, lo dejamos. Aquí sigo por si necesitas otra cosa.';
+ let bridge=await sendToMuse(raw); if(bridge)return bridge;
  let taught=teachReply(raw); if(taught)return taught;
  let routine=findRoutine(raw); if(routine)return executeRoutine(routine,raw);
  let learned=findLearned(raw); if(learned&&!(learned.action.type==='muse'&&normQ(raw)===normQ(learned.action.value)))return await executeAction(learned.action);
@@ -1150,7 +1233,7 @@ async function museReply(raw){
  if(has('que dia','fecha','dia es hoy'))return 'Hoy es '+new Date().toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})+'.';
  if(has('clima','temperatura','va a llover'))return 'En Chimalhuacán el clima está en la ventana principal. Échale un ojo ahí, Gerry.';
  if(has('karla'))return 'Karla tiene diez esferas con luz, entrega el dieciséis de diciembre, por cobrar cuatrocientos setenta y cinco pesos. Faltan sus fotos.';
- if(has('lupe'))return 'Lupe tiene doce esferas, seis impresas y seis por imprimir. Por cobrar quinientos diez pesos.';
+ if(has('lupe'))return 'Lupe tiene doce esferas, ya todas impresas, falta armarlas. Por cobrar quinientos diez pesos.';
  if(has('geraldine'))return 'Geraldine tiene cinco esferas para su mamá, dos entregadas y tres pendientes. Por cobrar doscientos cincuenta pesos.';
  if(has('pedido','entrega','pendiente'))return 'Tienes pedidos de Karla, Geraldine y Lupe en curso. Te muestro el progreso aquí mismo.';
  if(has('facebook','deuda','debo'))return 'De Facebook debes noventa y cuatro pesos con veinticuatro centavos, todavía sin pagar. Ya no más publicidad pagada.';
@@ -1194,7 +1277,7 @@ function progressCards(){
  progressCardsEl.innerHTML=`<div class="item">Ventas $${Math.round(t.ing||0)} · Utilidad neta $${Math.round(t.neta||0)} · Por cobrar Karla $475, Lupe $510, Geraldine $250</div>`;}
 const progressCardsEl=document.getElementById('progressCards');
 
-// ===== Multi-órdenes v3.0 =====
+// ===== Multi-órdenes v3.1 =====
 function splitOrders(raw){
  let text=(raw||'').trim(); if(!text)return [];
  let q=normQ(text);
@@ -1203,7 +1286,7 @@ function splitOrders(raw){
  if(typeof findRoutine==='function'&&findRoutine(text))return [text];
  if(/^cuando (te )?diga\b/.test(q))return [text];
  if(/cotiz/.test(q))return [text];
- if(/^(di|dime|responde|contesta|anota|recuerdame|recuerda)\b/.test(q))return [text];
+ if(/^(di|dime|responde|contesta|anota|recuerdame|recuerda|dile|avisale)\b/.test(q))return [text];
  let parts=text
   .replace(/\s*;\s*/g,'\n')
   .replace(/\s*,\s*(?=(?:y\s+|luego\s+|despues\s+|tambien\s+)?[a-záéíóúñ])/gi,'\n')
@@ -1218,7 +1301,7 @@ function isKnownOrder(raw){
  if(typeof findRoutine==='function'&&findRoutine(raw))return true;
  if(findLearned(raw))return true;
  if(parseAction(raw))return true;
- return /(hola|buenas|como estas|que tal|gracias|quien eres|que hora|hora es|dime la hora|la hora|que dia|fecha|clima|karla|lupe|geraldine|pedido|entrega|pendiente|facebook|deuda|venta|finanza|ganancia|dinero|caja|filamento|stock|rollo|precio|cuesta|makerworld|youtube|catalogo|queen|polymarch|michael|jackson|pausa|play|reproduce|reanuda|continua|enciende|prende|apaga la musica|para la musica|siguiente|salta|brinca|anterior|regresa|musica|cancion|volumen|mute|silencio|bloquea|pantalla|chiste|recordatorio|ayuda|idea|llavero|esfera|kaly|abre|abrir|cansado|adios)/.test(q)
+ return /(hola|buenas|como estas|que tal|gracias|quien eres|que hora|hora es|dime la hora|la hora|que dia|fecha|clima|karla|lupe|geraldine|pedido|entrega|pendiente|facebook|deuda|venta|finanza|ganancia|dinero|caja|filamento|stock|rollo|precio|cuesta|makerworld|youtube|catalogo|queen|polymarch|michael|jackson|pausa|play|reproduce|reanuda|continua|enciende|prende|apaga la musica|para la musica|siguiente|salta|brinca|anterior|regresa|musica|cancion|volumen|mute|silencio|bloquea|pantalla|chiste|recordatorio|recuerdame|dile a muse|avisale a muse|ayuda|idea|llavero|esfera|kaly|abre|abrir|cansado|adios)/.test(q)
   || /-?\d+(?:\.\d+)?\s*(\+|-|x|por|\*|\/)\s*-?\d+/.test(q);
 }
 async function museReplyMulti(raw){
@@ -1259,12 +1342,12 @@ function listen(){
  recognition.onerror=()=>{setMuseState('Tócame para hablar');addMsg('No te escuché bien, inténtalo otra vez o escríbeme.','muse');};
  recognition.onend=()=>{recognition=null;if(!speaking)setMuseState('Tócame para hablar');};
  recognition.start();}
-function museTap(){
+function museTap(){if(typeof museWave==='function')museWave();
  if(speaking||recognition){stopVoice();logAction('Voz interrumpida');return;}
  goPage(3);listen();}
 addMsg('Hola, Gerry. Tócame o dime: cotiza llavero 40 gramos 1 hora, pedidos, ventas o pon Queen.','muse');
 applyTheme();applyLabels();paintVol();renderLearned();renderRoutines();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}
-window.__deck={checkForUpdate,DECK_VERSION,inferRoutineReply,spotifyEnsurePlay,spotifyEnsurePause,seedRoutines,findRoutine,executeRoutine,routineReply,runRoutineBackground,renderRoutines,saveRoutine,editRoutine,deleteRoutine,testRoutine,addRoutineAction,moveRoutineAction,removeRoutineAction,newRoutine,DEFAULT_ROUTINES,isNightHour,showScreensaver,hideScreensaver,playQueueItem,loadQueue,spotifyPlay,spotifyPause,seedDefaultCommands,DEFAULT_LEARNED,splitOrders,museReplyMulti,parseAction,executeAction,findLearned,deleteLearned,renderLearned,calcQuote,parseQuote,tryQuote,quoteFromForm,goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
+window.__deck={museIdleTick,setMuseAnim,museWave,sendToMuse,bridgeMessage,checkForUpdate,DECK_VERSION,inferRoutineReply,spotifyEnsurePlay,spotifyEnsurePause,seedRoutines,findRoutine,executeRoutine,routineReply,runRoutineBackground,renderRoutines,saveRoutine,editRoutine,deleteRoutine,testRoutine,addRoutineAction,moveRoutineAction,removeRoutineAction,newRoutine,DEFAULT_ROUTINES,isNightHour,showScreensaver,hideScreensaver,playQueueItem,loadQueue,spotifyPlay,spotifyPause,seedDefaultCommands,DEFAULT_LEARNED,splitOrders,museReplyMulti,parseAction,executeAction,findLearned,deleteLearned,renderLearned,calcQuote,parseQuote,tryQuote,quoteFromForm,goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
 
 // ===== Extensible: herramientas, comandos, preferencias aprendidas, proactividad =====
 config.learned=config.learned||{frequent:{},lastPage:0,voice:true};
