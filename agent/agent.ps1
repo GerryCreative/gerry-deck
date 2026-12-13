@@ -67,6 +67,7 @@ $f.Close()
       $mgr=[Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager,Windows.Media.Control,ContentType=WindowsRuntime]::RequestAsync().GetAwaiter().GetResult()
       $s=$mgr.GetCurrentSession();if($s){$p=$s.TryGetMediaPropertiesAsync().GetAwaiter().GetResult();$body=@{title=$p.Title;artist=$p.Artist;album=$p.AlbumTitle}}}catch{}
      Json $res $body}
+   '/speak' {$text=$req.QueryString['text'];if($text){Start-Process powershell -WindowStyle Hidden -ArgumentList '-Command',("Add-Type -AssemblyName System.Speech;`$v=New-Object System.Speech.Synthesis.SpeechSynthesizer;`$v.Rate=0;`$v.Speak([uri]::UnescapeDataString('"+[uri]::EscapeDataString($text)+"'))")};Json $res @{ok=$true}}
    '/config' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();
       try{$obj=$body|ConvertFrom-Json;if(-not $obj.version){$obj|Add-Member -NotePropertyName version -NotePropertyValue ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) -Force}
       $obj|Add-Member -NotePropertyName updatedAt -NotePropertyValue (Get-Date).ToString('o') -Force
