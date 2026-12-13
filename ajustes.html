@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ajustes Gerry Deck v2.6</title>
+<style>
+:root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#12122b;--text:#fff;--muted:#aab}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);padding:16px 16px 110px}
+h1{font-size:24px;margin:4px 0}h2{margin:22px 0 8px}.muted{color:var(--muted);font-size:14px}
+.card{background:var(--card);border:1px solid #ffffff22;border-radius:20px;padding:16px;margin:12px 0}
+label{display:block;margin:12px 0 4px;color:var(--muted)}input,select,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid #ffffff33;background:#0008;color:#fff;font-size:16px}
+button{padding:12px 16px;border:0;border-radius:14px;background:#ffffff22;color:#fff;font-size:15px;margin:6px 6px 0 0}
+button.primary{background:var(--accent);font-weight:700}.item{border-top:1px solid #ffffff22;padding:12px 0}
+#saveBar{position:fixed;left:0;right:0;bottom:0;background:#0d0d1df2;padding:12px 16px;border-top:1px solid #ffffff22}
+#saveBtn{width:100%;padding:16px;font-size:18px}#saveState{text-align:center;margin-top:6px;color:#8f8;min-height:20px}
+.swatches button{width:44px;height:44px;border-radius:50%}
+</style></head><body>
+<h1>Ajustes Gerry Deck</h1>
+<div class="muted">Solo configuración. Al guardar, el deck se actualiza en segundos, sin reinstalar y sin recargar.</div>
+
+<div class="card"><h2>Rutinas</h2>
+<div class="muted">Como Alexa o Google: frase de activación y qué haga Muse, en orden.</div>
+<div id="routinesList"></div>
+<h3 id="routineFormTitle">Nueva rutina</h3>
+<label>Nombre</label><input id="rName" placeholder="Ej. Ya me voy">
+<label>Frases de activación (una por línea o separadas por coma)</label><textarea id="rTriggers" rows="2" placeholder="ya me voy"></textarea>
+<label>Descripción: qué va a hacer</label><textarea id="rDesc" rows="2"></textarea>
+<label>Agregar acción</label>
+<select id="rActionType">
+<option value="lock">Bloquear computadora</option><option value="screen_off">Apagar pantalla</option>
+<option value="screen_on">Prender / despertar pantalla</option><option value="mute">Silenciar</option>
+<option value="unmute">Quitar silencio</option><option value="volume_set">Volumen a porcentaje</option>
+<option value="play">Play música</option><option value="pause">Pausar música</option>
+<option value="next">Siguiente canción</option><option value="prev">Canción anterior</option>
+<option value="artist">Poner artista en Spotify</option><option value="open_shortcut">Abrir acceso</option>
+<option value="open_url">Abrir URL en PC</option><option value="open_name">Abrir app / buscar</option>
+<option value="page">Ir a ventana</option><option value="say">Decir una frase</option>
+<option value="muse">Pedidos / ventas / filamento / cotizar</option><option value="wait">Esperar segundos</option>
+</select>
+<input id="rActionValue" placeholder="Valor: 30, Queen, MakerWorld, https://…, música, frase, 3">
+<button onclick="addRoutineAction()">Agregar acción</button>
+<div id="rDraftActions" class="muted">Sin acciones todavía.</div>
+<button class="primary" onclick="saveRoutine()">Guardar rutina</button>
+<button onclick="newRoutine()">Nueva / limpiar</button>
+<div class="muted" id="routineMsg"></div></div>
+
+<div class="card"><h2>Color del deck</h2>
+<div class="swatches">
+<button style="background:#1E5BFF" onclick="setTheme('#1E5BFF','#120178','#050510')" aria-label="Azul GC"></button>
+<button style="background:#14b8a6" onclick="setTheme('#14b8a6','#042f2e','#000000')" aria-label="Turquesa"></button>
+<button style="background:#a855f7" onclick="setTheme('#a855f7','#581c87','#0a0514')" aria-label="Morado"></button>
+<button style="background:#f97316" onclick="setTheme('#f97316','#7c2d12','#120a05')" aria-label="Naranja"></button>
+</div>
+<label>Acento personalizado</label><input type="color" id="accentPick" value="#1E5BFF" onchange="setTheme(this.value)">
+<label>Radio de tarjetas</label><input type="range" min="0" max="36" value="20" oninput="config.theme.radius=+this.value;touch()">
+<label><input type="checkbox" id="labelsToggle" checked onchange="config.showLabels=this.checked;touch()" style="width:auto"> Mostrar etiquetas</label>
+</div>
+
+<div class="card"><h2>Voz de Muse</h2>
+<label>Velocidad <span id="voiceRateLabel">0.96</span></label>
+<input type="range" min="0.80" max="1.10" step="0.02" value="0.96" oninput="config.voiceRate=+this.value;voiceRateLabel.textContent=(+this.value).toFixed(2);touch()">
+<label>Tono <span id="voicePitchLabel">1.03</span></label>
+<input type="range" min="0.85" max="1.25" step="0.01" value="1.03" oninput="config.voicePitch=+this.value;voicePitchLabel.textContent=(+this.value).toFixed(2);touch()">
+<div class="muted">La voz femenina se elige en el deck según las voces del teléfono.</div></div>
+
+<div class="card"><h2>Accesos e íconos</h2><div id="shortcutList"></div>
+<label>Nombre</label><input id="scName" placeholder="MakerWorld">
+<label>URL o app</label><input id="scUrl" placeholder="https://… o Files">
+<label>Ícono URL (opcional)</label><input id="scIcon" placeholder="https://…/icono.png">
+<button onclick="addShortcut()">Agregar acceso</button></div>
+
+<div class="card"><h2>Carpeta de foto</h2>
+<label>Ruta en la PC</label><input id="folderInput" placeholder="C:\Users\GERRY\Documents\phone box">
+<button onclick="setFolder()">Usar esta carpeta</button>
+<div class="muted" id="folderMsg">El porta retrato lee esta carpeta en la computadora.</div></div>
+
+<div class="card"><h2>Comandos aprendidos</h2><div id="learnedList" class="muted"></div></div>
+
+<div id="saveBar"><button id="saveBtn" class="primary" onclick="saveAll()">Guardar</button><div id="saveState"></div></div>
+
+<script>
+let config=JSON.parse(localStorage.getItem('gerryDeckConfig')||'{}');
+config.theme=config.theme||{accent:'#1E5BFF',deep:'#120178',bg:'#050510',radius:20};
+config.shortcuts=config.shortcuts||[{name:'MakerWorld',url:'https://makerworld.com/'},{name:'Catálogo GC',url:'https://gerrycreative.github.io/catalogo-gerry-creative/'},{name:'Files',app:'Files'},{name:'Calculator',app:'Calculator'},{name:'Spotify',url:'https://open.spotify.com/'},{name:'Muse',url:'https://muse.ai/'}];
+config.learnedCommands=config.learnedCommands||[];config.deletedRoutines=config.deletedRoutines||[];
+if(config.showLabels===undefined)config.showLabels=true;
+const DEFAULT_ROUTINES=[
+ {id:'ya-me-voy',name:'Ya me voy',triggers:['ya me voy'],desc:'Silencia, bloquea la computadora y apaga la pantalla.',default:true,actions:[{type:'mute',label:'silenciar la PC'},{type:'lock',label:'bloquear la computadora'},{type:'screen_off',label:'apagar la pantalla de la PC'}]},
+ {id:'ya-llegue',name:'Ya llegué / a chambear',triggers:['ya llegué','ya llegue','vamos a chambear','vamos a trabajar'],desc:'Prende la pantalla, quita el silencio, volumen al 30% y pone música en Spotify. Windows no desbloquea con contraseña: queda en pantalla de bloqueo.',default:true,actions:[{type:'screen_on',label:'prender la pantalla'},{type:'unmute',label:'quitar el silencio de la PC'},{type:'volume_set',value:30,label:'ajustar el volumen de la PC al 30%'},{type:'spotify_music',label:'poner música en Spotify de la PC'}]}
+];
+if(!Array.isArray(config.routines))config.routines=JSON.parse(JSON.stringify(DEFAULT_ROUTINES)).filter(r=>!config.deletedRoutines.includes(r.id));
+function esc(x){return String(x||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function touch(){localStorage.setItem('gerryDeckConfig',JSON.stringify(config));saveState.textContent='Cambios sin guardar — toca Guardar';}
+function setTheme(a,d,b){config.theme.accent=a;if(d)config.theme.deep=d;if(b)config.theme.bg=b;document.documentElement.style.setProperty('--accent',a);touch();}
+let editingRoutine=-1,routineDraftActions=[];
+function actionLabel(type,value){let L={lock:'bloquear la computadora',screen_off:'apagar la pantalla',screen_on:'prender/despertar la pantalla',mute:'silenciar la PC',unmute:'quitar el silencio',volume_set:'volumen al '+value+'%',play:'play a la música',pause:'pausar la música',next:'siguiente canción',prev:'canción anterior',artist:'poner '+value+' en Spotify',open_shortcut:'abrir acceso '+value,open_url:'abrir '+value+' en la PC',open_name:'abrir '+value,page:'ir a ventana '+value,say:'decir “'+value+'”',muse:'decirte '+value,wait:'esperar '+value+' segundos',spotify_music:'poner música en Spotify'};return L[type]||type;}
+function renderDraft(){rDraftActions.innerHTML=routineDraftActions.length?routineDraftActions.map((a,i)=>'<div class="item">'+(i+1)+'. '+esc(a.label)+' <button onclick="moveRoutineAction('+i+',-1)">↑</button><button onclick="moveRoutineAction('+i+',1)">↓</button><button onclick="removeRoutineAction('+i+')">Quitar</button></div>').join(''):'Sin acciones todavía.';}
+function addRoutineAction(){let type=rActionType.value,raw=rActionValue.value.trim(),value=raw;
+ if(type==='volume_set'||type==='wait')value=Math.max(0,Math.min(type==='wait'?60:100,parseInt(raw)||0));
+ if(type==='page'){let m={home:0,inicio:0,'gerry creative':1,musica:2,spotify:2,muse:3,shortcuts:4,accesos:4,personalizar:5};value=m[raw.toLowerCase()]??0;}
+ if(['artist','open_shortcut','open_url','open_name','say','muse'].includes(type)&&!raw){routineMsg.textContent='Escribe el valor.';return;}
+ routineDraftActions.push({type,value,label:actionLabel(type,raw||value)});rActionValue.value='';renderDraft();touch();}
+function removeRoutineAction(i){routineDraftActions.splice(i,1);renderDraft();touch();}
+function moveRoutineAction(i,d){let j=i+d;if(j<0||j>=routineDraftActions.length)return;[routineDraftActions[i],routineDraftActions[j]]=[routineDraftActions[j],routineDraftActions[i]];renderDraft();touch();}
+function newRoutine(){editingRoutine=-1;routineDraftActions=[];rName.value='';rTriggers.value='';rDesc.value='';routineFormTitle.textContent='Nueva rutina';renderDraft();}
+function editRoutine(i){let r=config.routines[i];editingRoutine=i;rName.value=r.name;rTriggers.value=(r.triggers||[]).join('\n');rDesc.value=r.desc||'';routineDraftActions=JSON.parse(JSON.stringify(r.actions||[]));routineFormTitle.textContent='Editar: '+r.name;renderDraft();scrollTo({top:0,behavior:'smooth'});}
+function saveRoutine(){let name=rName.value.trim(),triggers=rTriggers.value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);
+ if(!name||!triggers.length||!routineDraftActions.length){routineMsg.textContent='Falta nombre, frase o acciones.';return;}
+ let r={id:editingRoutine>=0?config.routines[editingRoutine].id:'rutina-'+Date.now(),name,triggers,desc:rDesc.value.trim(),actions:JSON.parse(JSON.stringify(routineDraftActions))};
+ if(editingRoutine>=0)config.routines[editingRoutine]=r;else config.routines.push(r);
+ renderRoutines();newRoutine();touch();routineMsg.textContent='Rutina lista. Toca Guardar abajo y el deck se actualiza en segundos.';saveAll();}
+function deleteRoutine(i){let r=config.routines[i];config.routines.splice(i,1);if(r&&r.default&&!config.deletedRoutines.includes(r.id))config.deletedRoutines.push(r.id);renderRoutines();touch();saveAll();}
+function renderRoutines(){routinesList.innerHTML=config.routines.map((r,i)=>'<div class="item"><b>'+esc(r.name)+'</b><div class="muted">Di: '+(r.triggers||[]).map(t=>'“'+esc(t)+'”').join(' · ')+'</div>'+(r.desc?'<div>'+esc(r.desc)+'</div>':'')+'<div class="muted">'+(r.actions||[]).map((a,j)=>(j+1)+'. '+esc(a.label||actionLabel(a.type,a.value))).join(' → ')+'</div><button onclick="editRoutine('+i+')">Editar</button><button onclick="deleteRoutine('+i+')">Borrar</button></div>').join('')||'Sin rutinas.';renderDraft();}
+function renderShortcuts(){shortcutList.innerHTML=config.shortcuts.map((s,i)=>'<div class="item"><b>'+esc(s.name)+'</b> <span class="muted">'+esc(s.url||s.app||'')+'</span><br><button onclick="iconShortcut('+i+')">Ícono URL</button><button onclick="config.shortcuts.splice('+i+',1);renderShortcuts();touch()">Quitar</button></div>').join('');}
+function iconShortcut(i){let v=prompt('URL del ícono para '+config.shortcuts[i].name,config.shortcuts[i].icon||'');if(v===null)return;config.shortcuts[i].icon=v.trim();renderShortcuts();touch();}
+function addShortcut(){if(!scName.value.trim()||!scUrl.value.trim())return;let s=scUrl.value.trim().startsWith('http')?{name:scName.value.trim(),url:scUrl.value.trim()}:{name:scName.value.trim(),app:scUrl.value.trim()};if(scIcon.value.trim())s.icon=scIcon.value.trim();config.shortcuts.push(s);scName.value='';scUrl.value='';scIcon.value='';renderShortcuts();touch();}
+async function setFolder(){let v=folderInput.value.trim();if(!v)return;config.photoFolder=v;touch();
+ try{let r=await fetch('http://127.0.0.1:8766/set-folder?path='+encodeURIComponent(v));let d=await r.json();folderMsg.textContent=d.ok?'Carpeta guardada: '+d.photos+' fotos.':'Esa carpeta no existe en la PC.';}
+ catch(e){folderMsg.textContent='Ruta guardada. Se aplica cuando el deck conecte con la PC.';}}
+function renderLearned(){learnedList.innerHTML=config.learnedCommands.length?config.learnedCommands.map((c,i)=>'<div class="item">“'+esc(c.phrase)+'” → '+esc(c.action.label)+' <button onclick="config.learnedCommands.splice('+i+',1);renderLearned();touch()">Borrar</button></div>').join(''):'Todavía ninguno.';}
+async function saveAll(){
+ config.version=Date.now();config.updatedAt=new Date().toISOString();
+ localStorage.setItem('gerryDeckConfig',JSON.stringify(config));
+ saveState.textContent='Guardando…';
+ let sent=false;
+ for(let base of ['','http://127.0.0.1:8766']){
+  try{let r=await fetch(base+'/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(config)});if(r.ok){sent=true;break;}}catch(e){}
+ }
+ saveState.textContent=sent?'✓ Guardado — el deck se actualiza en segundos':'✓ Guardado en este teléfono — se sincroniza al conectar con la PC';
+ return sent;
+}
+async function loadRemote(){
+ try{let r=await fetch('https://gerrycreative.github.io/phonebox-muse/config.json?v='+Date.now());if(r.ok){let d=await r.json();if((d.version||0)>(config.version||0)){config=Object.assign(config,d);localStorage.setItem('gerryDeckConfig',JSON.stringify(config));}}}catch(e){}
+ labelsToggle.checked=config.showLabels!==false;
+ renderRoutines();renderShortcuts();renderLearned();
+}
+loadRemote();
+window.__ajustes={get config(){return config},saveAll,saveRoutine,addRoutineAction,renderRoutines};
+</script></body></html>
