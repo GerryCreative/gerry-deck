@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-store"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gerry Deck v2.5 — Muse</title>
+<title>Gerry Deck v2.6 — Muse</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#17172b;--radius:20px;--text:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui;overflow:hidden;height:100vh}
@@ -87,7 +87,7 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 <!-- HOME -->
 <section class="page" id="page-home">
  <div class="card" id="photoCard" style="grid-column:1/4;grid-row:1/7"><img id="photoImg" alt=""></div>
- <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v2.5</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
+ <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v2.6</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
  <div class="card" style="grid-column:4/8;grid-row:3/7" id="shortcutsHome"></div>
  <div class="card" style="grid-column:8/13;grid-row:1/4" id="spotifyHome"></div>
  <div class="card" style="grid-column:8/11;grid-row:4/7;text-align:center">
@@ -185,6 +185,39 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
  <label>Tono <span id="voicePitchLabel">1.03</span></label><input type="range" id="voicePitch" min="0.85" max="1.25" step="0.01" value="1.03" oninput="setVoicePitch(this.value)"><button onclick="testVoice()">Probar voz</button><button onclick="fillVoiceSelect();testVoice()">Actualizar voces</button>
  <div class="muted">La calidad depende de las voces instaladas en el cel/PC. Recomendada: voz femenina de Google/Android en español si está disponible.</div>
  <h3>Comandos que me enseñaste</h3><div id="learnedList" class="muted">Todavía ninguno. Pídeme algo nuevo y te pregunto qué quieres que haga.</div>
+ <h3>Rutinas</h3><div class="muted">Como Alexa o Google: di la frase y hago todas las acciones en orden. Créalas aquí desde la computadora y toca Guardar para sincronizar al teléfono.</div>
+ <div id="routinesList"></div>
+ <h4 id="routineFormTitle">Nueva rutina</h4>
+ <label>Nombre</label><input id="rName" placeholder="Ej. Ya me voy">
+ <label>Frases de activación (una por línea o separadas por coma)</label><textarea id="rTriggers" rows="2" placeholder="ya me voy, me voy"></textarea>
+ <label>Descripción: qué va a hacer</label><textarea id="rDesc" rows="2" placeholder="Bloquea la PC, apaga la pantalla y silencia"></textarea>
+ <label>Agregar acción</label>
+ <select id="rActionType">
+  <option value="lock">Bloquear computadora</option>
+  <option value="screen_off">Apagar pantalla</option>
+  <option value="screen_on">Prender / despertar pantalla</option>
+  <option value="mute">Silenciar (mute)</option>
+  <option value="unmute">Quitar silencio</option>
+  <option value="volume_set">Volumen a porcentaje</option>
+  <option value="play">Play música</option>
+  <option value="pause">Pausar música</option>
+  <option value="next">Siguiente canción</option>
+  <option value="prev">Canción anterior</option>
+  <option value="artist">Poner artista en Spotify</option>
+  <option value="open_shortcut">Abrir acceso</option>
+  <option value="open_url">Abrir URL en PC</option>
+  <option value="open_name">Abrir app / buscar</option>
+  <option value="page">Ir a ventana</option>
+  <option value="say">Decir una frase</option>
+  <option value="muse">Pedidos / ventas / filamento / cotizar</option>
+  <option value="wait">Esperar segundos</option>
+ </select>
+ <input id="rActionValue" placeholder="Valor: 30, Queen, MakerWorld, https://…, música, frase, 3">
+ <button onclick="addRoutineAction()">Agregar acción</button>
+ <div id="rDraftActions" class="muted">Sin acciones todavía.</div>
+ <button onclick="saveRoutine()" style="background:var(--accent)">Guardar rutina</button>
+ <button onclick="newRoutine()">Nueva / limpiar</button>
+ <div class="muted" id="routineMsg"></div>
  <h3>Widgets en Home</h3><div id="widgetToggles"></div>
  <h3>Porta retrato</h3>
  <button onclick="chooseFolder()">Elegir carpeta en la PC</button>
@@ -226,6 +259,8 @@ config.widgets=config.widgets||{photo:true,clock:true,spotify:true,muse:true,con
 config.note=config.note||''; config.checklist=config.checklist||['Revisar pedidos','Imprimir ejemplo'];
 config.version=config.version||0; if(config.showLabels===undefined)config.showLabels=true;
 config.learnedCommands=Array.isArray(config.learnedCommands)?config.learnedCommands:[];
+config.routines=Array.isArray(config.routines)?config.routines:null;
+config.deletedRoutines=Array.isArray(config.deletedRoutines)?config.deletedRoutines:[];
 function saveConfig(){localStorage.setItem('gerryDeckConfig',JSON.stringify(config));}
 async function saveAndSync(){
  config.version=Date.now(); config.updatedAt=new Date().toISOString(); saveConfig();
@@ -249,7 +284,7 @@ function applyConfig(incoming){
  config.theme=Object.assign({accent:'#1E5BFF',deep:'#120178',bg:'#050510',radius:20},incoming.theme||{});
  config.widgets=Object.assign({photo:true,clock:true,spotify:true,muse:true,control:true},incoming.widgets||{});
  saveConfig();
- applyTheme(); applyLabels(); renderShortcuts(); renderWidgetToggles(); if(typeof seedDefaultCommands==='function')seedDefaultCommands(); if(typeof renderLearned==='function')renderLearned();
+ applyTheme(); applyLabels(); renderShortcuts(); renderWidgetToggles(); if(typeof seedDefaultCommands==='function')seedDefaultCommands(); if(typeof renderLearned==='function')renderLearned(); if(typeof renderRoutines==='function')renderRoutines();
  Object.keys(config.widgets).forEach(k=>{let map={photo:0,clock:1,spotify:3,muse:4,control:5};
   let cards=document.querySelectorAll('#page-home .card');
   if(cards[map[k]])cards[map[k]].style.opacity=config.widgets[k]?'1':'.25';});
@@ -320,8 +355,8 @@ function applyTheme(){let t=config.theme;document.documentElement.style.setPrope
  document.documentElement.style.setProperty('--radius',t.radius+'px');radiusLabel.textContent=t.radius;}
 function applyLabels(){document.body.classList.toggle('no-labels',config.showLabels===false);let t=document.getElementById('labelsToggle');if(t)t.checked=config.showLabels!==false;}
 function setShowLabels(on){config.showLabels=!!on;applyLabels();saveConfig();logAction(on?'Etiquetas visibles':'Etiquetas ocultas');}
-function setTheme(accent,deep,bg){config.theme.accent=accent;if(deep)config.theme.deep=deep;if(bg)config.theme.bg=bg;applyTheme();applyLabels();paintVol();renderLearned();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}saveConfig();logAction('Tema aplicado: '+accent);}
-function setRadius(v){config.theme.radius=+v;applyTheme();applyLabels();paintVol();renderLearned();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}saveConfig();}
+function setTheme(accent,deep,bg){config.theme.accent=accent;if(deep)config.theme.deep=deep;if(bg)config.theme.bg=bg;applyTheme();applyLabels();paintVol();renderLearned();renderRoutines();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}saveConfig();logAction('Tema aplicado: '+accent);}
+function setRadius(v){config.theme.radius=+v;applyTheme();applyLabels();paintVol();renderLearned();renderRoutines();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}saveConfig();}
 
 // Porta retrato
 let photos=[],photoIdx=0;
@@ -734,6 +769,8 @@ const DEFAULT_LEARNED=[
 ];
 function seedDefaultCommands(){
  config.learnedCommands=Array.isArray(config.learnedCommands)?config.learnedCommands:[];
+config.routines=Array.isArray(config.routines)?config.routines:null;
+config.deletedRoutines=Array.isArray(config.deletedRoutines)?config.deletedRoutines:[];
  config.deletedDefaults=Array.isArray(config.deletedDefaults)?config.deletedDefaults:[];
  let added=false;
  DEFAULT_LEARNED.forEach(([phrase,action])=>{
@@ -764,6 +801,8 @@ function parseAction(raw){
  if(/baja|bajar|menos volumen|volumen abajo|mas bajo|mas despacio|reduce|disminuye/.test(q)&&/volumen|bajo|despacio/.test(q))return {type:'volume_down',label:'bajar el volumen de la PC'};
  if(/^(desmutea|quita el mute|quita el silencio|vuelve el sonido|pon el sonido)/.test(q))return {type:'unmute',label:'quitar el silencio de la PC'};
  if(/mute|silencia|silencio/.test(q)&&!/musica|cancion|spotify/.test(q))return {type:'mute',label:'silenciar la PC'};
+ if(/desbloquea|desbloquear|prende la pantalla|enciende la pantalla|despierta la pantalla|despierta la computadora|prende el monitor/.test(q))return {type:'screen_on',label:'prender la pantalla (Windows deja la pantalla de bloqueo si tiene contraseña)'};
+ if(/espera\s+(\d+)\s*segundo/.test(q)){let n=+q.match(/espera\s+(\d+)/)[1];return {type:'wait',value:n,label:'esperar '+n+' segundos'};}
  if(/bloquea|bloquear|cierra la sesion|pon el candado/.test(q))return {type:'lock',label:'bloquear la computadora'};
  if(/apaga la pantalla|apaga el monitor|pantalla negra|duerme la pantalla/.test(q))return {type:'screen_off',label:'apagar la pantalla de la PC'};
  if(/(siguiente|salta|brinca|cambia|otra|que sigue|la que sigue)/.test(q)&&/(cancion|musica|tema|rola|spotify|siguiente)/.test(q))return {type:'next',label:'poner la siguiente canción'};
@@ -803,6 +842,9 @@ function executeAction(a){
   case 'unmute': if(muted)control('mute'); return 'Sonido de vuelta.';
   case 'lock': control('lock'); return 'Listo, bloqueando la computadora.';
   case 'screen_off': control('screen_off'); return 'Apagando la pantalla de la computadora.';
+  case 'screen_on': control('screen_on'); return 'Pantalla prendida. Si Windows tiene contraseña, queda en la pantalla de bloqueo para que la desbloquees tú.';
+  case 'spotify_music': openSpotifyApp(); setTimeout(()=>spotifyPlay(),900); return 'Poniendo música en Spotify de la computadora.';
+  case 'wait': return 'Esperé '+(a.value||1)+' segundos.';
   case 'play': {let was=playing;spotifyPlay();return was?'Ya está sonando, Gerry.':'Dándole play a la música.';}
   case 'pause': {let was=playing;spotifyPause();return was?'Pausa. Música apagada.':'Ya estaba en pausa, Gerry.';}
   case 'next': spotifyCtl('next'); return 'Siguiente canción.';
@@ -851,6 +893,105 @@ function saveLearned(phrase,action){
  if(typeof saveAndSync==='function'&&!SIM)saveAndSync();
 }
 
+
+// ===== Rutinas tipo Alexa/Google v2.6 =====
+const DEFAULT_ROUTINES=[
+ {id:'ya-me-voy',name:'Ya me voy',triggers:['ya me voy'],desc:'Silencia, bloquea la computadora y apaga la pantalla.',default:true,
+  actions:[{type:'mute',label:'silenciar la PC'},{type:'lock',label:'bloquear la computadora'},{type:'screen_off',label:'apagar la pantalla de la PC'}]},
+ {id:'ya-llegue',name:'Ya llegué / a chambear',triggers:['ya llegué','ya llegue','vamos a chambear','vamos a trabajar'],desc:'Prende la pantalla, quita el silencio, volumen al 30% y pone música en Spotify. Windows no deja desbloquear con contraseña: queda en pantalla de bloqueo.',default:true,
+  actions:[{type:'screen_on',label:'prender la pantalla'},{type:'unmute',label:'quitar el silencio de la PC'},{type:'volume_set',value:30,label:'ajustar el volumen de la PC al 30%'},{type:'spotify_music',label:'poner música en Spotify de la PC'}]}
+];
+function seedRoutines(){
+ if(!Array.isArray(config.routines)){
+  config.routines=JSON.parse(JSON.stringify(DEFAULT_ROUTINES)).filter(r=>!(config.deletedRoutines||[]).includes(r.id));
+  saveConfig();
+ }
+ return config.routines;
+}
+function findRoutine(raw){
+ seedRoutines(); let q=normQ(raw||'').trim(); if(!q)return null;
+ return config.routines.find(r=>(r.triggers||[]).some(t=>{let p=normQ(t).trim();return p&&(q===p||(' '+q+' ').includes(' '+p+' '));}))||null;
+}
+async function executeRoutine(r){
+ if(!r)return 'No encontré esa rutina, Gerry.';
+ let done=[];
+ for(let a of (r.actions||[])){
+  if(a.type==='wait'){await new Promise(res=>setTimeout(res,Math.max(0,Math.min(60,+a.value||1))*1000));done.push('Esperé '+(a.value||1)+' segundos.');continue;}
+  done.push(executeAction(a));
+  await new Promise(res=>setTimeout(res,450));
+ }
+ logAction('Rutina '+r.name+': '+done.length+' acciones');
+ return 'Rutina “'+r.name+'” lista, Gerry:\n'+done.map((x,i)=>(i+1)+'. '+x).join('\n');
+}
+let editingRoutine=-1, routineDraftActions=[];
+function actionLabel(type,value){
+ let labels={lock:'bloquear la computadora',screen_off:'apagar la pantalla',screen_on:'prender/despertar la pantalla',mute:'silenciar la PC',unmute:'quitar el silencio',volume_set:'volumen al '+value+'%',play:'play a la música',pause:'pausar la música',next:'siguiente canción',prev:'canción anterior',artist:'poner '+value+' en Spotify',open_shortcut:'abrir acceso '+value,open_url:'abrir '+value+' en la PC',open_name:'abrir '+value,page:'ir a ventana '+value,say:'decir “'+value+'”',muse:'decirte '+value,wait:'esperar '+value+' segundos',spotify_music:'poner música en Spotify'};
+ return labels[type]||type;
+}
+function renderRoutineDraft(){
+ let el=document.getElementById('rDraftActions'); if(!el)return;
+ el.innerHTML=routineDraftActions.length?routineDraftActions.map((a,i)=>
+  '<div class="item">'+(i+1)+'. '+esc(a.label||actionLabel(a.type,a.value))+
+  ' <button onclick="moveRoutineAction('+i+',-1)">↑</button><button onclick="moveRoutineAction('+i+',1)">↓</button><button onclick="removeRoutineAction('+i+')">Quitar</button></div>').join('')
+  :'Sin acciones todavía. Agrega la primera arriba.';
+}
+function addRoutineAction(){
+ let type=document.getElementById('rActionType').value;
+ let raw=document.getElementById('rActionValue').value.trim();
+ let value=raw;
+ if(type==='volume_set'||type==='wait')value=Math.max(0,Math.min(type==='wait'?60:100,parseInt(raw)||0));
+ if(type==='page'){let map={home:0,inicio:0,'gerry creative':1,musica:2,spotify:2,muse:3,shortcuts:4,accesos:4,personalizar:5};value=map[normQ(raw)]!==undefined?map[normQ(raw)]:0;}
+ if(['artist','open_shortcut','open_url','open_name','say','muse'].includes(type)&&!raw){routineMsg.textContent='Escribe el valor de esa acción.';return;}
+ routineDraftActions.push({type:type,value:value,label:actionLabel(type,raw||value)});
+ document.getElementById('rActionValue').value=''; renderRoutineDraft();
+ routineMsg.textContent='Acción agregada. Puedes reordenarla con ↑ ↓.';
+}
+function removeRoutineAction(i){routineDraftActions.splice(i,1);renderRoutineDraft();}
+function moveRoutineAction(i,d){let j=i+d;if(j<0||j>=routineDraftActions.length)return;let t=routineDraftActions[i];routineDraftActions[i]=routineDraftActions[j];routineDraftActions[j]=t;renderRoutineDraft();}
+function newRoutine(){
+ editingRoutine=-1;routineDraftActions=[];
+ ['rName','rTriggers','rDesc','rActionValue'].forEach(id=>{let e=document.getElementById(id);if(e)e.value='';});
+ let t=document.getElementById('routineFormTitle');if(t)t.textContent='Nueva rutina';
+ renderRoutineDraft();
+}
+function editRoutine(i){
+ seedRoutines(); let r=config.routines[i]; if(!r)return; editingRoutine=i;
+ rName.value=r.name||''; rTriggers.value=(r.triggers||[]).join('\n'); rDesc.value=r.desc||'';
+ routineDraftActions=JSON.parse(JSON.stringify(r.actions||[]));
+ document.getElementById('routineFormTitle').textContent='Editar rutina: '+(r.name||'');
+ renderRoutineDraft(); logAction('Editando rutina '+(r.name||''));
+}
+function saveRoutine(){
+ seedRoutines();
+ let name=rName.value.trim();
+ let triggers=rTriggers.value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);
+ let desc=rDesc.value.trim();
+ if(!name||!triggers.length||!routineDraftActions.length){routineMsg.textContent='Falta nombre, frase de activación o acciones.';return;}
+ let r={id:editingRoutine>=0?config.routines[editingRoutine].id:'rutina-'+Date.now(),name:name,triggers:triggers,desc:desc,actions:JSON.parse(JSON.stringify(routineDraftActions))};
+ if(editingRoutine>=0)config.routines[editingRoutine]=r; else config.routines.push(r);
+ saveConfig(); renderRoutines();
+ routineMsg.textContent='Rutina guardada. Toca Guardar arriba para sincronizarla al teléfono.';
+ logAction('Rutina guardada: '+name);
+ if(!SIM&&typeof saveAndSync==='function')saveAndSync();
+ newRoutine();
+}
+function deleteRoutine(i){
+ seedRoutines(); let r=config.routines[i]; config.routines.splice(i,1);
+ if(r&&r.default){config.deletedRoutines=config.deletedRoutines||[];if(!config.deletedRoutines.includes(r.id))config.deletedRoutines.push(r.id);}
+ saveConfig(); renderRoutines(); logAction('Rutina borrada'+(r?': '+r.name:''));
+}
+async function testRoutine(i){seedRoutines();let r=config.routines[i];if(!r)return;let reply=await executeRoutine(r);addMsg(reply,'muse');speak(reply);}
+function renderRoutines(){
+ seedRoutines(); let el=document.getElementById('routinesList'); if(!el)return;
+ el.innerHTML=config.routines.length?config.routines.map((r,i)=>
+  '<div class="item"><b>'+esc(r.name)+'</b><div class="muted">Di: '+(r.triggers||[]).map(t=>'“'+esc(t)+'”').join(' · ')+'</div>'+
+  (r.desc?'<div>'+esc(r.desc)+'</div>':'')+
+  '<div class="muted">'+(r.actions||[]).map((a,j)=>(j+1)+'. '+esc(a.label||actionLabel(a.type,a.value))).join(' → ')+'</div>'+
+  '<button onclick="testRoutine('+i+')">Probar</button> <button onclick="editRoutine('+i+')">Editar</button> <button onclick="deleteRoutine('+i+')">Borrar</button></div>').join('')
+  :'Sin rutinas. Crea la primera abajo.';
+ renderRoutineDraft();
+}
+
 let museContext={topic:'',last:''};
 function museReply(raw){
  let q0=normQ(raw||'');
@@ -859,6 +1000,7 @@ function museReply(raw){
  if(/^(si|va|dale|ok|bueno)$/.test(q0.trim()))return 'Va, Gerry. Dime qué hacemos: ¿pedidos, cotizar, música o control de la PC?';
  if(/^(no|mejor no)$/.test(q0.trim()))return 'Sale, Gerry, lo dejamos. Aquí sigo por si necesitas otra cosa.';
  let taught=teachReply(raw); if(taught)return taught;
+ let routine=findRoutine(raw); if(routine)return executeRoutine(routine);
  let learned=findLearned(raw); if(learned&&!(learned.action.type==='muse'&&normQ(raw)===normQ(learned.action.value)))return executeAction(learned.action);
  let directAction=parseAction(raw);
  if(directAction&&directAction.type!=='muse')return executeAction(directAction);
@@ -917,12 +1059,13 @@ function progressCards(){
  progressCardsEl.innerHTML=`<div class="item">Ventas $${Math.round(t.ing||0)} · Utilidad neta $${Math.round(t.neta||0)} · Por cobrar Karla $475, Lupe $510, Geraldine $250</div>`;}
 const progressCardsEl=document.getElementById('progressCards');
 
-// ===== Multi-órdenes v2.5 =====
+// ===== Multi-órdenes v2.6 =====
 function splitOrders(raw){
  let text=(raw||'').trim(); if(!text)return [];
  let q=normQ(text);
  // No romper enseñanza, cotización ni frases cuyo contenido lleva comas/y
  if(pendingTeach||pendingQuote)return [text];
+ if(typeof findRoutine==='function'&&findRoutine(text))return [text];
  if(/^cuando (te )?diga\b/.test(q))return [text];
  if(/cotiz/.test(q))return [text];
  if(/^(di|dime|responde|contesta|anota|recuerdame|recuerda)\b/.test(q))return [text];
@@ -937,6 +1080,7 @@ function splitOrders(raw){
 }
 function isKnownOrder(raw){
  let q=normQ(raw||'').trim(); if(!q)return false;
+ if(typeof findRoutine==='function'&&findRoutine(raw))return true;
  if(findLearned(raw))return true;
  if(parseAction(raw))return true;
  return /(hola|buenas|como estas|que tal|gracias|quien eres|que hora|hora es|dime la hora|la hora|que dia|fecha|clima|karla|lupe|geraldine|pedido|entrega|pendiente|facebook|deuda|venta|finanza|ganancia|dinero|caja|filamento|stock|rollo|precio|cuesta|makerworld|youtube|catalogo|queen|polymarch|michael|jackson|pausa|play|reproduce|reanuda|continua|enciende|prende|apaga la musica|para la musica|siguiente|salta|brinca|anterior|regresa|musica|cancion|volumen|mute|silencio|bloquea|pantalla|chiste|recordatorio|ayuda|idea|llavero|esfera|kaly|abre|abrir|cansado|adios)/.test(q)
@@ -950,7 +1094,7 @@ async function museReplyMulti(raw){
  let done=[],unknown=[];
  for(let part of parts){
   if(!isKnownOrder(part)){unknown.push(part);continue;}
-  let reply=museReplyKnown(part);
+  let reply=await museReplyKnown(part);
   if(/^No sé qué es eso todavía/.test(reply)){unknown.push(part);continue;}
   done.push(reply);
   await new Promise(r=>setTimeout(r,350));
@@ -984,8 +1128,8 @@ function museTap(){
  if(speaking||recognition){stopVoice();logAction('Voz interrumpida');return;}
  goPage(3);listen();}
 addMsg('Hola, Gerry. Tócame o dime: cotiza llavero 40 gramos 1 hora, pedidos, ventas o pon Queen.','muse');
-applyTheme();applyLabels();paintVol();renderLearned();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}
-window.__deck={isNightHour,showScreensaver,hideScreensaver,playQueueItem,loadQueue,spotifyPlay,spotifyPause,seedDefaultCommands,DEFAULT_LEARNED,splitOrders,museReplyMulti,parseAction,executeAction,findLearned,deleteLearned,renderLearned,calcQuote,parseQuote,tryQuote,quoteFromForm,goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
+applyTheme();applyLabels();paintVol();renderLearned();renderRoutines();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}
+window.__deck={seedRoutines,findRoutine,executeRoutine,renderRoutines,saveRoutine,editRoutine,deleteRoutine,testRoutine,addRoutineAction,moveRoutineAction,removeRoutineAction,newRoutine,DEFAULT_ROUTINES,isNightHour,showScreensaver,hideScreensaver,playQueueItem,loadQueue,spotifyPlay,spotifyPause,seedDefaultCommands,DEFAULT_LEARNED,splitOrders,museReplyMulti,parseAction,executeAction,findLearned,deleteLearned,renderLearned,calcQuote,parseQuote,tryQuote,quoteFromForm,goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
 
 // ===== Extensible: herramientas, comandos, preferencias aprendidas, proactividad =====
 config.learned=config.learned||{frequent:{},lastPage:0,voice:true};
