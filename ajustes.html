@@ -48,6 +48,11 @@ button.primary{background:var(--accent);font-weight:700}.item{border-top:1px sol
 <button style="background:#14b8a6" onclick="setTheme('#14b8a6','#042f2e','#000000')" aria-label="Turquesa"></button>
 <button style="background:#a855f7" onclick="setTheme('#a855f7','#581c87','#0a0514')" aria-label="Morado"></button>
 <button style="background:#f97316" onclick="setTheme('#f97316','#7c2d12','#120a05')" aria-label="Naranja"></button>
+<button style="background:#22c55e" onclick="setTheme('#22c55e','#052e16','#020a04')" aria-label="Verde"></button>
+<button style="background:#ec4899" onclick="setTheme('#ec4899','#500724','#0d0208')" aria-label="Rosa"></button>
+<button style="background:#eab308" onclick="setTheme('#eab308','#422006','#0a0700')" aria-label="Amarillo"></button>
+<button style="background:#06b6d4" onclick="setTheme('#06b6d4','#083344','#000a0d')" aria-label="Cyan"></button>
+<button style="background:#ef4444" onclick="setTheme('#ef4444','#450a0a','#0d0202')" aria-label="Rojo"></button>
 </div>
 <label>Acento personalizado</label><input type="color" id="accentPick" value="#1E5BFF" onchange="setTheme(this.value)">
 <label>Radio de tarjetas</label><input type="range" min="0" max="36" value="20" oninput="config.theme.radius=+this.value;touch()">
@@ -74,6 +79,7 @@ button.primary{background:var(--accent);font-weight:700}.item{border-top:1px sol
 
 <div class="card"><h2>Comandos aprendidos</h2><div id="learnedList" class="muted"></div></div>
 
+<div class="card"><h2>Actualización automática</h2><div class="muted">El deck revisa cada minuto, se actualiza solo y conserva rutinas y ajustes. Solo se reinstala si cambia la app mayor.</div><button onclick="checkUpdate()">Buscar actualización</button><div class="muted" id="updateState"></div></div>
 <div id="saveBar"><button id="saveBtn" class="primary" onclick="saveAll()">Guardar</button><div id="saveState"></div></div>
 
 <script>
@@ -132,6 +138,9 @@ async function loadRemote(){
  labelsToggle.checked=config.showLabels!==false;
  renderRoutines();renderShortcuts();renderLearned();
 }
+async function checkUpdate(){updateState.textContent='Revisando…';
+ try{let r=await fetch('http://127.0.0.1:8766/update');let d=await r.json();updateState.textContent=d.ok?'✓ Actualizado a '+d.version+' — el deck se recarga solo':'No pude actualizar desde la PC.';}
+ catch(e){updateState.textContent='El deck se actualiza solo cada minuto cuando conecte con la PC.';}}
 loadRemote();
 window.__ajustes={get config(){return config},saveAll,saveRoutine,addRoutineAction,renderRoutines};
 </script></body></html>
