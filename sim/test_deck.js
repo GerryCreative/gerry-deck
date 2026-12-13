@@ -166,6 +166,12 @@ eval(js);
  checks.push(['agente screen_on',agentPs.includes('screen_on')&&agentPs.includes('0xF170,-1')]);
  checks.push(['editor rutinas html catalogo',html.includes('id="routinesList"')&&html.includes('Agregar acción')&&html.includes('Guardar rutina')]);
 
+
+ // Ajustes espacio + polling 2s
+ let aj=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/ajustes.html','utf8');
+ checks.push(['ajustes solo settings sin deck',aj.includes('Ajustes Gerry Deck')&&aj.includes('routinesList')&&aj.includes('Color del deck')&&!aj.includes('photoImg')&&!aj.includes('id="clock"')]);
+ checks.push(['deck polling config remota 2s',html.includes('pullRemoteConfig')&&html.includes('phonebox-muse/config.json')&&html.includes('setInterval(pullRemoteConfig,2000)')]);
+ checks.push(['confirmacion visual actualizado',html.includes('Actualizado desde Ajustes')&&aj.includes('Guardado — el deck se actualiza en segundos')]);
  console.log(checks.map(c=>(c[1]?'PASS ':'FAIL ')+c[0]).join('\n'));
  console.log('TOTAL',checks.filter(c=>c[1]).length+'/'+checks.length);
 process.exit(0);})();
