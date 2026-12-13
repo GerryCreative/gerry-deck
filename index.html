@@ -42,21 +42,33 @@ body.no-labels .card h3,body.no-labels .labelTag{display:none!important}
 .scHome{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .scHome .scBtn{min-height:92px}.scHome .scBtn img{width:42px;height:42px}
 #versionBadge{position:fixed;left:10px;top:8px;z-index:60;background:#000a;border:1px solid var(--accent);border-radius:99px;padding:4px 10px;font-size:12px;font-weight:800}
+
+html,body{width:100vw;height:100dvh;margin:0;padding:0}
+#phone{height:100dvh;width:100vw}
+.page{padding:8px;gap:8px}
+#tabs{padding:5px 0 7px;gap:10px;background:transparent}
+#tabs button{flex:0 0 auto;width:11px;height:11px;min-width:11px;padding:0;border-radius:99px;background:#ffffff44;border:none;font-size:0}
+#tabs button.on{width:30px;background:var(--accent)}
+#photoImg{height:calc(100% - 4px)}
+.cover{height:118px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:900;color:#fff;text-shadow:0 2px 18px #0009;margin:6px 0}
+.coverSmall{height:64px;font-size:32px}
+.spControls button{font-size:22px;padding:12px 18px;border-radius:99px}
+.progress{height:7px;background:#ffffff2a;border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;background:#1DB954;transition:width 1s linear}
 </style></head><body>
 <div id="versionBadge">Gerry Deck v1.4</div><div id="phone">
 <div id="pages">
 
 <!-- HOME -->
 <section class="page" id="page-home">
- <div class="card" style="grid-column:1/4;grid-row:1/7"><div class="muted labelTag">Porta retrato</div><img id="photoImg" alt="Porta retrato"><div class="muted" id="photoName"></div></div>
- <div class="card" style="grid-column:4/8;grid-row:1/4"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán</div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
- <div class="card" style="grid-column:4/8;grid-row:4/7" id="shortcutsHome"></div>
- <div class="card" style="grid-column:8/13;grid-row:1/4" id="spotifyHome"></div>
- <div class="card" style="grid-column:8/11;grid-row:4/7;text-align:center">
+ <div class="card" style="grid-column:1/6;grid-row:1/7;padding:6px"><div class="muted labelTag">Porta retrato</div><img id="photoImg" alt="Porta retrato"><div class="muted" id="photoName"></div></div>
+ <div class="card" style="grid-column:6/10;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán</div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
+ <div class="card" style="grid-column:6/10;grid-row:3/7" id="shortcutsHome"></div>
+ <div class="card" style="grid-column:10/13;grid-row:1/4" id="spotifyHome"></div>
+ <div class="card" style="grid-column:10/12;grid-row:4/7;text-align:center">
    <video id="avatar" src="avatar.mp4" autoplay muted loop playsinline onclick="museTap()"></video>
    <div><b>Muse</b> · <span id="museState">Tócame para hablar</span></div>
  </div>
- <div class="card" style="grid-column:11/13;grid-row:4/7">
+ <div class="card" style="grid-column:12/13;grid-row:4/7">
    <button onclick="control('lock')">Bloquear</button><br><br>
    <button onclick="control('screen_off')">Apagar pantalla</button><br><br>
    <button onclick="control('mute')">Mute</button>
@@ -149,12 +161,12 @@ body.no-labels .card h3,body.no-labels .labelTag{display:none!important}
 
 </div>
 <nav id="tabs">
- <button class="on" onclick="goPage(0,this)">Home</button>
- <button onclick="goPage(1,this)">Gerry Creative</button>
- <button onclick="goPage(2,this)">Música</button>
- <button onclick="goPage(3,this)">Muse</button>
- <button onclick="goPage(4,this)">Shortcuts</button>
- <button onclick="goPage(5,this)">Personalizar</button>
+ <button class="on" onclick="goPage(0,this)" aria-label="Home" title="Home"></button>
+ <button onclick="goPage(1,this)" aria-label="Gerry Creative" title="Gerry Creative"></button>
+ <button onclick="goPage(2,this)" aria-label="Música" title="Música"></button>
+ <button onclick="goPage(3,this)" aria-label="Muse" title="Muse"></button>
+ <button onclick="goPage(4,this)" aria-label="Shortcuts" title="Shortcuts"></button>
+ <button onclick="goPage(5,this)" aria-label="Personalizar" title="Personalizar"></button>
 </nav>
 </div>
 <div id="log"></div>
@@ -321,15 +333,18 @@ let tracks=[
  {title:"Another One Bites the Dust",artist:"Queen",album:"The Game"},
  {title:"Let's Groove",artist:"Earth, Wind & Fire",album:"Raise!"}];
 let trackIdx=0,playing=false,spotVol=60;
+let spProgress=32;
 function renderSpotify(){
- let t=tracks[trackIdx];
- let html=`<div class="muted labelTag">Spotify en la laptop</div><h3>${t.title}</h3><div>${t.artist} · ${t.album}</div>
- <div style="font-size:52px">🎵</div>
- <button onclick="spotifyCtl('prev')">⏮</button> <button onclick="spotifyCtl('play')">${playing?'⏸ Pausa':'▶ Play'}</button> <button onclick="spotifyCtl('next')">⏭</button>
+ let t=tracks[trackIdx];let hues=[280,150,45,210,320];let h=hues[trackIdx%hues.length];
+ let cover=`<div class="cover" style="background:linear-gradient(135deg,hsl(${h},85%,45%),hsl(${(h+70)%360},85%,25%))">${esc(t.artist.slice(0,1))}♪</div>`;
+ let html=`<div class="muted labelTag">Spotify en la laptop</div>${cover}<h3 style="margin:4px 0">${esc(t.title)}</h3><div>${esc(t.artist)} · ${esc(t.album)}</div>
+ <div class="progress"><i style="width:${spProgress}%"></i></div><div class="muted">${Math.floor(spProgress/25)}:${String((spProgress*2)%60).padStart(2,'0')} · cola abajo en Música</div>
+ <div class="spControls"><button onclick="spotifyCtl('prev')">⏮</button> <button onclick="spotifyCtl('play')">${playing?'⏸':'▶'}</button> <button onclick="spotifyCtl('next')">⏭</button></div>
  <div>Volumen <button onclick="volume(-10)">−</button> <span class="volLabel">${vol}%</span> <button onclick="volume(10)">+</button></div>
  <input type="range" class="volSlider" min="0" max="100" value="${vol}" oninput="setVolume(this.value)" onchange="setVolume(this.value,true)">`;
- spotifyHome.innerHTML=html;spotifyBig.innerHTML=html;
- queue.innerHTML=tracks.map((x,i)=>`<div class="queueItem ${i===trackIdx?'on':''}" onclick="playTrack(${i})">${i+1}. ${x.title} — ${x.artist}</div>`).join('');}
+ spotifyHome.innerHTML=html.replace('class="cover"','class="cover coverSmall"');spotifyBig.innerHTML=html;
+ queue.innerHTML=tracks.map((x,i)=>`<div class="queueItem ${i===trackIdx?'on':''}" onclick="playTrack(${i})">${i+1}. ${esc(x.title)} — ${esc(x.artist)}</div>`).join('');}
+setInterval(()=>{if(playing){spProgress=(spProgress+1)%100;document.querySelectorAll('.progress i').forEach(e=>e.style.width=spProgress+'%');}},1000);
 async function spotifyCtl(a){
  if(a==='next')trackIdx=(trackIdx+1)%tracks.length;
  if(a==='prev')trackIdx=(trackIdx-1+tracks.length)%tracks.length;
