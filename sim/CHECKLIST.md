@@ -25,3 +25,9 @@ Simulación test_deck.js: 49/49 PASS. Pausa+bloquea, Queen+volumen80+MakerWorld,
 - Salvapantallas nocturno 00:00-07:00: solo reloj tenue, tocar despierta, 10 s inactividad vuelve; fuera de horario Home a los 10 s.
 - Comandos de Gerry sembrados por defecto, visibles y borrables en Personalizar (borrar no resiembra).
 - Simulación test_deck.js: 71/71 PASS.
+
+## v2.6 rutinas tipo Alexa/Google
+- Por defecto: "ya me voy" silencia, bloquea PC y apaga pantalla. "ya llegué" / "vamos a chambear" / "vamos a trabajar" prenden pantalla, quitan silencio, volumen 30% y ponen Spotify; Windows no desbloquea con contraseña, queda en pantalla de bloqueo y Muse lo dice claro.
+- Editor en Personalizar desde computadora: crear/editar/borrar, nombre, varias frases, descripción, agregar/quitar/reordenar acciones del catálogo, probar con botón, Guardar/sync.
+- Voz/texto dispara rutinas; multi-órdenes y aprendizaje se mantienen.
+- Simulación test_deck.js: 82/82 PASS.
