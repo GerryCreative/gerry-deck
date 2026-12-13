@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ajustes Gerry Deck v2.6</title>
+<title>Ajustes Gerry Deck v2.8</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#12122b;--text:#fff;--muted:#aab}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);padding:16px 16px 110px}
@@ -22,6 +22,7 @@ button.primary{background:var(--accent);font-weight:700}.item{border-top:1px sol
 <h3 id="routineFormTitle">Nueva rutina</h3>
 <label>Nombre</label><input id="rName" placeholder="Ej. Ya me voy">
 <label>Frases de activación (una por línea o separadas por coma)</label><textarea id="rTriggers" rows="2" placeholder="ya me voy"></textarea>
+<label>Respuesta corta de Muse</label><input id="rReply" placeholder="Ej. Vale, cuídate.">
 <label>Descripción: qué va a hacer</label><textarea id="rDesc" rows="2"></textarea>
 <label>Agregar acción</label>
 <select id="rActionType">
@@ -89,9 +90,10 @@ config.shortcuts=config.shortcuts||[{name:'MakerWorld',url:'https://makerworld.c
 config.learnedCommands=config.learnedCommands||[];config.deletedRoutines=config.deletedRoutines||[];
 if(config.showLabels===undefined)config.showLabels=true;
 const DEFAULT_ROUTINES=[
- {id:'ya-me-voy',name:'Ya me voy',triggers:['ya me voy'],desc:'Silencia, bloquea la computadora y apaga la pantalla.',default:true,actions:[{type:'mute',label:'silenciar la PC'},{type:'lock',label:'bloquear la computadora'},{type:'screen_off',label:'apagar la pantalla de la PC'}]},
- {id:'ya-llegue',name:'Ya llegué / a chambear',triggers:['ya llegué','ya llegue','vamos a chambear','vamos a trabajar'],desc:'Prende la pantalla, quita el silencio, volumen al 30% y pone música en Spotify. Windows no desbloquea con contraseña: queda en pantalla de bloqueo.',default:true,actions:[{type:'screen_on',label:'prender la pantalla'},{type:'unmute',label:'quitar el silencio de la PC'},{type:'volume_set',value:30,label:'ajustar el volumen de la PC al 30%'},{type:'spotify_music',label:'poner música en Spotify de la PC'}]}
+ {id:'ya-me-voy',name:'Ya me voy',triggers:['ya me voy'],desc:'Silencia, bloquea la computadora y apaga la pantalla.',reply:'Vale, cuídate.',default:true,actions:[{type:'mute',label:'silenciar la PC'},{type:'lock',label:'bloquear la computadora'},{type:'screen_off',label:'apagar la pantalla de la PC'}]},
+ {id:'ya-llegue',name:'Ya llegué / a chambear',triggers:['ya llegué','ya llegue','vamos a chambear','vamos a trabajar','a trabajar','a chambear','llegué','llegue','a darle'],desc:'Prende la pantalla, quita el silencio, volumen al 30% y pone música en Spotify. Windows no desbloquea con contraseña: queda en pantalla de bloqueo.',reply:'Bueno, vamos a trabajar.',default:true,actions:[{type:'screen_on',label:'prender la pantalla'},{type:'unmute',label:'quitar el silencio de la PC'},{type:'volume_set',value:30,label:'ajustar el volumen de la PC al 30%'},{type:'spotify_music',label:'poner música en Spotify de la PC'}]}
 ];
+if(Array.isArray(config.routines))config.routines.forEach(r=>{let d=DEFAULT_ROUTINES.find(x=>x.id===r.id);if(d){if(!r.reply)r.reply=d.reply;r.triggers=[...new Set([...(r.triggers||[]),...d.triggers])];}});
 if(!Array.isArray(config.routines))config.routines=JSON.parse(JSON.stringify(DEFAULT_ROUTINES)).filter(r=>!config.deletedRoutines.includes(r.id));
 function esc(x){return String(x||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function touch(){localStorage.setItem('gerryDeckConfig',JSON.stringify(config));saveState.textContent='Cambios sin guardar — toca Guardar';}
@@ -106,15 +108,15 @@ function addRoutineAction(){let type=rActionType.value,raw=rActionValue.value.tr
  routineDraftActions.push({type,value,label:actionLabel(type,raw||value)});rActionValue.value='';renderDraft();touch();}
 function removeRoutineAction(i){routineDraftActions.splice(i,1);renderDraft();touch();}
 function moveRoutineAction(i,d){let j=i+d;if(j<0||j>=routineDraftActions.length)return;[routineDraftActions[i],routineDraftActions[j]]=[routineDraftActions[j],routineDraftActions[i]];renderDraft();touch();}
-function newRoutine(){editingRoutine=-1;routineDraftActions=[];rName.value='';rTriggers.value='';rDesc.value='';routineFormTitle.textContent='Nueva rutina';renderDraft();}
-function editRoutine(i){let r=config.routines[i];editingRoutine=i;rName.value=r.name;rTriggers.value=(r.triggers||[]).join('\n');rDesc.value=r.desc||'';routineDraftActions=JSON.parse(JSON.stringify(r.actions||[]));routineFormTitle.textContent='Editar: '+r.name;renderDraft();scrollTo({top:0,behavior:'smooth'});}
+function newRoutine(){editingRoutine=-1;routineDraftActions=[];rName.value='';rTriggers.value='';rDesc.value='';rReply.value='';routineFormTitle.textContent='Nueva rutina';renderDraft();}
+function editRoutine(i){let r=config.routines[i];editingRoutine=i;rName.value=r.name;rTriggers.value=(r.triggers||[]).join('\n');rDesc.value=r.desc||'';rReply.value=r.reply||'';routineDraftActions=JSON.parse(JSON.stringify(r.actions||[]));routineFormTitle.textContent='Editar: '+r.name;renderDraft();scrollTo({top:0,behavior:'smooth'});}
 function saveRoutine(){let name=rName.value.trim(),triggers=rTriggers.value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);
  if(!name||!triggers.length||!routineDraftActions.length){routineMsg.textContent='Falta nombre, frase o acciones.';return;}
- let r={id:editingRoutine>=0?config.routines[editingRoutine].id:'rutina-'+Date.now(),name,triggers,desc:rDesc.value.trim(),actions:JSON.parse(JSON.stringify(routineDraftActions))};
+ let r={id:editingRoutine>=0?config.routines[editingRoutine].id:'rutina-'+Date.now(),name,triggers,desc:rDesc.value.trim(),reply:rReply.value.trim()||'Va, Gerry.',actions:JSON.parse(JSON.stringify(routineDraftActions))};
  if(editingRoutine>=0)config.routines[editingRoutine]=r;else config.routines.push(r);
  renderRoutines();newRoutine();touch();routineMsg.textContent='Rutina lista. Toca Guardar abajo y el deck se actualiza en segundos.';saveAll();}
 function deleteRoutine(i){let r=config.routines[i];config.routines.splice(i,1);if(r&&r.default&&!config.deletedRoutines.includes(r.id))config.deletedRoutines.push(r.id);renderRoutines();touch();saveAll();}
-function renderRoutines(){routinesList.innerHTML=config.routines.map((r,i)=>'<div class="item"><b>'+esc(r.name)+'</b><div class="muted">Di: '+(r.triggers||[]).map(t=>'“'+esc(t)+'”').join(' · ')+'</div>'+(r.desc?'<div>'+esc(r.desc)+'</div>':'')+'<div class="muted">'+(r.actions||[]).map((a,j)=>(j+1)+'. '+esc(a.label||actionLabel(a.type,a.value))).join(' → ')+'</div><button onclick="editRoutine('+i+')">Editar</button><button onclick="deleteRoutine('+i+')">Borrar</button></div>').join('')||'Sin rutinas.';renderDraft();}
+function renderRoutines(){routinesList.innerHTML=config.routines.map((r,i)=>'<div class="item"><b>'+esc(r.name)+'</b><div class="muted">Di: '+(r.triggers||[]).map(t=>'“'+esc(t)+'”').join(' · ')+'</div>'+(r.reply?'<div>Responde: “'+esc(r.reply)+'”</div>':'')+(r.desc?'<div>'+esc(r.desc)+'</div>':'')+'<div class="muted">'+(r.actions||[]).map((a,j)=>(j+1)+'. '+esc(a.label||actionLabel(a.type,a.value))).join(' → ')+'</div><button onclick="editRoutine('+i+')">Editar</button><button onclick="deleteRoutine('+i+')">Borrar</button></div>').join('')||'Sin rutinas.';renderDraft();}
 function renderShortcuts(){shortcutList.innerHTML=config.shortcuts.map((s,i)=>'<div class="item"><b>'+esc(s.name)+'</b> <span class="muted">'+esc(s.url||s.app||'')+'</span><br><button onclick="iconShortcut('+i+')">Ícono URL</button><button onclick="config.shortcuts.splice('+i+',1);renderShortcuts();touch()">Quitar</button></div>').join('');}
 function iconShortcut(i){let v=prompt('URL del ícono para '+config.shortcuts[i].name,config.shortcuts[i].icon||'');if(v===null)return;config.shortcuts[i].icon=v.trim();renderShortcuts();touch();}
 function addShortcut(){if(!scName.value.trim()||!scUrl.value.trim())return;let s=scUrl.value.trim().startsWith('http')?{name:scName.value.trim(),url:scUrl.value.trim()}:{name:scName.value.trim(),app:scUrl.value.trim()};if(scIcon.value.trim())s.icon=scIcon.value.trim();config.shortcuts.push(s);scName.value='';scUrl.value='';scIcon.value='';renderShortcuts();touch();}
