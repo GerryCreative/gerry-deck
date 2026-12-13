@@ -58,14 +58,30 @@ $f.Close()
      Json $res @{ok=$true}}
    '/volume' {$level=[int]$req.QueryString['level'];$w=New-Object -ComObject WScript.Shell
      1..50|ForEach-Object{$w.SendKeys([char]174)};1..[math]::Round($level/2)|ForEach-Object{$w.SendKeys([char]175)};Json $res @{ok=$true;level=$level}}
-   '/spotify' {$a=$req.QueryString['action'];$q=$req.QueryString['query'];$w=New-Object -ComObject WScript.Shell
-     switch($a){'play'{$w.SendKeys([char]179)}'next'{$w.SendKeys([char]176)}'prev'{$w.SendKeys([char]177)}
-      default{if($q){Start-Process ("https://open.spotify.com/search/"+[uri]::EscapeDataString($q))}}}
-     Json $res @{ok=$true}}
-   '/now-playing' {$body=@{title='';artist='';album=''}
+   '/spotify' {$a=$req.QueryString['action'];$q=$req.QueryString['query']
+     # Teclas multimedia reales Windows (VK_MEDIA_*) + app Spotify, nunca navegador
+     if(-not ([System.Management.Automation.PSTypeName]'MediaKey').Type){
+       Add-Type '[DllImport("user32.dll")]public static extern void keybd_event(byte bVk,byte bScan,uint dwFlags,UIntPtr dwExtraInfo);' -Name MediaKey -Namespace Win32}
+     function Send-MediaKey($vk){[Win32.MediaKey]::keybd_event($vk,0,0,[UIntPtr]::Zero);Start-Sleep -Milliseconds 60;[Win32.MediaKey]::keybd_event($vk,0,2,[UIntPtr]::Zero)}
+     switch($a){
+      'play'{Send-MediaKey 0xB3}
+      'pause'{Send-MediaKey 0xB3}
+      'next'{Send-MediaKey 0xB0}
+      'prev'{Send-MediaKey 0xB1}
+      'stop'{Send-MediaKey 0xB2}
+      'open'{Start-Process 'spotify:'}
+      'search'{if($q){Start-Process ("spotify:search:"+[uri]::EscapeDataString($q))}}
+      'play_uri'{if($q){Start-Process ("spotify:search:"+[uri]::EscapeDataString($q))}}
+      default{Start-Process 'spotify:'}}
+     Json $res @{ok=$true;action=$a;target='spotify-app-pc'}}
+   '/now-playing' {$body=@{title='';artist='';album='';status='';source=''}
      try{Add-Type -AssemblyName System.Runtime.WindowsRuntime
       $mgr=[Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager,Windows.Media.Control,ContentType=WindowsRuntime]::RequestAsync().GetAwaiter().GetResult()
-      $s=$mgr.GetCurrentSession();if($s){$p=$s.TryGetMediaPropertiesAsync().GetAwaiter().GetResult();$body=@{title=$p.Title;artist=$p.Artist;album=$p.AlbumTitle}}}catch{}
+      $sessions=$mgr.GetSessions();$s=$null
+      foreach($cand in $sessions){if($cand.SourceAppUserModelId -match 'spotify'){$s=$cand;break}}
+      if(-not $s){$s=$mgr.GetCurrentSession()}
+      if($s){$p=$s.TryGetMediaPropertiesAsync().GetAwaiter().GetResult();$info=$s.GetPlaybackInfo()
+        $body=@{title=$p.Title;artist=$p.Artist;album=$p.AlbumTitle;status=[string]$info.PlaybackStatus;source=[string]$s.SourceAppUserModelId}}}catch{}
      Json $res $body}
    '/speak' {$text=$req.QueryString['text'];if($text){Start-Process powershell -WindowStyle Hidden -ArgumentList '-Command',("Add-Type -AssemblyName System.Speech;`$v=New-Object System.Speech.Synthesis.SpeechSynthesizer;`$v.Rate=0;`$v.Speak([uri]::UnescapeDataString('"+[uri]::EscapeDataString($text)+"'))")};Json $res @{ok=$true}}
    '/config' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();
