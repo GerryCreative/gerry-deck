@@ -300,7 +300,7 @@ function renderShortcuts(){
  shortcutGrid.innerHTML=config.shortcuts.map((s,i)=>`<div><button class="scBtn" onclick="openShortcut(${i})"><img src="${esc(iconFor(s))}" alt=""><span>${esc(s.name)}</span></button><button onclick="setShortcutIcon(${i})">Ícono URL</button><label style="display:block;margin-top:6px">Subir imagen<input type="file" accept="image/*" onchange="uploadShortcutIcon(${i},this)"></label><button onclick="removeShortcut(${i})">Quitar</button></div>`).join('');}
 async function openUrl(url,name){await agent('/open?url='+encodeURIComponent(url));logAction('Abriendo en la PC: '+(name||url));}
 async function openShortcut(i){let s=config.shortcuts[i];if(!s)return;
- if(s.url)await openUrl(s.url,s.name);else{await agent('/app?name='+encodeURIComponent(s.app));logAction('Abriendo en la PC: '+s.name);}}
+ if(/spotify/i.test(s.name))await openSpotifyApp();else if(s.url)await openUrl(s.url,s.name);else{await agent('/app?name='+encodeURIComponent(s.app));logAction('Abriendo en la PC: '+s.name);}}
 function setShortcutIcon(i){let v=prompt('Pega la URL del ícono para '+config.shortcuts[i].name,config.shortcuts[i].icon||'');if(v===null)return;config.shortcuts[i].icon=v.trim();saveConfig();renderShortcuts();logAction('Ícono actualizado. Toca Guardar para sincronizar.');}
 function uploadShortcutIcon(i,input){let f=input.files&&input.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{config.shortcuts[i].icon=r.result;saveConfig();renderShortcuts();logAction('Imagen puesta como ícono. Toca Guardar para sincronizar.');};r.readAsDataURL(f);}
 function addShortcut(){let name=scName.value.trim(),v=scUrl.value.trim();if(!name||!v)return;
@@ -332,32 +332,36 @@ let tracks=[
  {title:"Billie Jean",artist:"Michael Jackson",album:"Thriller"},
  {title:"Another One Bites the Dust",artist:"Queen",album:"The Game"},
  {title:"Let's Groove",artist:"Earth, Wind & Fire",album:"Raise!"}];
-let trackIdx=0,playing=false,spotVol=60;
+let trackIdx=0,playing=false,spotVol=60;let nowReal=null;
 let spProgress=32;
 function renderSpotify(){
- let t=tracks[trackIdx];let hues=[280,150,45,210,320];let h=hues[trackIdx%hues.length];
+ let t=(!SIM&&nowReal&&nowReal.title)?nowReal:(!SIM?{title:'Spotify app PC',artist:'Toca play o abre la app',album:''}:tracks[trackIdx]);let hues=[280,150,45,210,320];let h=hues[trackIdx%hues.length];
  let cover=`<div class="cover" style="background:linear-gradient(135deg,hsl(${h},85%,45%),hsl(${(h+70)%360},85%,25%))">${esc(t.artist.slice(0,1))}♪</div>`;
- let html=`<div class="muted labelTag">Spotify en la laptop</div>${cover}<h3 style="margin:4px 0">${esc(t.title)}</h3><div>${esc(t.artist)} · ${esc(t.album)}</div>
+ let html=`<div class="muted labelTag">${SIM?'SIMULACIÓN Spotify':'Spotify app en la PC'}</div>${cover}<h3 style="margin:4px 0">${esc(t.title)}</h3><div>${esc(t.artist)} · ${esc(t.album)}</div>
  <div class="progress"><i style="width:${spProgress}%"></i></div><div class="muted">${Math.floor(spProgress/25)}:${String((spProgress*2)%60).padStart(2,'0')} · cola abajo en Música</div>
  <div class="spControls"><button onclick="spotifyCtl('prev')">⏮</button> <button onclick="spotifyCtl('play')">${playing?'⏸':'▶'}</button> <button onclick="spotifyCtl('next')">⏭</button></div>
  <div>Volumen <button onclick="volume(-10)">−</button> <span class="volLabel">${vol}%</span> <button onclick="volume(10)">+</button></div>
  <input type="range" class="volSlider" min="0" max="100" value="${vol}" oninput="setVolume(this.value)" onchange="setVolume(this.value,true)">`;
  spotifyHome.innerHTML=html.replace('class="cover"','class="cover coverSmall"');spotifyBig.innerHTML=html;
- queue.innerHTML=tracks.map((x,i)=>`<div class="queueItem ${i===trackIdx?'on':''}" onclick="playTrack(${i})">${i+1}. ${esc(x.title)} — ${esc(x.artist)}</div>`).join('');}
+ queue.innerHTML=SIM?('<div class="muted labelTag">SIMULACIÓN</div>'+tracks.map((x,i)=>`<div class="queueItem ${i===trackIdx?'on':''}" onclick="playTrack(${i})">${i+1}. ${esc(x.title)} — ${esc(x.artist)}</div>`).join(''))
+  :`<div class="item"><b>Ahora suena en Spotify app PC</b><div>${nowReal&&nowReal.title?esc(nowReal.title)+' — '+esc(nowReal.artist):'Abre Spotify en la PC y pon play'}</div><div class="muted">Cola real requiere API/token de Spotify; no se finge cola.</div><button onclick="openSpotifyApp()">Abrir Spotify en la PC</button></div>`;}
 setInterval(()=>{if(playing){spProgress=(spProgress+1)%100;document.querySelectorAll('.progress i').forEach(e=>e.style.width=spProgress+'%');}},1000);
 async function spotifyCtl(a){
- if(a==='next')trackIdx=(trackIdx+1)%tracks.length;
- if(a==='prev')trackIdx=(trackIdx-1+tracks.length)%tracks.length;
- if(a==='play')playing=!playing;else playing=true;
- await agent('/spotify?action='+a);renderSpotify();logAction('Spotify laptop: '+a+' · '+tracks[trackIdx].title);}
-function playTrack(i){trackIdx=i;playing=true;agent('/spotify?action=play_uri&query='+encodeURIComponent(tracks[i].title+' '+tracks[i].artist));renderSpotify();}
-function spotifyVol(d){spotVol=Math.max(0,Math.min(100,spotVol+d));volume(0);vol=spotVol;paintVol();renderSpotify();}
-async function playArtist(name){let i=tracks.findIndex(t=>t.artist.includes(name));if(i>=0)trackIdx=i;playing=true;
- await agent('/spotify?action=search&query='+encodeURIComponent(name));renderSpotify();logAction('Poniendo en laptop: '+name);}
+ if(SIM){if(a==='next')trackIdx=(trackIdx+1)%tracks.length;if(a==='prev')trackIdx=(trackIdx-1+tracks.length)%tracks.length;
+   if(a==='play')playing=!playing;else playing=true;renderSpotify();logAction('SIMULACIÓN Spotify: '+a);return;}
+ await agent('/spotify?action='+a);logAction('Spotify app PC: '+a);
+ setTimeout(loadNowPlaying,700);setTimeout(loadNowPlaying,1800);}
+async function openSpotifyApp(){if(SIM){logAction('SIMULACIÓN: abrir Spotify app PC');return;}await agent('/spotify?action=open');setTimeout(loadNowPlaying,1200);}
+function playTrack(i){if(!SIM){openSpotifyApp();return;}trackIdx=i;playing=true;renderSpotify();}
+function spotifyVol(d){setVolume(vol+d,true);}
+async function playArtist(name){
+ if(SIM){let i=tracks.findIndex(t=>t.artist.includes(name));if(i>=0)trackIdx=i;playing=true;renderSpotify();logAction('SIMULACIÓN: '+name);return;}
+ await agent('/spotify?action=search&query='+encodeURIComponent(name));
+ logAction('Buscando en Spotify app PC: '+name);setTimeout(loadNowPlaying,1500);}
 renderSpotify();
 async function loadNowPlaying(){if(SIM)return;let d=await agent('/now-playing');
- if(d&&d.title){tracks[trackIdx]={title:d.title,artist:d.artist||'',album:d.album||''};renderSpotify();}}
-setInterval(loadNowPlaying,5000);
+ if(d){nowReal=d;playing=/playing/i.test(d.status||'');renderSpotify();}}
+loadNowPlaying();setInterval(loadNowPlaying,3000);
 
 // Datos Gerry Creative
 let GC=null;
