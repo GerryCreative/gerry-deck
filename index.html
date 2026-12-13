@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gerry Deck v1.1 v1.1 — Muse</title>
+<title>Gerry Deck v1.2 — Muse</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#17172b;--radius:20px;--text:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui;overflow:hidden;height:100vh}
@@ -422,17 +422,44 @@ function stopVoice(silent){speechQueue=[];if('speechSynthesis' in window)speechS
  if(!silent)setMuseState('Tócame para hablar');}
 function addMsg(text,who){let d=document.createElement('div');d.className='msg '+who;d.textContent=text;
  chatLog.appendChild(d);chatLog.scrollTop=chatLog.scrollHeight;return d;}
-function museReply(q){
- q=q.toLowerCase();let t=window.__gcTotals||{};
- if(q.includes('pedido'))return 'Tienes pedidos de Karla, Geraldine y Lupe en curso. Te muestro el progreso aquí mismo.';
- if(q.includes('venta')||q.includes('finanza')||q.includes('ganancia'))return `Ventas $${Math.round(t.ing||0)}, gastos $${Math.round(t.gast||0)}, utilidad neta $${Math.round(t.neta||0)}.`;
- if(q.includes('filamento')||q.includes('stock'))return 'El filamento más bajo está en rojo en Stock de filamento. Rojo y azul rey urge pedir.';
- if(q.includes('queen')){playArtist('Queen');return 'Claro, te pongo Queen en la laptop.';}
- if(q.includes('polymarch')){playArtist('Polymarchs');return 'Va, Polymarchs en la laptop, a todo volumen.';}
- if(q.includes('música')||q.includes('musica')){playArtist('Queen');return 'Te pongo música chida en la laptop.';}
- if(q.includes('bloquea')){control('lock');return 'Listo, bloqueando la computadora.';}
- if(q.includes('hola'))return 'Hola, Gerry. ¿Qué hacemos hoy?';
- return 'Te escuché, Gerry. Puedo ayudarte con pedidos, ventas, filamento, música y control de la PC, todo sin salir del deck.';}
+function normQ(q){return q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+function museReply(raw){
+ let q=normQ(raw||'');let t=window.__gcTotals||{};
+ const has=(...ws)=>ws.some(w=>q.includes(w));
+ if(has('hola','buenas'))return 'Hola, Gerry. Aquí estoy contigo. ¿Qué hacemos hoy?';
+ if(has('como estas','que tal'))return 'Muy bien, Gerry, lista para ayudarte. ¿Tú cómo vas?';
+ if(has('gracias'))return 'De nada, Gerry. Para eso estoy.';
+ if(has('quien eres','como te llamas'))return 'Soy Muse, tu asistente de Gerry Creative. Te ayudo con pedidos, ventas, música y tu computadora, sin salir del deck.';
+ if(has('que hora','hora es'))return 'Son las '+new Date().toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'})+'.';
+ if(has('que dia','fecha','dia es hoy'))return 'Hoy es '+new Date().toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})+'.';
+ if(has('clima','temperatura','va a llover'))return 'En Chimalhuacán el clima está en la ventana principal. Échale un ojo ahí, Gerry.';
+ if(has('karla'))return 'Karla tiene diez esferas con luz, entrega el dieciséis de diciembre, por cobrar cuatrocientos setenta y cinco pesos. Faltan sus fotos.';
+ if(has('lupe'))return 'Lupe tiene doce esferas, seis impresas y seis por imprimir. Por cobrar quinientos diez pesos.';
+ if(has('geraldine'))return 'Geraldine tiene cinco esferas para su mamá, dos entregadas y tres pendientes. Por cobrar doscientos cincuenta pesos.';
+ if(has('pedido','entrega','pendiente'))return 'Tienes pedidos de Karla, Geraldine y Lupe en curso. Te muestro el progreso aquí mismo.';
+ if(has('facebook','deuda','debo'))return 'De Facebook debes noventa y cuatro pesos con veinticuatro centavos, todavía sin pagar. Ya no más publicidad pagada.';
+ if(has('venta','finanza','ganancia','dinero','caja'))return `Ventas ${Math.round(t.ing||510)} pesos, gastos ${Math.round(t.gast||329)} pesos, utilidad neta ${Math.round(t.neta||-24)} pesos. Por cobrar mil doscientos treinta y cinco.`;
+ if(has('filamento','stock','rollo'))return 'El filamento más bajo está en rojo en Stock. Rojo con cincuenta y un gramos y azul rey con noventa urge pedir.';
+ if(has('precio','cuanto cuesta','cuesta'))return 'Esferas con luz setenta pesos, llaveros desde veinte, logo y QR desde veinticinco, mayoreo desde diez piezas.';
+ if(has('makerworld')){openShortcut('https://makerworld.com');return 'Te abro MakerWorld en la computadora.';}
+ if(has('youtube')){openShortcut('https://youtube.com');return 'Te abro YouTube en la computadora.';}
+ if(has('catalogo')){openShortcut('https://gerrycreative.github.io/catalogo-gerry-creative/');return 'Te abro tu catálogo en la computadora.';}
+ if(has('queen')){playArtist('Queen');return 'Claro, te pongo Queen en la laptop.';}
+ if(has('polymarch')){playArtist('Polymarchs');return 'Va, Polymarchs en la laptop.';}
+ if(has('michael','jackson')){playArtist('Michael Jackson');return 'Va, Michael Jackson en la laptop.';}
+ if(has('pausa','deten la musica','para la musica')){spotifyCtl('play');return 'Listo, pausa.';}
+ if(has('siguiente','otra cancion','cambia la cancion')){spotifyCtl('next');return 'Siguiente canción.';}
+ if(has('anterior','regresa la cancion')){spotifyCtl('prev');return 'Canción anterior.';}
+ if(has('musica','pon algo','reproduce')){playArtist('Queen');return 'Te pongo música chida en la laptop.';}
+ if(has('sube el volumen','mas volumen','volumen arriba')){volume(80);return 'Volumen arriba.';}
+ if(has('baja el volumen','menos volumen','volumen abajo')){volume(35);return 'Volumen abajo.';}
+ if(has('mute','silencio','silencia')){control('mute');return 'Silenciado.';}
+ if(has('bloquea')){control('lock');return 'Listo, bloqueando la computadora.';}
+ if(has('apaga la pantalla','pantalla')){control('screen_off');return 'Apagando la pantalla de la computadora.';}
+ if(has('chiste'))return '¿Por qué la impresora tres D nunca se enoja? Porque todo lo toma por capas, Gerry.';
+ if(has('recordatorio','recuerdame'))return 'Claro, dime qué quieres que te recuerde y a qué hora, y te lo dejo anotado aquí.';
+ if(has('ayuda','que puedes hacer','que sabes hacer'))return 'Puedo decirte pedidos, ventas, filamento, precios, poner música, abrir MakerWorld o tu catálogo, subir volumen y bloquear la computadora. Dime qué necesitas.';
+ return 'Te escuché decir: '+raw+'. Todavía estoy aprendiendo eso, Gerry. Pídeme pedidos, ventas, filamento, música o ayuda y te respondo al momento.';}
 function progressCards(){
  if(!GC)return;let t=window.__gcTotals||{};
  progressCardsEl.innerHTML=`<div class="item">Ventas $${Math.round(t.ing||0)} · Utilidad neta $${Math.round(t.neta||0)} · Por cobrar Karla $475, Lupe $510, Geraldine $250</div>`;}
