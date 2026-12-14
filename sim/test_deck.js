@@ -77,7 +77,7 @@ eval(js);
  let delIdx=items.find(m=>m[1]==='modo prueba xyz');
  window.__deck.deleteLearned(+delIdx[2]);
  checks.push(['borrar aprendido',!learnedList.innerHTML.includes('modo prueba xyz')]);
- checks.push(['version v3.9 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v3.9</b>')]);
+ checks.push(['version v4.0 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v4.0</b>')]);
  checks.push(['now-playing parse playing numerico',html.includes('d.status==4')&&html.includes('setInterval(loadNowPlaying,2500)')]);
  let agentPs=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/agent/agent.ps1','utf8');
  checks.push(['agente enumera sesiones Spotify playing',agentPs.includes('GetSessions()')&&agentPs.includes('PlaybackStatus -eq 4')&&agentPs.includes('Await-WinRT')]);
@@ -276,6 +276,31 @@ checks.push(['v3.5 codigo regenerado cambia y formato',camId2!==camId&&/^gerry-d
  checks.push(['v3.9 heartbeat reconnect online visible',html.includes('camHeartbeat=setInterval')&&html.includes("addEventListener('online'")&&html.includes('visibilitychange')]);
  checks.push(['v3.9 ICE STUN',html.includes('stun:stun.l.google.com:19302')&&html.includes('iceServers:CAMERA_ICE')]);
  checks.push(['v3.9 log errores personalizar',html.includes('id="cameraLog"')&&html.includes('error PeerJS')]);
+
+ // v4.0 cancelar enseñanza: secuencia exacta de Gerry
+ let c1=await window.__deck.museReply('frase nueva xyz');
+ checks.push(['v4.0 desconocido pregunta',c1.includes('No sé qué es eso todavía')&&!!window.__deck.getPendingTeach()]);
+ let c2=await window.__deck.museReply('cancélalo');
+ checks.push(['v4.0 cancelalo limpia pendiente',c2==='Va, lo cancelo.'&&!window.__deck.getPendingTeach()]);
+ let c3=await window.__deck.museReply('sube el volumen');
+ checks.push(['v4.0 siguiente orden ejecuta no ensena',/subí el volumen/.test(c3)&&!c3.includes('Ya aprendí')&&!window.__deck.getPendingTeach()]);
+ let c4=await window.__deck.museReply('frase nueva xyz');
+ checks.push(['v4.0 frase cancelada no quedo aprendida',c4.includes('No sé qué es eso todavía')]);
+ let wi=0; for(let w of ['nada','cancela','olvídalo','déjalo','no importa','no','no gracias']){
+   await window.__deck.museReply('otra frase qzx '+(wi++));
+   let r=await window.__deck.museReply(w);
+   checks.push(['v4.0 cancela con '+w,r==='Va, lo cancelo.'&&!window.__deck.getPendingTeach()]);
+ }
+ await window.__deck.museReply('cotiza llavero');
+ checks.push(['v4.0 cotiza pendiente existe',!!window.__deck.getPendingQuote()]);
+ let cq=await window.__deck.museReply('no importa');
+ checks.push(['v4.0 cancela cotizacion pendiente',cq==='Va, lo cancelo.'&&!window.__deck.getPendingQuote()]);
+ await window.__deck.museReply('frase multi xyz');
+ let cm=await window.__deck.museReplyMulti('cancélalo');
+ checks.push(['v4.0 cancela en multi',cm==='Va, lo cancelo.'&&!window.__deck.getPendingTeach()]);
+ await window.__deck.museReply('frase junta xyz');
+ let cj=await window.__deck.museReply('cancélalo, sube el volumen');
+ checks.push(['v4.0 cancela y ejecuta orden junta',cj.includes('Va, lo cancelo.')&&cj.includes('subí el volumen')&&!window.__deck.getPendingTeach()]);
  console.log(checks.map(c=>(c[1]?'PASS ':'FAIL ')+c[0]).join('\n'));
  console.log('TOTAL',checks.filter(c=>c[1]).length+'/'+checks.length);
 process.exit(0);})();
