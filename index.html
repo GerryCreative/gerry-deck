@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-store"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gerry Deck v3.8 — Muse</title>
+<title>Gerry Deck v3.9 — Muse</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#17172b;--radius:20px;--text:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui;overflow:hidden;height:100vh}
@@ -121,7 +121,7 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 <!-- HOME -->
 <section class="page" id="page-home">
  <div class="card" id="photoCard" style="grid-column:1/4;grid-row:1/7"><img id="photoImg" alt=""></div>
- <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v3.8</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
+ <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v3.9</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
  <div class="card" style="grid-column:4/8;grid-row:3/7" id="shortcutsHome"></div>
  <div class="card" style="grid-column:8/13;grid-row:1/4" id="spotifyHome"></div>
  <div class="card" style="grid-column:8/11;grid-row:4/7;text-align:center">
@@ -217,6 +217,7 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
  <button onclick="copyCameraCode()">Copiar código</button>
  <button onclick="regenerateCameraCode()">Generar otro código</button>
  <div class="muted" id="cameraState">Cámara remota desactivada.</div>
+ <div class="muted" id="cameraLog" style="white-space:pre-wrap;font-size:11px;opacity:.65"></div>
  <h3>Modo anclado</h3>
  <label><input type="checkbox" id="kioskToggle" checked onchange="setKioskEnabled(this.checked)" style="width:auto"> Deck anclado (kiosk)</label>
  <div class="muted">El deck se queda al frente, arranca solo al encender el teléfono y vuelve solo si otra app (como PhoneBox) queda abierta. Android puede pedirte confirmar fijar la pantalla la primera vez. PhoneBox no se desinstala.</div>
@@ -388,7 +389,7 @@ async function pullRemoteConfig(){
   if(r.ok)applyConfig(await r.json());}catch(e){}
 }
 setInterval(pullRemoteConfig,2000);
-const DECK_VERSION='3.8';
+const DECK_VERSION='3.9';
 function verNum(v){return String(v).split('.').map(x=>parseInt(x)||0);}
 function verNewer(a,b){let x=verNum(a),y=verNum(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
 async function checkForUpdate(manual){
@@ -1378,7 +1379,7 @@ const CAMERA_ID_KEY='gerryDeckCameraPeerId';
 const CAMERA_ON_KEY='gerryDeckCameraEnabled';
 let camEnabled=false;
 try{camEnabled=localStorage.getItem(CAMERA_ON_KEY)==='1';}catch(e){}
-let camPeer=null,camCall=null,camStream=null;
+let camPeer=null,camCall=null,camStream=null,camPeerOpen=false,camPeerRetry=null,camPeerAttempts=0,camHeartbeat=null;const CAMERA_ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}];
 function newCameraId(exclude){
  let id='';
  do{
@@ -1405,9 +1406,10 @@ async function regenerateCameraCode(force){
  let c=document.getElementById('cameraCode');if(c)c.value=id;
  let persisted=false;
  try{let r=await agent('/camera-id',{method:'POST',body:JSON.stringify({id})});persisted=!!(r&&(r.ok||r.id===id));}catch(e){}
- cameraStatus(persisted?'Código nuevo generado y guardado. Pégalo en tu espacio.':'Código nuevo generado en el deck. Pégalo en tu espacio; no pude guardarlo en la PC todavía.');
+ cameraLog('código regenerado; registrando en PeerJS');
+ cameraStatus(camEnabled?'Código nuevo generado. Registrando código activo… espera a que diga Cámara lista antes de tocar Ver cámara.':'Código nuevo generado y guardado. Activa Cámara remota y espera a que diga Cámara lista; luego pégalo en tu espacio.');
  logAction('Código de cámara regenerado');
- if(camEnabled)startCameraPeer();
+ if(camEnabled)startCameraPeer(true);
  return id;
 }
 
@@ -1422,6 +1424,8 @@ function cameraCallAllowed(metadata){
  return !!camEnabled&&!!metadata&&metadata.app==='gerry-deck-camera'&&metadata.version===1;
 }
 function cameraStatus(t){let el=document.getElementById('cameraState');if(el)el.textContent=t;window.__cameraState=t;}
+function cameraLog(t){let line=new Date().toLocaleTimeString('es-MX')+' '+t;window.__cameraLog=((window.__cameraLog||[]).concat(line)).slice(-6);let el=document.getElementById('cameraLog');if(el)el.textContent=window.__cameraLog.join('\n');}
+function cameraReady(){return !!(camEnabled&&camPeer&&camPeerOpen&&!camPeer.destroyed&&!camPeer.disconnected);}
 function cameraPermissionGranted(){
  try{if(window.MuseCamera&&window.MuseCamera.hasPermission)return !!window.MuseCamera.hasPermission();}catch(e){}
  return null;
@@ -1430,14 +1434,14 @@ function renderCameraPermission(){
  let granted=cameraPermissionGranted();
  let el=document.getElementById('cameraPermissionState');
  let btn=document.getElementById('cameraSettingsBtn');
- if(el)el.textContent=granted===null?'Permiso de cámara: no se puede revisar. Instala el deck v3.8 con setup25.':(granted?'Permiso de cámara: concedido.':'Permiso de cámara: no concedido.');
+ if(el)el.textContent=granted===null?'Permiso de cámara: no se puede revisar. Instala el deck v3.9 con setup26.':(granted?'Permiso de cámara: concedido.':'Permiso de cámara: no concedido.');
  if(btn)btn.style.display=granted===false?'':'none';
  return granted;
 }
 function requestCameraPermission(){
  let granted=renderCameraPermission();
- if(granted===true){cameraStatus(camEnabled?'Permiso de cámara concedido. Conectando cámara remota…':'Permiso de cámara concedido.');if(camEnabled)startCameraPeer();return true;}
- if(granted===null){cameraStatus('Esta app del deck no trae el puente de cámara. Instala la v3.8 con setup25 y vuelve a intentarlo.');return false;}
+ if(granted===true){if(camEnabled&&!cameraReady()){cameraStatus('Permiso de cámara concedido. Registrando código activo…');startCameraPeer(!camPeerOpen);}else if(!camEnabled)cameraStatus('Permiso de cámara concedido. Activa Cámara remota para registrar el código.');return true;}
+ if(granted===null){cameraStatus('Esta app del deck no trae el puente de cámara. Instala la v3.9 con setup26 y vuelve a intentarlo.');return false;}
  cameraStatus('Pidiendo permiso de cámara al teléfono… Si no aparece el diálogo, te abro los ajustes de la app.');
  window.__camPermAskedAt=Date.now();
  try{window.MuseCamera.requestPermission();}catch(e){cameraStatus('No pude pedir el permiso. Te abro los ajustes de la app: concede Cámara.');openCameraAppSettings();return false;}
@@ -1451,19 +1455,21 @@ function openCameraAppSettings(){
 window.onCameraPermissionResult=function(granted){
  window.__camPermAskedAt=0;
  renderCameraPermission();
- if(granted){cameraStatus(camEnabled?'Permiso de cámara concedido. Conectando cámara remota…':'Permiso de cámara concedido.');if(camEnabled)startCameraPeer();}
+ if(granted){cameraLog('permiso concedido');if(camEnabled){cameraStatus('Permiso de cámara concedido. Registrando código activo…');startCameraPeer(true);}else cameraStatus('Permiso de cámara concedido. Activa Cámara remota para registrar el código.');}
  else cameraStatus('Permiso de cámara denegado. Toca Pedir permiso de cámara otra vez o Abrir ajustes de la app y concede Cámara.');
 };
 function renderCameraSettings(){
  let t=document.getElementById('cameraToggle');if(t)t.checked=!!camEnabled;
  let c=document.getElementById('cameraCode');if(c)c.value=cameraPeerId();
  renderCameraPermission();
- if(!camEnabled)cameraStatus('Cámara remota desactivada.');
+ if(!camEnabled)cameraStatus('Cámara remota desactivada. El código no está activo hasta encenderla.');
+ else if(cameraReady())cameraStatus('Cámara lista · código activo. Ya puedes tocar Ver cámara en tu espacio.');
 }
 async function copyCameraCode(){
  let code=cameraPeerId();let c=document.getElementById('cameraCode');
  try{await navigator.clipboard.writeText(code);cameraStatus('Código copiado. Pégalo en tu espacio.');}
  catch(e){if(c){c.focus();if(c.select)c.select();try{document.execCommand('copy');}catch(_){}}cameraStatus('Código listo para copiar: selecciónalo y cópialo.');}
+ if(!cameraReady())cameraStatus('Código copiado, pero todavía NO está activo. Deja Cámara remota encendida y espera a que diga Cámara lista · código activo.');
  logAction('Código de cámara listo para tu espacio');
 }
 function stopCameraStream(){
@@ -1474,7 +1480,9 @@ function stopCameraCall(){
  stopCameraStream();
 }
 function stopCameraPeer(){
- stopCameraCall();
+ stopCameraCall();camPeerOpen=false;
+ if(camPeerRetry){clearTimeout(camPeerRetry);camPeerRetry=null;}
+ if(camHeartbeat){clearInterval(camHeartbeat);camHeartbeat=null;}
  if(camPeer){try{camPeer.destroy();}catch(e){}camPeer=null;}
 }
 async function answerCameraCall(call){
@@ -1490,26 +1498,48 @@ async function answerCameraCall(call){
  if(!camEnabled||camCall!==call){stopCameraCall();return false;}
  call.answer(camStream);
  cameraStatus('Cámara remota en uso desde tu espacio.');
- let done=()=>{if(camCall===call){camCall=null;stopCameraStream();if(camEnabled)cameraStatus('Cámara remota lista. Esperando tu espacio.');}};
+ let done=()=>{if(camCall===call){camCall=null;stopCameraStream();if(camEnabled)cameraStatus(cameraReady()?'Cámara lista · código activo. Ya puedes tocar Ver cámara en tu espacio.':'Reconectando código de cámara…');}};
  try{call.on('close',done);call.on('error',done);}catch(e){}
  try{let pc=call.peerConnection;if(pc)pc.oniceconnectionstatechange=()=>{if(['disconnected','failed','closed'].includes(pc.iceConnectionState))done();};}catch(e){}
  return true;
 }
-function startCameraPeer(){
- if(!camEnabled||camPeer)return;
- if(typeof Peer==='undefined'){cameraStatus('Cargando conexión de cámara… revisa internet del teléfono.');setTimeout(()=>{if(camEnabled)startCameraPeer();},3000);return;}
- cameraStatus('Conectando cámara remota…');
- try{camPeer=new Peer(cameraPeerId(),{debug:0});}
- catch(e){cameraStatus('No pude iniciar la cámara remota.');camPeer=null;return;}
- camPeer.on('open',()=>{if(camEnabled)cameraStatus('Cámara remota lista. Esperando tu espacio.');});
- camPeer.on('call',call=>{answerCameraCall(call);});
- camPeer.on('disconnected',()=>{if(camEnabled){cameraStatus('Reconectando cámara remota…');try{camPeer.reconnect();}catch(e){}}});
- camPeer.on('error',err=>{
-  let type=err&&err.type?err.type:'';
-  if(type==='unavailable-id')cameraStatus('El código de cámara está en uso. Apaga y vuelve a encender la cámara remota.');
-  else if(camEnabled)cameraStatus('Cámara remota sin conexión. Revisa internet del teléfono.');
- });
+function scheduleCameraRetry(delay,why){
+ if(!camEnabled||camPeerRetry)return;
+ cameraLog('reintento en '+Math.round(delay/1000)+'s: '+why);
+ camPeerRetry=setTimeout(()=>{camPeerRetry=null;if(camEnabled&&!cameraReady())startCameraPeer(true);},delay);
 }
+function startCameraPeer(force){
+ if(!camEnabled)return;
+ if(camPeer&&cameraReady()&&!force)return;
+ if(typeof Peer==='undefined'){cameraStatus('Cargando conexión de cámara… revisa internet del teléfono.');cameraLog('PeerJS CDN no cargó todavía');scheduleCameraRetry(3000,'CDN PeerJS');return;}
+ if(camPeer){let old=camPeer;camPeer=null;camPeerOpen=false;try{old.destroy();}catch(e){}}
+ if(camPeerRetry){clearTimeout(camPeerRetry);camPeerRetry=null;}
+ camPeerAttempts++;
+ let id=cameraPeerId();
+ cameraStatus('Registrando código activo… espera a que diga Cámara lista antes de tocar Ver cámara.');
+ cameraLog('registrando código intento '+camPeerAttempts);
+ let peer;
+ try{peer=new Peer(id,{debug:1,config:{iceServers:CAMERA_ICE}});camPeer=peer;}
+ catch(e){cameraLog('error al crear Peer: '+(e&&e.message||e));camPeer=null;scheduleCameraRetry(4000,'crear Peer');return;}
+ let openTimer=setTimeout(()=>{if(camPeer===peer&&!camPeerOpen){cameraLog('sin confirmación de registro en 12s');cameraStatus('El código todavía no se registra. Reintentando solo… deja el deck abierto con internet.');try{peer.destroy();}catch(e){}if(camPeer===peer)camPeer=null;scheduleCameraRetry(3000,'timeout registro');}},12000);
+ peer.on('open',openId=>{clearTimeout(openTimer);if(camPeer!==peer)return;camPeerOpen=true;camPeerAttempts=0;cameraLog('peer open: código activo');cameraStatus('Cámara lista · código activo. Ya puedes tocar Ver cámara en tu espacio.');});
+ peer.on('call',call=>{cameraLog('llamada entrante de tu espacio');answerCameraCall(call);});
+ peer.on('disconnected',()=>{if(camPeer!==peer)return;camPeerOpen=false;cameraLog('peer disconnected');cameraStatus('Conexión de cámara perdida. Reconectando código…');try{peer.reconnect();}catch(e){}scheduleCameraRetry(6000,'desconectado');});
+ peer.on('close',()=>{if(camPeer!==peer)return;camPeerOpen=false;cameraLog('peer close');scheduleCameraRetry(3000,'peer cerrado');});
+ peer.on('error',err=>{
+  if(camPeer!==peer)return;clearTimeout(openTimer);camPeerOpen=false;
+  let type=(err&&err.type)||'desconocido';let msg=(err&&err.message)||'';
+  cameraLog('error PeerJS '+type+(msg?': '+msg:''));
+  if(type==='unavailable-id'){cameraStatus('Ese código todavía aparece ocupado en PeerJS. Reintentando solo en unos segundos; no generes otro todavía.');try{peer.destroy();}catch(e){}camPeer=null;scheduleCameraRetry(6000,'unavailable-id');}
+  else if(['network','server-error','socket-error','socket-closed'].includes(type)){cameraStatus('Sin conexión con el registro de cámara ('+type+'). Reintentando solo… revisa internet del deck.');try{peer.destroy();}catch(e){}camPeer=null;scheduleCameraRetry(5000,type);}
+  else if(type==='peer-unavailable'){cameraLog('peer-unavailable en llamada saliente/entrante');}
+  else{cameraStatus('Error de cámara '+type+'. Reintentando solo…');try{peer.destroy();}catch(e){}camPeer=null;scheduleCameraRetry(5000,type);}
+ });
+ if(camHeartbeat)clearInterval(camHeartbeat);
+ camHeartbeat=setInterval(()=>{if(!camEnabled)return;if(!cameraReady()&&!camPeerRetry){cameraLog('heartbeat: código no activo, reconectando');startCameraPeer(true);}},20000);
+}
+window.addEventListener('online',()=>{if(camEnabled&&!cameraReady()){cameraLog('internet volvió');startCameraPeer(true);}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&camEnabled&&!cameraReady()){cameraLog('deck visible: revisando código');startCameraPeer(true);}});
 function setCameraEnabled(on){
  camEnabled=!!on;
  try{localStorage.setItem(CAMERA_ON_KEY,camEnabled?'1':'0');}catch(e){}
@@ -1562,7 +1592,7 @@ function kioskBattery(){try{if(window.MuseKiosk&&window.MuseKiosk.requestBattery
 renderKiosk();
 
 applyTheme();applyLabels();paintVol();renderLearned();renderRoutines();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}
-window.__deck={renderKioskStatus,setKioskEnabled,kioskEnabled,renderKiosk,cameraPeerId,cameraCallAllowed,setCameraEnabled,requestCameraPermission,renderCameraPermission,cameraPermissionGranted,openCameraAppSettings,copyCameraCode,regenerateCameraCode,renderCameraSettings,getCameraEnabled:()=>camEnabled,museIdleTick,setMuseAnim,museWave,sendToMuse,bridgeMessage,checkForUpdate,DECK_VERSION,inferRoutineReply,spotifyEnsurePlay,spotifyEnsurePause,seedRoutines,findRoutine,executeRoutine,routineReply,runRoutineBackground,renderRoutines,saveRoutine,editRoutine,deleteRoutine,testRoutine,addRoutineAction,moveRoutineAction,removeRoutineAction,newRoutine,DEFAULT_ROUTINES,isNightHour,showScreensaver,hideScreensaver,playQueueItem,loadQueue,spotifyPlay,spotifyPause,seedDefaultCommands,DEFAULT_LEARNED,splitOrders,museReplyMulti,parseAction,executeAction,findLearned,deleteLearned,renderLearned,calcQuote,parseQuote,tryQuote,quoteFromForm,goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
+window.__deck={renderKioskStatus,setKioskEnabled,kioskEnabled,renderKiosk,cameraPeerId,cameraCallAllowed,setCameraEnabled,requestCameraPermission,renderCameraPermission,cameraPermissionGranted,openCameraAppSettings,copyCameraCode,regenerateCameraCode,renderCameraSettings,getCameraEnabled:()=>camEnabled,cameraReady,startCameraPeer,museIdleTick,setMuseAnim,museWave,sendToMuse,bridgeMessage,checkForUpdate,DECK_VERSION,inferRoutineReply,spotifyEnsurePlay,spotifyEnsurePause,seedRoutines,findRoutine,executeRoutine,routineReply,runRoutineBackground,renderRoutines,saveRoutine,editRoutine,deleteRoutine,testRoutine,addRoutineAction,moveRoutineAction,removeRoutineAction,newRoutine,DEFAULT_ROUTINES,isNightHour,showScreensaver,hideScreensaver,playQueueItem,loadQueue,spotifyPlay,spotifyPause,seedDefaultCommands,DEFAULT_LEARNED,splitOrders,museReplyMulti,parseAction,executeAction,findLearned,deleteLearned,renderLearned,calcQuote,parseQuote,tryQuote,quoteFromForm,goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
 
 // ===== Extensible: herramientas, comandos, preferencias aprendidas, proactividad =====
 config.learned=config.learned||{frequent:{},lastPage:0,voice:true};
