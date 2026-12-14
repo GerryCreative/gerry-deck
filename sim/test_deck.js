@@ -77,7 +77,7 @@ eval(js);
  let delIdx=items.find(m=>m[1]==='modo prueba xyz');
  window.__deck.deleteLearned(+delIdx[2]);
  checks.push(['borrar aprendido',!learnedList.innerHTML.includes('modo prueba xyz')]);
- checks.push(['version v4.4 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v4.4</b>')]);
+ checks.push(['version v4.5 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v4.5</b>')]);
  checks.push(['now-playing parse playing numerico',html.includes('d.status==4')&&html.includes('setInterval(loadNowPlaying,2500)')]);
  let agentPs=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/agent/agent.ps1','utf8');
  checks.push(['agente enumera sesiones Spotify playing',agentPs.includes('GetSessions()')&&agentPs.includes('PlaybackStatus -eq 4')&&agentPs.includes('Await-WinRT')]);
@@ -419,6 +419,39 @@ checks.push(['v3.5 codigo regenerado cambia y formato',camId2!==camId&&/^gerry-d
  await window.__deck.speak('Prueba de voz con Piper trabado.');
  checks.push(['v4.4 piper timeout fallback local',String(global.__spoken).includes('Piper trabado')]);
  window.__deck.exitConversation('test');
+
+ // v4.4 reconocimiento nativo Android
+ let mainKt44=require('fs').readFileSync('android/app/src/main/java/mx/gerrycreative/deck/MainActivity.kt','utf8');
+ let manifest44=require('fs').readFileSync('android/app/src/main/AndroidManifest.xml','utf8');
+ let gradle44=require('fs').readFileSync('android/app/build.gradle','utf8');
+ checks.push(['v4.4 android SpeechRecognizer puente',mainKt44.includes('SpeechRecognizer.createSpeechRecognizer')&&mainKt44.includes('MuseSpeech')&&mainKt44.includes('EXTRA_PARTIAL_RESULTS')]);
+ checks.push(['v4.4 android escucha continua reinicia',mainKt44.includes('scheduleSpeechRestart')&&mainKt44.includes('speechContinuous')&&mainKt44.includes('ERROR_NO_MATCH')]);
+ checks.push(['v4.4 android permiso microfono callback',mainKt44.includes('onNativeSpeechPermission')&&manifest44.includes('RECORD_AUDIO')&&manifest44.includes('android.speech.RecognitionService')]);
+ checks.push(['v4.4 apk version 44',gradle44.includes('versionCode 44')&&gradle44.includes("versionName '4.4'")]);
+ let nativeStarts=[];
+ window.MuseSpeech={hasPermission:()=>true,requestPermission:()=>{},start:(mode,cont)=>{nativeStarts.push([mode,cont]);return true;},stop:()=>{nativeStarts.push(['stop',false]);}};
+ window.__deck.stopVoice();window.__deck.exitConversation('test');window.__deck.setWakeEnabled(false);window.__deck.setWakeEnabled(true);
+ checks.push(['v4.4 wake usa nativo continuo no webkit',nativeStarts.some(x=>x[0]==='wake'&&x[1]===true)]);
+ global.__spoken='';
+ window.onNativeSpeechResult('eh Muse te estoy hablando a ti','wake',true);
+ await new Promise(r=>setTimeout(r,80));
+ checks.push(['v4.4 parcial Muse activa',window.__deck.getConversationMode()===true]);
+ window.__deck.exitConversation('test');window.__deck.setWakeEnabled(false);delete window.MuseSpeech;
+
+ // v4.5 Bambu Lab: barra superior solo imprimiendo, 2 impresoras
+ let bambuActive2=window.__deck.renderBambuStatus({printers:[
+  {name:'H1',connected:true,state:'RUNNING',percent:42,remainingMinutes:73,layer:120,totalLayer:300,file:'llaveros.gcode'},
+  {name:'A1',connected:true,state:'PAUSE',percent:80,remainingMinutes:12,layer:240,totalLayer:300,file:'esfera.gcode'},
+  {name:'Vieja',connected:true,state:'IDLE',percent:0,remainingMinutes:0}]});
+ checks.push(['bambu 2 activas barra arriba',bambuActive2.length===2&&bambuBar.className==='on'&&bambuBar.innerHTML.includes('H1')&&bambuBar.innerHTML.includes('A1')&&!bambuBar.innerHTML.includes('Vieja')]);
+ checks.push(['bambu progreso tiempo capa archivo',bambuBar.innerHTML.includes('42%')&&bambuBar.innerHTML.includes('faltan 1 h 13 min')&&bambuBar.innerHTML.includes('capa 120/300')&&bambuBar.innerHTML.includes('llaveros.gcode')&&bambuBar.innerHTML.includes('pausada')]);
+ let bambuNone=window.__deck.renderBambuStatus({printers:[{name:'H1',connected:true,state:'FINISH',percent:100,remainingMinutes:0}]});
+ checks.push(['bambu sin imprimir barra oculta',bambuNone.length===0&&bambuBar.className===''&&bambuBar.innerHTML==='']);
+ checks.push(['bambu config personalizar sin codigo publico',html.includes('Impresoras Bambu Lab')&&html.includes('8883')&&html.includes('nunca en la configuración pública')&&html.includes('modo solo LAN desconecta')]);
+ let agentBambu=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/agent/agent.ps1','utf8');
+ checks.push(['agente bambu mqtt tls bblp 8883',agentBambu.includes('8883')&&agentBambu.includes("'bblp'")&&agentBambu.includes('SslStream')&&agentBambu.includes('/report')&&agentBambu.includes('pushall')]);
+ checks.push(['agente bambu codigo solo local enmascarado',agentBambu.includes('bambu.json')&&agentBambu.includes('accessCodeSet')&&agentBambu.includes('/bambu/config')&&agentBambu.includes('/bambu/status')]);
+ checks.push(['agente bambu campos progreso',agentBambu.includes('mc_percent')&&agentBambu.includes('mc_remaining_time')&&agentBambu.includes('layer_num')&&agentBambu.includes('subtask_name')]);
  console.log(checks.map(c=>(c[1]?'PASS ':'FAIL ')+c[0]).join('\n'));
  console.log('TOTAL',checks.filter(c=>c[1]).length+'/'+checks.length);
 process.exit(0);})();
