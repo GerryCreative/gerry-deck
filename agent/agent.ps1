@@ -354,64 +354,148 @@ function Read-MqttPacket($stream){
  $payload=if($len -gt 0){Read-MqttExact $stream $len}else{New-Object byte[] 0}
  return @{type=($first -shr 4);flags=($first -band 15);payload=$payload}
 }
-function Get-BambuPrinterStatus($p){
- $result=@{name=[string]$p.name;ip=[string]$p.ip;serial=[string]$p.serial;configured=[bool]($p.ip -and $p.accessCode);connected=$false;
-  state='';printing=$false;percent=0;remainingMinutes=0;layer=0;totalLayer=0;file='';error='';updatedAt=(Get-Date).ToString('o')}
- if(-not $result.configured){$result.error='falta_ip_o_codigo';return $result}
- $tcp=$null;$ssl=$null
+function Get-BambuStateLabel($state){
+ switch(([string]$state).ToUpper()){
+  'RUNNING' {return 'imprimiendo'}
+  'PAUSE' {return 'pausada'}
+  'PREPARE' {return 'preparando'}
+  'SLICING' {return 'preparando'}
+  'FINISH' {return 'terminada'}
+  'FAILED' {return 'error'}
+  'IDLE' {return 'en espera'}
+  default {if($state){return ([string]$state).ToLower()}else{return 'sin estado'}}
+ }
+}
+function Get-BambuPrinterStatus($p,$force=$false){
+ $missing=@()
+ if(-not $p.ip){$missing+='IP'}
+ if(-not $p.serial){$missing+='serie'}
+ if(-not $p.accessCode){$missing+='código de acceso'}
+ $result=@{name=[string]$p.name;ip=[string]$p.ip;serial=[string]$p.serial;configured=($missing.Count -eq 0);missing=$missing;
+  tcpReachable=$false;tcpMs=$null;tlsOk=$false;mqttAuth=$false;mqttReturnCode=$null;subscribed=$false;subackCode=$null;
+  reportReceived=$false;lastReportAt='';topic='';connected=$false;state='';stateLabel='sin estado';printing=$false;
+  percent=0;remainingMinutes=0;layer=0;totalLayer=0;file='';error='';errorDetail='';nextStep='';stage='configuración';
+  checkedAt=(Get-Date).ToString('o');updatedAt=(Get-Date).ToString('o')}
+ if($missing.Count -gt 0){
+  $result.error='falta_'+(($missing -join '_') -replace ' ','_')
+  $result.errorDetail='Falta '+($missing -join ', ')+'.'
+  $result.nextStep='Completa IP, serie y código de acceso de la pantalla de la impresora y guarda.'
+  return $result
+ }
+ $tcp=$null;$ssl=$null;$stage='red'
  try{
+  $sw=[Diagnostics.Stopwatch]::StartNew()
   $tcp=[Net.Sockets.TcpClient]::new()
   $async=$tcp.BeginConnect([string]$p.ip,8883,$null,$null)
-  if(-not $async.AsyncWaitHandle.WaitOne(3000)){$result.error='sin_respuesta_red';return $result}
-  $tcp.EndConnect($async);$tcp.ReceiveTimeout=1500;$tcp.SendTimeout=3000
+  if(-not $async.AsyncWaitHandle.WaitOne(3000)){
+   $result.error='ip_no_alcanzable_puerto_8883';$result.stage='red'
+   $result.errorDetail='La IP '+[string]$p.ip+' no respondió en el puerto 8883 en 3 segundos.'
+   $result.nextStep='Revisa que la impresora esté encendida, en la misma red que la PC y que la IP sea la actual.'
+   return $result
+  }
+  $tcp.EndConnect($async);$sw.Stop();$result.tcpReachable=$true;$result.tcpMs=[int]$sw.ElapsedMilliseconds
+  $tcp.ReceiveTimeout=2500;$tcp.SendTimeout=3000;$tcp.NoDelay=$true
+  $stage='TLS'
   $ssl=[Net.Security.SslStream]::new($tcp.GetStream(),$false,{$true})
-  $ssl.ReadTimeout=1500;$ssl.WriteTimeout=3000
-  $ssl.AuthenticateAsClient([string]$p.ip)
+  $ssl.ReadTimeout=2500;$ssl.WriteTimeout=3000
+  $ssl.AuthenticateAsClient([string]$p.ip);$result.tlsOk=$true
+  $stage='MQTT'
   $clientId='gerry-deck-'+[guid]::NewGuid().ToString('N').Substring(0,12)
   $connectPayload=[byte[]]((New-MqttString 'MQTT')+@([byte]4,[byte]0xC2,[byte]0,[byte]60)+(New-MqttString $clientId)+(New-MqttString 'bblp')+(New-MqttString ([string]$p.accessCode)))
   Send-MqttPacket $ssl 0x10 $connectPayload
   $connack=Read-MqttPacket $ssl
-  if($connack.type -ne 2 -or $connack.payload.Length -lt 2 -or $connack.payload[1] -ne 0){$result.error='codigo_rechazado';return $result}
-  $result.connected=$true
-  $topic=if($p.serial){'device/'+[string]$p.serial+'/report'}else{'device/+/report'}
-  $subPayload=[byte[]](@([byte]0,[byte]1)+(New-MqttString $topic)+@([byte]0))
-  Send-MqttPacket $ssl 0x82 $subPayload
-  if($p.serial){
-   $req='{"pushing":{"sequence_id":"0","command":"pushall"}}'
-   $pubPayload=[byte[]]((New-MqttString ('device/'+[string]$p.serial+'/request'))+(ConvertTo-MqttBytes $req))
-   Send-MqttPacket $ssl 0x30 $pubPayload
+  if($connack.type -ne 2 -or $connack.payload.Length -lt 2){
+   $result.error='mqtt_sin_connack';$result.stage='MQTT';$result.errorDetail='La impresora no devolvió CONNACK MQTT.'
+   $result.nextStep='Revisa modo LAN/desarrollador y firmware.';return $result
   }
-  $deadline=(Get-Date).AddSeconds(4);$print=@{}
+  $result.mqttReturnCode=[int]$connack.payload[1]
+  if($result.mqttReturnCode -ne 0){
+   $result.error='mqtt_auth_rechazada_'+$result.mqttReturnCode;$result.stage='MQTT'
+   $result.errorDetail='MQTT rechazó la conexión con código '+$result.mqttReturnCode+'.'
+   $result.nextStep='Revisa el código de acceso actual en la pantalla de la impresora; cambia si se regeneró.'
+   return $result
+  }
+  $result.mqttAuth=$true;$result.connected=$true
+  $serial=([string]$p.serial).Trim().ToUpper();$result.topic='device/'+$serial+'/report'
+  $subPayload=[byte[]](@([byte]0,[byte]1)+(New-MqttString $result.topic)+@([byte]0))
+  Send-MqttPacket $ssl 0x82 $subPayload
+  $stage='suscripción'
+  $req='{"pushing":{"sequence_id":"0","command":"pushall"}}'
+  $pubPayload=[byte[]]((New-MqttString ('device/'+$serial+'/request'))+(ConvertTo-MqttBytes $req))
+  Send-MqttPacket $ssl 0x30 $pubPayload
+  $deadline=(Get-Date).AddSeconds($(if($force){8}else{6}));$print=@{};$lastTopic=''
   while((Get-Date) -lt $deadline){
-   try{$packet=Read-MqttPacket $ssl}catch{break}
+   try{$packet=Read-MqttPacket $ssl}catch{
+    if($print.Count -gt 0){break}
+    if((Get-Date) -ge $deadline){break}
+    continue
+   }
+   if($packet.type -eq 9 -and $packet.payload.Length -ge 3){
+    $result.subackCode=[int]$packet.payload[2];$result.subscribed=($result.subackCode -ne 128);continue
+   }
    if($packet.type -ne 3 -or $packet.payload.Length -lt 2){continue}
    $topicLen=($packet.payload[0] -shl 8)+$packet.payload[1];$offset=2+$topicLen
+   if($offset -gt $packet.payload.Length){continue}
+   $lastTopic=[Text.Encoding]::UTF8.GetString($packet.payload,2,$topicLen)
    if(($packet.flags -band 6) -ne 0){$offset+=2}
    if($offset -ge $packet.payload.Length){continue}
    $json=[Text.Encoding]::UTF8.GetString($packet.payload,$offset,$packet.payload.Length-$offset)
    try{$msg=$json|ConvertFrom-Json}catch{continue}
    if($msg.print){foreach($prop in $msg.print.PSObject.Properties){$print[$prop.Name]=$prop.Value}}
-   if($print.ContainsKey('gcode_state') -and $print.ContainsKey('mc_percent')){break}
+   if($print.ContainsKey('gcode_state') -or $print.ContainsKey('mc_percent')){
+    $result.reportReceived=$true;$result.lastReportAt=(Get-Date).ToString('o')
+    if($print.ContainsKey('gcode_state') -and $print.ContainsKey('mc_percent')){break}
+   }
   }
-  if($print.Count -eq 0){$result.error='conectada_sin_reporte_revisa_serie_o_modo_lan';return $result}
-  $result.state=[string]$print['gcode_state']
+  $result.stage='reporte'
+  if($print.Count -eq 0 -or -not $result.reportReceived){
+   $result.error='mqtt_ok_sin_reporte';$result.connected=$true
+   $result.errorDetail='MQTT conectó, pero no llegó reporte de '+$result.topic+'.'
+   $result.nextStep='Revisa que la serie sea exacta y activa modo LAN/desarrollador si tu firmware lo pide.'
+   return $result
+  }
+  $result.state=[string]$print['gcode_state'];$result.stateLabel=Get-BambuStateLabel $result.state
   $result.printing=$result.state -in @('RUNNING','PAUSE','PREPARE','SLICING')
-  $result.percent=[int]$print['mc_percent']
-  $result.remainingMinutes=[int]$print['mc_remaining_time']
-  $result.layer=[int]$print['layer_num'];$result.totalLayer=[int]$print['total_layer_num']
+  if($print.ContainsKey('mc_percent')){$result.percent=[int]$print['mc_percent']}
+  if($print.ContainsKey('mc_remaining_time')){$result.remainingMinutes=[int]$print['mc_remaining_time']}
+  if($print.ContainsKey('layer_num')){$result.layer=[int]$print['layer_num']}
+  if($print.ContainsKey('total_layer_num')){$result.totalLayer=[int]$print['total_layer_num']}
   $result.file=if($print['subtask_name']){[string]$print['subtask_name']}else{[string]$print['gcode_file']}
+  $result.error='';$result.errorDetail='';$result.nextStep=''
   return $result
  }catch{
-  $result.error='no_conecta_revisa_ip_codigo_misma_red_o_modo_lan';return $result
+  $msg=$_.Exception.Message
+  if($p.accessCode){$msg=$msg.Replace([string]$p.accessCode,'[código]')}
+  $result.stage=$stage;$result.error='error_'+$stage.ToLower();$result.errorDetail=$msg
+  $result.nextStep=if($stage -eq 'red'){'Revisa IP, misma red y que la impresora esté encendida.'}
+   elseif($stage -eq 'TLS'){'El puerto abrió pero TLS falló; revisa modo LAN/desarrollador/firmware.'}
+   else{'Revisa código de acceso, serie exacta y modo LAN/desarrollador.'}
+  return $result
  }finally{
   try{if($ssl){$ssl.Close()}}catch{};try{if($tcp){$tcp.Close()}}catch{}
  }
 }
-function Get-BambuStatus{
- if($script:bambuCache -and ((Get-Date)-$script:bambuCacheAt).TotalSeconds -lt 8){return $script:bambuCache}
- $printers=@(Read-BambuConfig|ForEach-Object{Get-BambuPrinterStatus $_})
- $out=@{ok=$true;printers=$printers;updatedAt=(Get-Date).ToString('o')}
+function Get-BambuStatus($force=$false){
+ if(-not $force -and $script:bambuCache -and ((Get-Date)-$script:bambuCacheAt).TotalSeconds -lt 8){return $script:bambuCache}
+ $printers=@(Read-BambuConfig|ForEach-Object{Get-BambuPrinterStatus $_ $force})
+ $out=@{ok=$true;printers=$printers;configPath=(Get-BambuConfigPath);updatedAt=(Get-Date).ToString('o')}
  $script:bambuCache=$out;$script:bambuCacheAt=Get-Date;return $out
+}
+function Test-BambuPrinter($obj){
+ $saved=@(Read-BambuConfig);$p=$null
+ if($obj -and $null -ne $obj.index -and [int]$obj.index -ge 0 -and [int]$obj.index -lt $saved.Count -and -not $obj.printer){$p=$saved[[int]$obj.index]}
+ elseif($obj -and $obj.printer){
+  $src=$obj.printer;$code=([string]$src.accessCode).Trim()
+  if(-not $code){
+   $prev=$saved|Where-Object{($src.serial -and $_.serial -eq ([string]$src.serial).Trim().ToUpper()) -or ($src.ip -and $_.ip -eq ([string]$src.ip).Trim())}|Select-Object -First 1
+   if($prev){$code=[string]$prev.accessCode}
+  }
+  $p=@{name=([string]$src.name).Trim();ip=([string]$src.ip).Trim();serial=([string]$src.serial).Trim().ToUpper();accessCode=$code}
+ }
+ if(-not $p){return @{ok=$false;error='impresora_no_guardada';errorDetail='Guarda la impresora antes de probarla.'}}
+ $status=Get-BambuPrinterStatus $p $true
+ $script:bambuCache=$null
+ return @{ok=$true;printer=$status;configPath=(Get-BambuConfigPath);updatedAt=(Get-Date).ToString('o')}
 }
 
 $listener=[Net.HttpListener]::new();$listener.Prefixes.Add('http://127.0.0.1:8766/');$listener.Start()
@@ -580,7 +664,8 @@ $f.Close()
    '/tts' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Invoke-PiperTts $obj)}else{Json $res @{ok=$false;error='usa_post'}}}
    '/storage/status' {Json $res (Get-DeckStorage)}
    '/storage/save-memory' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Save-DeckMemory $obj)}else{Json $res @{ok=$false;error='usa_post'}}}
-   '/bambu/status' {Json $res (Get-BambuStatus)}
+   '/bambu/status' {Json $res (Get-BambuStatus ($req.QueryString['force'] -eq '1'))}
+   '/bambu/test' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Test-BambuPrinter $obj)}else{Json $res @{ok=$false;error='usa_post'}}}
    '/bambu/config' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Save-BambuConfig $obj)}else{Json $res (Get-BambuPublicConfig)}}
    '/config' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();
       try{$obj=$body|ConvertFrom-Json;if(-not $obj.version){$obj|Add-Member -NotePropertyName version -NotePropertyValue ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) -Force}
