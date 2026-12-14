@@ -31,6 +31,8 @@ object KioskPrefs {
 object DeckLauncher {
     @Volatile var serviceRunning = false
     @Volatile var activityForeground = false
+    @Volatile var permissionFlowUntil = 0L
+    fun permissionFlowActive(): Boolean = System.currentTimeMillis() < permissionFlowUntil
     fun launch(ctx: Context) {
         try {
             val i = Intent(ctx, MainActivity::class.java).apply {
@@ -55,7 +57,7 @@ class DeckForegroundService : Service() {
     private val watchdog = object : Runnable {
         override fun run() {
             if (!KioskPrefs.enabled(this@DeckForegroundService)) { stopSelf(); return }
-            if (!DeckLauncher.activityForeground) {
+            if (!DeckLauncher.activityForeground && !DeckLauncher.permissionFlowActive()) {
                 // Relanza el deck si PhoneBox u otra app quedo al frente o si se cerro.
                 DeckLauncher.launch(this@DeckForegroundService)
                 notifyFullScreen()
@@ -77,7 +79,7 @@ class DeckForegroundService : Service() {
         // Al desbloquear / encender pantalla, volver al frente.
         unlockReceiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context, i: Intent) {
-                if (KioskPrefs.enabled(c)) handler.postDelayed({ DeckLauncher.launch(c) }, 600)
+                if (KioskPrefs.enabled(c) && !DeckLauncher.permissionFlowActive()) handler.postDelayed({ DeckLauncher.launch(c) }, 600)
             }
         }
         val filter = IntentFilter().apply {
