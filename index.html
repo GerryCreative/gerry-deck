@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-store"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gerry Deck v4.9 — Muse</title>
+<title>Gerry Deck v5.0 — Muse</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#17172b;--radius:20px;--text:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui;overflow:hidden;height:100vh}
@@ -127,6 +127,12 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 .bambuBarTrack{height:8px;background:#ffffff22;border-radius:99px;overflow:hidden;margin-top:4px}
 .bambuBarTrack i{display:block;height:100%;background:linear-gradient(90deg,#16a34a,#4ade80);border-radius:99px;transition:width .8s}
 .bambuSub{font-size:11px;opacity:.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+#shortcutsHome{touch-action:pan-y;overscroll-behavior:contain;overflow:hidden!important}
+.homeCardViewport{overflow:hidden;height:calc(100% - 34px)}
+.homeCardTrack{display:flex;height:100%;transition:transform .28s cubic-bezier(.22,.8,.24,1);will-change:transform}
+.homeCardTrack.dragging{transition:none}
+.homeCardPanel{flex:0 0 100%;min-width:100%;overflow:hidden;padding-right:2px}
+.homeCardDots{display:flex;gap:6px;justify-content:center;margin-top:6px}.homeCardDots i{width:7px;height:7px;border-radius:99px;background:#ffffff44}.homeCardDots i.on{width:20px;background:var(--accent)}
 .bambuRow{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0;padding:8px;background:#ffffff08;border-radius:12px}
 .bambuRow input{padding:8px}.bambuDiag{grid-column:1/-1;font-size:12px;line-height:1.45;background:#00000035;border:1px solid #ffffff22;border-radius:10px;padding:8px;white-space:pre-line}.bambuDiag .ok{color:#4ade80}.bambuDiag .bad{color:#fca5a5}.bambuTestBar{height:10px;background:#ffffff22;border-radius:99px;overflow:hidden;margin-top:6px}.bambuTestBar i{display:block;height:100%;background:linear-gradient(90deg,#16a34a,#4ade80)}
 </style></head><body>
@@ -137,7 +143,7 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 <!-- HOME -->
 <section class="page" id="page-home">
  <div class="card" id="photoCard" style="grid-column:1/4;grid-row:1/7"><img id="photoImg" alt=""></div>
- <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v4.9</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
+ <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v5.0</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
  <div class="card" style="grid-column:4/8;grid-row:3/7" id="shortcutsHome"></div>
  <div class="card" style="grid-column:8/13;grid-row:1/4" id="spotifyHome"></div>
  <div class="card" style="grid-column:8/11;grid-row:4/7;text-align:center">
@@ -469,7 +475,7 @@ async function pullRemoteConfig(){
   if(r.ok)applyConfig(await r.json());}catch(e){}
 }
 setInterval(pullRemoteConfig,2000);
-const DECK_VERSION='4.9';
+const DECK_VERSION='5.0';
 function verNum(v){return String(v).split('.').map(x=>parseInt(x)||0);}
 function verNewer(a,b){let x=verNum(a),y=verNum(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
 async function checkForUpdate(manual){
@@ -494,7 +500,9 @@ async function agent(path,opts,timeoutMs){ if(SIM){logAction('SIMULADO en PC: '+
  let ctl=('AbortController' in window)?new AbortController():null;
  let timer=ctl?setTimeout(()=>ctl.abort(),timeoutMs||8000):null;
  try{let o=Object.assign({},opts||{});if(ctl)o.signal=ctl.signal;
-  let r=await fetch(path,o);let d=await r.json().catch(()=>({ok:false,error:'respuesta_invalida'}));return d;}
+  o.cache='no-store';let r=await fetch(path,o);let d=await r.json().catch(()=>({ok:false,error:'respuesta_invalida'}));
+  if((!r.ok||d.ok===false)&&path.startsWith('/')&&location.hostname!=='127.0.0.1'){try{let r2=await fetch('http://127.0.0.1:8766'+path,o);let d2=await r2.json().catch(()=>null);if(r2.ok&&d2)return d2;}catch(_){}}
+  return d;}
  catch(e){let msg=e&&e.name==='AbortError'?'La PC tardó demasiado en responder':'Agente no responde';
   logAction(msg+': '+path);return{ok:false,error:msg,timeout:!!(e&&e.name==='AbortError')}}
  finally{if(timer)clearTimeout(timer);}}
@@ -532,7 +540,7 @@ function resetIdle(){lastActivity=Date.now();clearTimeout(idleTimer);idleTimer=s
 function goPage(n,btn){curPage=((n%6)+6)%6;document.getElementById('pages').scrollTo({left:curPage*innerWidth,behavior:'smooth'});
  document.querySelectorAll('#tabs button').forEach((b,i)=>b.classList.toggle('on',i===curPage));resetIdle();}
 let touchX=null;
-document.getElementById('pages').addEventListener('touchstart',e=>{touchX=e.target.closest('input[type=range],select,input,button')?null:e.touches[0].clientX;},{passive:true});
+document.getElementById('pages').addEventListener('touchstart',e=>{touchX=e.target.closest('#shortcutsHome,input[type=range],select,input,button')?null:e.touches[0].clientX;},{passive:true});
 document.getElementById('pages').addEventListener('touchend',e=>{if(touchX===null)return;let dx=e.changedTouches[0].clientX-touchX;
  if(curPage===5&&dx<-60)goPage(0); if(curPage===0&&dx>60)goPage(5); touchX=null;},{passive:true});
 document.getElementById('pages').addEventListener('scroll',e=>{
@@ -2451,18 +2459,59 @@ function bambuPrinterCard(p){
 }
 window.homeCardView=window.homeCardView||'shortcuts';window.homeCardManualUntil=window.homeCardManualUntil||0;
 function setHomeCardView(v,manual){window.homeCardView=v;if(manual)window.homeCardManualUntil=Date.now()+30000;renderHomeCard();}
+function homeCardTransform(dx){let base=window.homeCardView==='printers'?-50:0;let el=document.getElementById('shortcutsHome');let track=el&&el.querySelector('.homeCardTrack');if(track)track.style.transform='translateX(calc('+base+'% + '+(dx||0)+'px))';}
+function bindHomeCardSwipe(el){
+ if(el.dataset.swipe)return;el.dataset.swipe='1';
+ let sx=0,sy=0,dx=0,dy=0,dragging=false,locked=false,pointerId=null,startT=0,suppressClickUntil=0;
+ const stop=e=>{e.stopPropagation();};
+ const finish=e=>{
+  if(pointerId===null)return;
+  stop(e);
+  let dt=Math.max(1,Date.now()-startT),velocity=Math.abs(dx)/dt;
+  let track=el.querySelector('.homeCardTrack');if(track)track.classList.remove('dragging');
+  if(locked&&(Math.abs(dx)>48||velocity>.45)){
+   suppressClickUntil=Date.now()+350;
+   setHomeCardView(dx<0?'printers':'shortcuts',true);
+  }else homeCardTransform(0);
+  pointerId=null;dragging=false;locked=false;dx=0;dy=0;
+ };
+ el.addEventListener('pointerdown',e=>{
+  stop(e);sx=e.clientX;sy=e.clientY;dx=0;dy=0;dragging=true;locked=false;pointerId=e.pointerId;startT=Date.now();
+  try{el.setPointerCapture(e.pointerId);}catch(_){}
+ },{passive:false});
+ el.addEventListener('pointermove',e=>{
+  if(!dragging||e.pointerId!==pointerId)return;
+  stop(e);dx=e.clientX-sx;dy=e.clientY-sy;
+  if(!locked&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.15)locked=true;
+  if(locked){
+   e.preventDefault();
+   let track=el.querySelector('.homeCardTrack');if(track)track.classList.add('dragging');
+   let atEdge=(window.homeCardView==='shortcuts'&&dx>0)||(window.homeCardView==='printers'&&dx<0);
+   homeCardTransform(atEdge?dx*.28:dx);
+  }
+ },{passive:false});
+ el.addEventListener('pointerup',finish,{passive:false});
+ el.addEventListener('pointercancel',finish,{passive:false});
+ ['touchstart','touchmove','touchend','touchcancel'].forEach(ev=>el.addEventListener(ev,e=>{
+  e.stopPropagation();
+  if(ev==='touchmove'&&locked)e.preventDefault();
+ },{passive:false}));
+ el.addEventListener('click',e=>{
+  if(Date.now()<suppressClickUntil){e.preventDefault();e.stopPropagation();}
+ },true);
+}
 function renderHomeCard(){
  let el=document.getElementById('shortcutsHome');if(!el)return false;
  let active=[];try{active=(bambuLastStatus||[]).filter(bambuActive);}catch(e){}
  if(Date.now()>(window.homeCardManualUntil||0))window.homeCardView=active.length?'printers':'shortcuts';
- let tabs='<div style="display:flex;justify-content:space-between;align-items:center"><h3>'+(window.homeCardView==='printers'?(active.length?'Imprimiendo':'Impresoras'):'Accesos')+'</h3><span class="muted">‹ desliza ›</span></div>';
- if(window.homeCardView==='printers'){
-  let printers=bambuLastStatus.length?bambuLastStatus:bambuPrinters;
-  el.innerHTML=tabs+(active.length?'<div class="homePrintGrid">'+active.slice(0,2).map(bambuPrinterCard).join('')+'</div>':(printers.length?printers.map(p=>'<div class="printerCard"><b>🖨 '+esc(p.name||'Bambu Lab')+'</b><div class="bambuSub">'+(p.reportReceived?'conectada · en reposo':'sin reporte')+' · IP '+esc(p.ip||'—')+'</div></div>').join(''):'<div class="muted">Sin impresoras guardadas.</div>'));
- }else{
-  el.innerHTML=tabs+'<div class="scHome">'+config.shortcuts.map((sc,i)=>'<button class="scBtn" onclick="openShortcut('+i+')"><img src="'+esc(iconFor(sc))+'" alt=""><span>'+esc(sc.name)+'</span></button>').join('')+'</div>';
- }
- if(!el.dataset.swipe){el.dataset.swipe='1';let sx=null;el.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;},{passive:true});el.addEventListener('touchend',e=>{if(sx===null)return;let dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>40)setHomeCardView(dx<0?'printers':'shortcuts',true);},{passive:true});}
+ let title=window.homeCardView==='printers'?(active.length?'Imprimiendo':'Impresoras'):'Accesos';
+ let printers=[];try{printers=bambuLastStatus.length?bambuLastStatus:bambuPrinters;}catch(e){printers=[];}
+ let printerPanel=active.length?'<div class="homePrintGrid">'+active.slice(0,2).map(bambuPrinterCard).join('')+'</div>':(printers.length?printers.map(p=>'<div class="printerCard"><b>🖨 '+esc(p.name||'Bambu Lab')+'</b><div class="bambuSub">'+(p.reportReceived?'conectada · en reposo':'sin reporte')+' · IP '+esc(p.ip||'—')+'</div></div>').join(''):'<div class="muted">Sin impresoras guardadas.</div>');
+ let shortcutPanel='<div class="scHome">'+config.shortcuts.map((sc,i)=>'<button class="scBtn" onclick="openShortcut('+i+')"><img src="'+esc(iconFor(sc))+'" alt=""><span>'+esc(sc.name)+'</span></button>').join('')+'</div>';
+ el.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><h3>'+title+'</h3><span class="muted">‹ desliza ›</span></div>'
+  +'<div class="homeCardViewport"><div class="homeCardTrack"><div class="homeCardPanel">'+shortcutPanel+'</div><div class="homeCardPanel">'+printerPanel+'</div></div></div>'
+  +'<div class="homeCardDots"><i class="'+(window.homeCardView==='shortcuts'?'on':'')+'"></i><i class="'+(window.homeCardView==='printers'?'on':'')+'"></i></div>';
+ bindHomeCardSwipe(el);homeCardTransform(0);
  return window.homeCardView==='printers';
 }
 function renderHomePrinters(){return renderHomeCard();}
@@ -2549,8 +2598,8 @@ function addBambuPrinter(){bambuPrinters=collectBambuRows();if(bambuPrinters.len
 function removeBambuPrinter(i){bambuPrinters=collectBambuRows();bambuPrinters.splice(i,1);renderBambuRows();}
 async function loadBambuConfig(syncOnly){
  try{
-  let d=await agent('/bambu/config',null,8000);
-  if(d&&d.ok&&Array.isArray(d.printers)){let sig=JSON.stringify(d.printers);if(syncOnly&&sig===window.__bambuConfigSig)return d;window.__bambuConfigSig=sig;bambuPrinters=d.printers;if(syncOnly){renderBambuRows();loadBambuStatus(true);}}
+  let d=await agent('/bambu/config?v='+Date.now(),null,8000);
+  if(d&&d.ok&&Array.isArray(d.printers)){let sig=JSON.stringify(d.printers);if(syncOnly&&sig===window.__bambuConfigSig)return d;window.__bambuConfigSig=sig;bambuPrinters=d.printers;if(syncOnly){renderBambuRows();renderBambuSavedList();let st=document.getElementById('bambuState');if(st)st.textContent='✓ Impresoras sincronizadas desde la PC · '+new Date().toLocaleTimeString('es-MX');logAction('✓ Impresoras Bambu sincronizadas desde la PC');loadBambuStatus(true);}}
   else{let st=document.getElementById('bambuState');if(st)st.textContent='Bambu Lab: no pude leer impresoras guardadas — '+((d&&d.error)||'agente sin respuesta');}
  }catch(e){let st=document.getElementById('bambuState');if(st)st.textContent='Bambu Lab: error leyendo guardadas — '+(e&&e.message?e.message:e);}
  renderBambuRows();
