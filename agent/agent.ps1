@@ -275,6 +275,125 @@ function Save-DeckMemory($obj){
  return @{ok=$true;connected=$st.connected;fallback=$st.fallback;root=$st.root;aviso=$st.aviso;savedAt=(Get-Date).ToString('o')}
 }
 
+
+# Bambu Lab LAN MQTT v4.5: TLS 8883, usuario bblp, codigo solo local PC/disco
+$script:bambuCache=$null;$script:bambuCacheAt=[datetime]::MinValue
+function Get-BambuConfigPath{
+ $candidates=@()
+ if($env:GERRYDECK_STORAGE){$candidates+=Join-Path $env:GERRYDECK_STORAGE 'memoria\bambu.json'}
+ $candidates+='E:\GerryDeck\memoria\bambu.json'
+ $candidates+=Join-Path $root 'bambu.json'
+ foreach($c in $candidates){if(Test-Path $c){return $c}}
+ if(Test-Path 'E:\GerryDeck\memoria'){return 'E:\GerryDeck\memoria\bambu.json'}
+ return Join-Path $root 'bambu.json'
+}
+function Read-BambuConfig{
+ $path=Get-BambuConfigPath
+ if(Test-Path $path){try{$obj=Get-Content $path -Raw|ConvertFrom-Json;return @($obj.printers)}catch{}}
+ return @()
+}
+function Save-BambuConfig($obj){
+ $old=@(Read-BambuConfig);$clean=@()
+ foreach($p in @($obj.printers | Select-Object -First 4)){
+  $name=([string]$p.name).Trim();$ip=([string]$p.ip).Trim();$serial=([string]$p.serial).Trim().ToUpper();$code=([string]$p.accessCode).Trim()
+  if(-not $name -and -not $ip -and -not $serial){continue}
+  if($ip -notmatch '^[A-Za-z0-9.-]+$'){return @{ok=$false;error='IP o nombre local invalido: '+$ip}}
+  if($serial -and $serial -notmatch '^[A-Z0-9]+$'){return @{ok=$false;error='Serie invalida'}}
+  if(-not $code){
+   $prev=$old | Where-Object {($serial -and $_.serial -eq $serial) -or ($ip -and $_.ip -eq $ip)} | Select-Object -First 1
+   if($prev){$code=[string]$prev.accessCode}
+  }
+  if(-not $name){$name='Bambu Lab'}
+  $clean+=@{name=$name;ip=$ip;serial=$serial;accessCode=$code}
+ }
+ $path=Get-BambuConfigPath;$dir=Split-Path -Parent $path;New-Item -ItemType Directory -Force $dir|Out-Null
+ @{printers=$clean;updatedAt=(Get-Date).ToString('o')}|ConvertTo-Json -Depth 5|Out-File $path -Encoding utf8
+ $script:bambuCache=$null
+ return @{ok=$true;printers=@($clean|ForEach-Object{@{name=$_.name;ip=$_.ip;serial=$_.serial;accessCodeSet=[bool]$_.accessCode}});stored='local'}
+}
+function Get-BambuPublicConfig{
+ return @{ok=$true;printers=@(Read-BambuConfig|ForEach-Object{@{name=[string]$_.name;ip=[string]$_.ip;serial=[string]$_.serial;accessCodeSet=[bool]$_.accessCode}})}
+}
+function ConvertTo-MqttBytes($text){return [Text.Encoding]::UTF8.GetBytes([string]$text)}
+function New-MqttString($text){$b=ConvertTo-MqttBytes $text;return [byte[]](@([byte]($b.Length -shr 8),[byte]($b.Length -band 255))+$b)}
+function ConvertTo-MqttLength([int]$len){
+ $out=@();do{$digit=$len % 128;$len=[math]::Floor($len/128);if($len -gt 0){$digit=$digit -bor 128};$out+=[byte]$digit}while($len -gt 0);return [byte[]]$out
+}
+function Send-MqttPacket($stream,[byte]$type,[byte[]]$payload){
+ $packet=[byte[]](@($type)+(ConvertTo-MqttLength $payload.Length)+$payload)
+ $stream.Write($packet,0,$packet.Length);$stream.Flush()
+}
+function Read-MqttExact($stream,[int]$count){
+ $buf=New-Object byte[] $count;$got=0
+ while($got -lt $count){$n=$stream.Read($buf,$got,$count-$got);if($n -le 0){throw 'mqtt_cerrado'};$got+=$n}
+ return $buf
+}
+function Read-MqttPacket($stream){
+ $first=(Read-MqttExact $stream 1)[0];$len=0;$mult=1
+ do{$digit=(Read-MqttExact $stream 1)[0];$len+=($digit -band 127)*$mult;$mult*=128}while(($digit -band 128) -ne 0)
+ $payload=if($len -gt 0){Read-MqttExact $stream $len}else{New-Object byte[] 0}
+ return @{type=($first -shr 4);flags=($first -band 15);payload=$payload}
+}
+function Get-BambuPrinterStatus($p){
+ $result=@{name=[string]$p.name;ip=[string]$p.ip;serial=[string]$p.serial;configured=[bool]($p.ip -and $p.accessCode);connected=$false;
+  state='';printing=$false;percent=0;remainingMinutes=0;layer=0;totalLayer=0;file='';error='';updatedAt=(Get-Date).ToString('o')}
+ if(-not $result.configured){$result.error='falta_ip_o_codigo';return $result}
+ $tcp=$null;$ssl=$null
+ try{
+  $tcp=[Net.Sockets.TcpClient]::new()
+  $async=$tcp.BeginConnect([string]$p.ip,8883,$null,$null)
+  if(-not $async.AsyncWaitHandle.WaitOne(3000)){$result.error='sin_respuesta_red';return $result}
+  $tcp.EndConnect($async);$tcp.ReceiveTimeout=1500;$tcp.SendTimeout=3000
+  $ssl=[Net.Security.SslStream]::new($tcp.GetStream(),$false,{$true})
+  $ssl.ReadTimeout=1500;$ssl.WriteTimeout=3000
+  $ssl.AuthenticateAsClient([string]$p.ip)
+  $clientId='gerry-deck-'+[guid]::NewGuid().ToString('N').Substring(0,12)
+  $connectPayload=[byte[]]((New-MqttString 'MQTT')+@([byte]4,[byte]0xC2,[byte]0,[byte]60)+(New-MqttString $clientId)+(New-MqttString 'bblp')+(New-MqttString ([string]$p.accessCode)))
+  Send-MqttPacket $ssl 0x10 $connectPayload
+  $connack=Read-MqttPacket $ssl
+  if($connack.type -ne 2 -or $connack.payload.Length -lt 2 -or $connack.payload[1] -ne 0){$result.error='codigo_rechazado';return $result}
+  $result.connected=$true
+  $topic=if($p.serial){'device/'+[string]$p.serial+'/report'}else{'device/+/report'}
+  $subPayload=[byte[]](@([byte]0,[byte]1)+(New-MqttString $topic)+@([byte]0))
+  Send-MqttPacket $ssl 0x82 $subPayload
+  if($p.serial){
+   $req='{"pushing":{"sequence_id":"0","command":"pushall"}}'
+   $pubPayload=[byte[]]((New-MqttString ('device/'+[string]$p.serial+'/request'))+(ConvertTo-MqttBytes $req))
+   Send-MqttPacket $ssl 0x30 $pubPayload
+  }
+  $deadline=(Get-Date).AddSeconds(4);$print=@{}
+  while((Get-Date) -lt $deadline){
+   try{$packet=Read-MqttPacket $ssl}catch{break}
+   if($packet.type -ne 3 -or $packet.payload.Length -lt 2){continue}
+   $topicLen=($packet.payload[0] -shl 8)+$packet.payload[1];$offset=2+$topicLen
+   if(($packet.flags -band 6) -ne 0){$offset+=2}
+   if($offset -ge $packet.payload.Length){continue}
+   $json=[Text.Encoding]::UTF8.GetString($packet.payload,$offset,$packet.payload.Length-$offset)
+   try{$msg=$json|ConvertFrom-Json}catch{continue}
+   if($msg.print){foreach($prop in $msg.print.PSObject.Properties){$print[$prop.Name]=$prop.Value}}
+   if($print.ContainsKey('gcode_state') -and $print.ContainsKey('mc_percent')){break}
+  }
+  if($print.Count -eq 0){$result.error='conectada_sin_reporte_revisa_serie_o_modo_lan';return $result}
+  $result.state=[string]$print['gcode_state']
+  $result.printing=$result.state -in @('RUNNING','PAUSE','PREPARE','SLICING')
+  $result.percent=[int]$print['mc_percent']
+  $result.remainingMinutes=[int]$print['mc_remaining_time']
+  $result.layer=[int]$print['layer_num'];$result.totalLayer=[int]$print['total_layer_num']
+  $result.file=if($print['subtask_name']){[string]$print['subtask_name']}else{[string]$print['gcode_file']}
+  return $result
+ }catch{
+  $result.error='no_conecta_revisa_ip_codigo_misma_red_o_modo_lan';return $result
+ }finally{
+  try{if($ssl){$ssl.Close()}}catch{};try{if($tcp){$tcp.Close()}}catch{}
+ }
+}
+function Get-BambuStatus{
+ if($script:bambuCache -and ((Get-Date)-$script:bambuCacheAt).TotalSeconds -lt 8){return $script:bambuCache}
+ $printers=@(Read-BambuConfig|ForEach-Object{Get-BambuPrinterStatus $_})
+ $out=@{ok=$true;printers=$printers;updatedAt=(Get-Date).ToString('o')}
+ $script:bambuCache=$out;$script:bambuCacheAt=Get-Date;return $out
+}
+
 $listener=[Net.HttpListener]::new();$listener.Prefixes.Add('http://127.0.0.1:8766/');$listener.Start()
 Write-Host 'Gerry Deck en http://127.0.0.1:8766/'
 function Send($res,$bytes,$type){$res.ContentType=$type;$res.Headers.Add('Cache-Control','no-store');$res.OutputStream.Write($bytes,0,$bytes.Length);$res.Close()}
@@ -440,6 +559,8 @@ $f.Close()
    '/tts' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Invoke-PiperTts $obj)}else{Json $res @{ok=$false;error='usa_post'}}}
    '/storage/status' {Json $res (Get-DeckStorage)}
    '/storage/save-memory' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Save-DeckMemory $obj)}else{Json $res @{ok=$false;error='usa_post'}}}
+   '/bambu/status' {Json $res (Get-BambuStatus)}
+   '/bambu/config' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Save-BambuConfig $obj)}else{Json $res (Get-BambuPublicConfig)}}
    '/config' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();
       try{$obj=$body|ConvertFrom-Json;if(-not $obj.version){$obj|Add-Member -NotePropertyName version -NotePropertyValue ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) -Force}
       $obj|Add-Member -NotePropertyName updatedAt -NotePropertyValue (Get-Date).ToString('o') -Force
