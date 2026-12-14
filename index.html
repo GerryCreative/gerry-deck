@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-store"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gerry Deck v5.5 — Muse</title>
+<title>Gerry Deck v5.6 — Muse</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#17172b;--radius:20px;--text:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui;overflow:hidden;height:100vh}
@@ -138,7 +138,7 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 <!-- HOME -->
 <section class="page" id="page-home">
  <div class="card" id="photoCard" style="grid-column:1/4;grid-row:1/7"><img id="photoImg" alt=""></div>
- <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v5.5</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
+ <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v5.6</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
  <div class="card" style="grid-column:4/8;grid-row:3/7" id="shortcutsHome"></div>
  <div class="card" style="grid-column:8/13;grid-row:1/4" id="spotifyHome"></div>
  <div class="card" style="grid-column:8/11;grid-row:4/7;text-align:center">
@@ -255,12 +255,12 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
  <h3>Voz de Muse</h3>
  <label>Motor de voz fluida</label>
 <select id="voiceEngine" onchange="setVoiceEngine(this.value)">
- <option value="piper">Piper en la PC — español femenina, natural</option>
+ <option value="kokoro">Kokoro en la PC — ef_dora, español femenina</option>
  <option value="android">Android — voz femenina del teléfono</option>
  <option value="browser">Navegador / PC — respaldo</option>
 </select>
-<div class="muted" id="piperState">Piper: sin revisar. Si no está listo, uso voz Android femenina.</div><div class="muted" id="voiceDiag">Diagnóstico de voz: toca Probar voz. Reviso Piper, Android, volumen media y autoplay.</div>
-<button onclick="checkPiperStatus(true)">Revisar Piper</button>
+<div class="muted" id="kokoroState">Kokoro ef_dora: sin revisar. Si no está listo, uso voz Android femenina.</div><div class="muted" id="voiceDiag">Diagnóstico de voz: toca Probar voz. Reviso Kokoro, Android, volumen media y autoplay.</div>
+<button onclick="checkKokoroStatus(true)">Revisar Kokoro</button>
 <label>Voz femenina</label><select id="voiceSelect" onchange="setVoice(this.value)"></select>
  <label>Velocidad <span id="voiceRateLabel">0.96</span></label>
  <input type="range" id="voiceRate" min="0.80" max="1.10" step="0.02" value="0.96" oninput="setVoiceRate(this.value)">
@@ -381,7 +381,7 @@ config.deletedCommands=Array.isArray(config.deletedCommands)?config.deletedComma
 config.deletedDefaults=Array.isArray(config.deletedDefaults)?config.deletedDefaults:[];
 config.inbox=Array.isArray(config.inbox)?config.inbox:[];
 config.ollama=Object.assign({enabled:true,model:'qwen2.5:3b'},config.ollama||{});
-config.voiceEngine=config.voiceEngine||'piper';config.wakeWord={enabled:false};config.addresseePatterns=Array.isArray(config.addresseePatterns)?config.addresseePatterns:[];config.voiceRate=config.voiceRate||0.96;config.voicePitch=config.voicePitch||1.03;config.voiceVolume=Math.max(0.3,Math.min(1,+config.voiceVolume||0.8));
+config.voiceEngine=(!config.voiceEngine||config.voiceEngine==='piper')?'kokoro':config.voiceEngine;config.wakeWord={enabled:false};config.addresseePatterns=Array.isArray(config.addresseePatterns)?config.addresseePatterns:[];config.voiceRate=config.voiceRate||0.96;config.voicePitch=config.voicePitch||1.03;config.voiceVolume=Math.max(0.3,Math.min(1,+config.voiceVolume||0.8));
 function saveConfig(){localStorage.setItem('gerryDeckConfig',JSON.stringify(config));}
 async function saveAndSync(){
  config.version=Date.now(); config.updatedAt=new Date().toISOString(); saveConfig();
@@ -469,7 +469,7 @@ async function pullRemoteConfig(){
   if(r.ok)applyConfig(await r.json());}catch(e){}
 }
 setInterval(pullRemoteConfig,2000);
-const DECK_VERSION='5.5';
+const DECK_VERSION='5.6';
 function verNum(v){return String(v).split('.').map(x=>parseInt(x)||0);}
 function verNewer(a,b){let x=verNum(a),y=verNum(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
 async function checkForUpdate(manual){
@@ -955,27 +955,27 @@ function withTimeout(promise,ms,fallback){return Promise.race([Promise.resolve(p
 function voiceLog(msg){uiLogThrottled(msg);}
 function resetListeningState(msg){if(ttsActive||Date.now()<echoMuteUntil){if(msg)voiceLog(msg);return;}speaking=false;clearTimeout(window._ttsT);setMuseAnim(conversationMode?'listening':'sitting');setMuseState(conversationMode?'escuchando…':'Tócame para hablar');if(msg)voiceLog(msg);}
 
-let piperAudio=null,piperUnavailableUntil=0,piperStatusCache=null;
-function voiceEngine(){return config.voiceEngine||'piper';}
+let kokoroAudio=null,kokoroUnavailableUntil=0,kokoroStatusCache=null;
+function voiceEngine(){return (!config.voiceEngine||config.voiceEngine==='piper')?'kokoro':config.voiceEngine;}
 function renderVoiceEngine(){
  let sel=document.getElementById('voiceEngine');if(sel)sel.value=voiceEngine();
- let el=document.getElementById('piperState');
- if(el&&piperStatusCache)el.textContent=piperStatusCache.ok?('Piper listo en la PC · voz '+piperStatusCache.voice):'Piper no listo en la PC; uso voz Android femenina.';
+ let el=document.getElementById('kokoroState');
+ if(el&&kokoroStatusCache)el.textContent=kokoroStatusCache.ok?('Kokoro listo en la PC · voz '+kokoroStatusCache.voice):'Kokoro no listo en la PC; uso voz Android femenina.';
 }
 function setVoiceEngine(v){
- if(!['piper','android','browser'].includes(v))v='piper';
+ if(!['kokoro','android','browser'].includes(v))v='kokoro';
  config.voiceEngine=v;saveConfig();renderVoiceEngine();testVoice();return v;
 }
-async function checkPiperStatus(manual){
- let el=document.getElementById('piperState');
+async function checkKokoroStatus(manual){
+ let el=document.getElementById('kokoroState');
  if(SIM){
-  piperStatusCache=window.__piperMockStatus||{ok:true,installed:true,voiceReady:true,voice:'es_MX-claude-high'};
+  kokoroStatusCache=window.__kokoroMockStatus||{ok:true,installed:true,voiceReady:true,voice:'ef_dora',engine:'kokoro'};
  }else{
-  piperStatusCache=await agent('/tts/status',null,5000);
+  kokoroStatusCache=await agent('/tts/status',null,5000);
  }
- if(el)el.textContent=piperStatusCache&&piperStatusCache.ok?('Piper listo en la PC · voz '+piperStatusCache.voice+' · frases cortas, sin robot'):'Piper no listo en la PC; uso voz Android femenina. Instalarlo requiere tu aprobación.';
- if(manual)logAction(el?el.textContent:'Piper revisado');
- return piperStatusCache;
+ if(el)el.textContent=kokoroStatusCache&&kokoroStatusCache.ok?('Kokoro listo en la PC · voz '+kokoroStatusCache.voice+' · frases cortas, sin robot'):'Kokoro no listo en la PC; uso voz Android femenina. Revisa E:\\GerryDeck\\kokoro.';
+ if(manual)logAction(el?el.textContent:'Kokoro revisado');
+ return kokoroStatusCache;
 }
 function speechChunks(text){
  let clean=cleanForSpeech(text);
@@ -988,37 +988,37 @@ function speechChunks(text){
  if(cur)chunks.push(cur);
  return chunks.length?chunks.slice(0,4):[clean];
 }
-async function speakPiper(text){
+async function speakKokoro(text){
  if(SIM){
-  if(typeof window.__piperMock!=='function')return false;
+  if(typeof window.__kokoroMock!=='function')return false;
   let chunks=speechChunks(text);speaking=true;setMuseState('hablando…');
   for(let chunk of chunks){
-   let r=await withTimeout(window.__piperMock({text:chunk,rate:config.voiceRate||0.96,pitch:config.voicePitch||1.03}),12000,{ok:false,error:'piper_timeout'});
+   let r=await withTimeout(window.__kokoroMock({text:chunk,rate:config.voiceRate||0.96,voice:'ef_dora',lang:'es'}),1000,{ok:false,error:'kokoro_timeout'});
    if(!r||!r.ok){speaking=false;return false;}
    await new Promise(res=>setTimeout(res,30));
   }
   speaking=false;setMuseState('Tócame para hablar');return true;
  }
- if(Date.now()<piperUnavailableUntil)return false;
+ if(Date.now()<kokoroUnavailableUntil)return false;
  let chunks=speechChunks(text);speaking=true;setMuseState('hablando…');
  for(let chunk of chunks){
   if(!speaking)return true;
-  let r=await agent('/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:chunk,rate:config.voiceRate||0.96,pitch:config.voicePitch||1.03})},8000);
+  let r=await agent('/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:chunk,rate:config.voiceRate||0.96,voice:'ef_dora',lang:'es'})},25000);
   if(!r||!r.ok||!r.audio){
-   piperUnavailableUntil=Date.now()+60*1000;piperStatusCache=r||{ok:false};
-   let el=document.getElementById('piperState');if(el)el.textContent='Piper falló: '+((r&&r.error)||'sin respuesta')+((r&&r.detail)?' · '+r.detail:'')+' · uso voz Android femenina.';perfLog('piper error',(r&&r.error)||'sin respuesta');
+   kokoroUnavailableUntil=Date.now()+60*1000;kokoroStatusCache=r||{ok:false};
+   let el=document.getElementById('kokoroState');if(el)el.textContent='Kokoro falló: '+((r&&r.error)||'sin respuesta')+((r&&r.detail)?' · '+r.detail:'')+' · uso voz Android femenina.';perfLog('kokoro error',(r&&r.error)||'sin respuesta');
    speaking=false;return false;
   }
   let played=await withTimeout(new Promise(resolve=>{
-   piperAudio=new Audio('data:'+(r.mime||'audio/wav')+';base64,'+r.audio);
-   piperAudio.volume=ensureVoiceVolume(0.3);piperAudio.muted=false;piperAudio.playbackRate=Math.max(0.95,Math.min(1.08,config.voicePitch||1.03));
-   try{piperAudio.preservesPitch=false;}catch(e){}
-   piperAudio.onended=()=>setTimeout(()=>resolve(true),260);
-   piperAudio.onerror=()=>resolve(false);
-   let pp=piperAudio.play();if(pp&&pp.catch)pp.catch(e=>{setVoiceDiag('Piper generó audio pero autoplay/reproducción falló: '+String(e&&e.message||e)+' · uso Android de inmediato.');resolve(false);});
-   setTimeout(()=>{if(piperAudio&&(piperAudio.paused||piperAudio.currentTime===0)){setVoiceDiag('Piper generó audio pero no avanzó la reproducción · uso Android de inmediato.');resolve(false);}},1800);
+   kokoroAudio=new Audio('data:'+(r.mime||'audio/wav')+';base64,'+r.audio);
+   kokoroAudio.volume=ensureVoiceVolume(0.3);kokoroAudio.muted=false;kokoroAudio.playbackRate=Math.max(0.95,Math.min(1.08,config.voicePitch||1.03));
+   try{kokoroAudio.preservesPitch=false;}catch(e){}
+   kokoroAudio.onended=()=>setTimeout(()=>resolve(true),260);
+   kokoroAudio.onerror=()=>resolve(false);
+   let pp=kokoroAudio.play();if(pp&&pp.catch)pp.catch(e=>{setVoiceDiag('Kokoro generó audio pero autoplay/reproducción falló: '+String(e&&e.message||e)+' · uso Android de inmediato.');resolve(false);});
+   setTimeout(()=>{if(kokoroAudio&&(kokoroAudio.paused||kokoroAudio.currentTime===0)){setVoiceDiag('Kokoro generó audio pero no avanzó la reproducción · uso Android de inmediato.');resolve(false);}},1800);
   }),12000,false);
-  if(!played){piperUnavailableUntil=Date.now()+60*1000;speaking=false;return false;}
+  if(!played){kokoroUnavailableUntil=Date.now()+60*1000;speaking=false;return false;}
  }
  speaking=false;setMuseState('Tócame para hablar');return true;
 }
@@ -1044,10 +1044,10 @@ window.onNativeTtsError=function(msg){setVoiceDiag('Android TTS error: '+String(
 async function speak(text){
  let gen=++speakGen;stopSpeaking();beginTts(text);
  try{
-  if(voiceEngine()==='piper'){
-   let ok=await withTimeout(speakPiper(text),9000,false);if(gen!==speakGen)return false;
+  if(voiceEngine()==='kokoro'){
+   let ok=await withTimeout(speakKokoro(text),SIM?3000:30000,false);if(gen!==speakGen)return false;
    if(ok)return true;
-   voiceLog('Piper tardó o falló; respondo con voz local.');setVoiceDiag('Piper tardó o falló; fallback Android/navegador inmediato.');
+   voiceLog('Kokoro tardó o falló; respondo con voz local.');setVoiceDiag('Kokoro tardó o falló; fallback Android/navegador inmediato.');
    stopSpeaking();beginTts(text);
   }
   if(voiceEngine()==='browser'&&window.MuseTTS){
@@ -1067,7 +1067,7 @@ function speakFallbackAsync(text){
 }
 window.onNativeTtsStarted=function(){if(window.__nativeFallback)window.__nativeFallback.started=true;setVoiceDiag('Android TTS sonando por altavoz del teléfono.');};
 window.onNativeTtsDone=function(){if(window.__ttsDone)window.__ttsDone();};
-function stopSpeaking(){window.__ttsDone=null;window.__nativeFallback=null;speechQueue=[];if(piperAudio){try{piperAudio.pause();piperAudio.currentTime=0;}catch(e){}piperAudio=null;}clearTimeout(window._ttsT);if(window.MuseTTS&&MuseTTS.stop)try{MuseTTS.stop()}catch(e){}if('speechSynthesis' in window)speechSynthesis.cancel();speaking=false;window._speakSince=0;}
+function stopSpeaking(){window.__ttsDone=null;window.__nativeFallback=null;speechQueue=[];if(kokoroAudio){try{kokoroAudio.pause();kokoroAudio.currentTime=0;}catch(e){}kokoroAudio=null;}clearTimeout(window._ttsT);if(window.MuseTTS&&MuseTTS.stop)try{MuseTTS.stop()}catch(e){}if('speechSynthesis' in window)speechSynthesis.cancel();speaking=false;window._speakSince=0;}
 function stopVoice(silent){speakGen++;ttsActive=false;echoMuteUntil=Date.now()+1000;clearTimeout(echoResumeTimer);stopSpeaking();pendingAsk=null;voiceBusy=false;clearPendingPartial();listeningSince=0;listeningDeadline=0;hardCapStop=false;
  if(recognition){try{recognition.stop()}catch(e){} recognition=null;} if(window.MuseSpeech&&MuseSpeech.stop)try{MuseSpeech.stop()}catch(e){}
  if(!silent){setMuseState('Tócame para hablar');voiceLog('Voz detenida, Gerry.');perfLog('detener voz');}
@@ -1504,7 +1504,7 @@ async function sendToMuse(raw){
  let item={id:'inbox-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),text:msg,raw:raw,createdAt:new Date().toISOString(),source:'deck',processed:false};
  config.inbox=Array.isArray(config.inbox)?config.inbox:[];
 config.ollama=Object.assign({enabled:true,model:'qwen2.5:3b'},config.ollama||{});
-config.voiceEngine=config.voiceEngine||'piper';config.wakeWord={enabled:false};config.addresseePatterns=Array.isArray(config.addresseePatterns)?config.addresseePatterns:[];config.voiceRate=config.voiceRate||0.96;config.voicePitch=config.voicePitch||1.03;config.voiceVolume=Math.max(0.3,Math.min(1,+config.voiceVolume||0.8));
+config.voiceEngine=(!config.voiceEngine||config.voiceEngine==='piper')?'kokoro':config.voiceEngine;config.wakeWord={enabled:false};config.addresseePatterns=Array.isArray(config.addresseePatterns)?config.addresseePatterns:[];config.voiceRate=config.voiceRate||0.96;config.voicePitch=config.voicePitch||1.03;config.voiceVolume=Math.max(0.3,Math.min(1,+config.voiceVolume||0.8));
  if(!config.inbox.some(x=>x.id===item.id))config.inbox.push(item);
  config.inbox=config.inbox.slice(-50); saveConfig();
  window.__lastInbox=item;
@@ -1640,7 +1640,7 @@ let ollamaHistory=[];
 try{ollamaHistory=JSON.parse(localStorage.getItem('gerryDeckOllamaHistory')||'[]');if(!Array.isArray(ollamaHistory))ollamaHistory=[];}catch(e){ollamaHistory=[];}
 let ollamaStatusCache=null;
 function ollamaConfig(){config.ollama=Object.assign({enabled:true,model:'qwen2.5:3b'},config.ollama||{});
-config.voiceEngine=config.voiceEngine||'piper';config.wakeWord={enabled:false};config.addresseePatterns=Array.isArray(config.addresseePatterns)?config.addresseePatterns:[];config.voiceRate=config.voiceRate||0.96;config.voicePitch=config.voicePitch||1.03;config.voiceVolume=Math.max(0.3,Math.min(1,+config.voiceVolume||0.8));return config.ollama;}
+config.voiceEngine=(!config.voiceEngine||config.voiceEngine==='piper')?'kokoro':config.voiceEngine;config.wakeWord={enabled:false};config.addresseePatterns=Array.isArray(config.addresseePatterns)?config.addresseePatterns:[];config.voiceRate=config.voiceRate||0.96;config.voicePitch=config.voicePitch||1.03;config.voiceVolume=Math.max(0.3,Math.min(1,+config.voiceVolume||0.8));return config.ollama;}
 function renderOllamaSettings(){
  let c=ollamaConfig();let t=document.getElementById('ollamaToggle');if(t)t.checked=c.enabled!==false;
  let m=document.getElementById('ollamaModel');if(m)m.value=c.model||'qwen2.5:3b';
@@ -2109,7 +2109,7 @@ function museTap(){
  goPage(3);listen();
 }
 renderWakeSettings();
-setTimeout(()=>{checkStorageStatus(false);if(!SIM&&voiceEngine()==='piper')agent('/tts/prewarm',null,30000).then(r=>{let el=document.getElementById('piperState');if(el&&r)el.textContent=r.ok?'Piper precalentado y frases comunes en caché.':'Piper no precalentó: '+((r.status&&r.status.error)||'revisa E:\\GerryDeck\\piper');});},2500);
+setTimeout(()=>{checkStorageStatus(false);if(!SIM&&voiceEngine()==='kokoro')agent('/tts/prewarm',null,120000).then(r=>{let el=document.getElementById('kokoroState');if(el&&r)el.textContent=r.ok?'Kokoro ef_dora precalentado y frases comunes en caché.':'Kokoro no precalentó: '+((r.status&&r.status.error)||'revisa E:\\GerryDeck\\kokoro');});},2500);
 setInterval(()=>checkStorageStatus(false),60000);
 addMsg('Hola, Gerry. Tócame o dime: cotiza llavero 40 gramos 1 hora, pedidos, ventas o pon Queen.','muse');
 
@@ -2586,7 +2586,7 @@ async function saveBambuConfig(){
 }
 loadBambuConfig().then(()=>loadBambuStatus(false));setInterval(()=>loadBambuStatus(false),5000);setInterval(()=>loadBambuConfig(true),3000);
 
-window.__deck={testVoice,playTestTone,realWords,getListeningDeadline:()=>listeningDeadline,LISTEN_MAX_MS,setVoiceDiag,nativeTtsStatus,ensureVoiceVolume,unlockAudio,speakFallback,isEchoTranscript,beginTts,endTts,setVoiceVolume,getEchoMuteUntil:()=>echoMuteUntil,getLastMuseSpoken:()=>lastMuseSpoken,idlePaused,resetIdle,stopSpeaking,getVoicePerfLog:()=>voicePerfLog,getVoiceBusy:()=>voiceBusy,getLastPartial:()=>({text:lastPartialText,mode:lastPartialMode,at:lastPartialAt}),getRecognition:()=>recognition,finalizePartial,schedulePartialFinalize,clearPendingPartial,renderBambuStatus,renderHomePrinters,renderPrintersPage,renderBambuSavedList,formatBambuRemaining,bambuActive,bambuDiagText,renderBambuDiag,testBambuPrinter,testAllBambuPrinters,loadBambuStatus,saveBambuConfig,addBambuPrinter,removeBambuPrinter,getBambuPrinters:()=>bambuPrinters,getBambuLastStatus:()=>bambuLastStatus,mentionsMuse,withTimeout,resetListeningState,checkStorageStatus,saveDeckMemory,deckMemoryPayload,isWakePhrase,classifyAddressee,handleVoicePhrase,setWakeEnabled,startWakeListening,listenConversation,exitConversation,deleteAddresseePattern,learnAddresseePattern,getConversationMode:()=>conversationMode,speakPiper,checkPiperStatus,setVoiceEngine,renderVoiceEngine,speechChunks,ollamaReply,checkOllamaStatus,testOllama,setOllamaEnabled,setOllamaModel,renderOllamaSettings,isConversational,ollamaContext,getOllamaHistory:()=>ollamaHistory,gcFinance,assistantReply,deleteAutomatic,applyConfig,mergeLearned,originLabel,isCancelPhrase,cancelPending,getPendingTeach:()=>pendingTeach,getPendingQuote:()=>pendingQuote,renderKioskStatus,setKioskEnabled,kioskEnabled,renderKiosk,cameraPeerId,cameraCallAllowed,setCameraEnabled,requestCameraPermission,renderCameraPermission,cameraPermissionGranted,openCameraAppSettings,copyCameraCode,regenerateCameraCode,renderCameraSettings,getCameraEnabled:()=>camEnabled,cameraReady,startCameraPeer,startCameraFallback,stopCameraFallback,cameraFallbackKeys,museIdleTick,setMuseAnim,museWave,sendToMuse,bridgeMessage,checkForUpdate,DECK_VERSION,inferRoutineReply,spotifyEnsurePlay,spotifyEnsurePause,seedRoutines,findRoutine,executeRoutine,routineReply,runRoutineBackground,renderRoutines,saveRoutine,editRoutine,deleteRoutine,testRoutine,addRoutineAction,moveRoutineAction,removeRoutineAction,newRoutine,DEFAULT_ROUTINES,isNightHour,showScreensaver,hideScreensaver,playQueueItem,loadQueue,spotifyPlay,spotifyPause,seedDefaultCommands,DEFAULT_LEARNED,splitOrders,museReplyMulti,parseAction,executeAction,findLearned,deleteLearned,renderLearned,calcQuote,parseQuote,tryQuote,quoteFromForm,goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
+window.__deck={testVoice,playTestTone,realWords,getListeningDeadline:()=>listeningDeadline,LISTEN_MAX_MS,setVoiceDiag,nativeTtsStatus,ensureVoiceVolume,unlockAudio,speakFallback,isEchoTranscript,beginTts,endTts,setVoiceVolume,getEchoMuteUntil:()=>echoMuteUntil,getLastMuseSpoken:()=>lastMuseSpoken,idlePaused,resetIdle,stopSpeaking,getVoicePerfLog:()=>voicePerfLog,getVoiceBusy:()=>voiceBusy,getLastPartial:()=>({text:lastPartialText,mode:lastPartialMode,at:lastPartialAt}),getRecognition:()=>recognition,finalizePartial,schedulePartialFinalize,clearPendingPartial,renderBambuStatus,renderHomePrinters,renderPrintersPage,renderBambuSavedList,formatBambuRemaining,bambuActive,bambuDiagText,renderBambuDiag,testBambuPrinter,testAllBambuPrinters,loadBambuStatus,saveBambuConfig,addBambuPrinter,removeBambuPrinter,getBambuPrinters:()=>bambuPrinters,getBambuLastStatus:()=>bambuLastStatus,mentionsMuse,withTimeout,resetListeningState,checkStorageStatus,saveDeckMemory,deckMemoryPayload,isWakePhrase,classifyAddressee,handleVoicePhrase,setWakeEnabled,startWakeListening,listenConversation,exitConversation,deleteAddresseePattern,learnAddresseePattern,getConversationMode:()=>conversationMode,speakKokoro,checkKokoroStatus,setVoiceEngine,renderVoiceEngine,speechChunks,ollamaReply,checkOllamaStatus,testOllama,setOllamaEnabled,setOllamaModel,renderOllamaSettings,isConversational,ollamaContext,getOllamaHistory:()=>ollamaHistory,gcFinance,assistantReply,deleteAutomatic,applyConfig,mergeLearned,originLabel,isCancelPhrase,cancelPending,getPendingTeach:()=>pendingTeach,getPendingQuote:()=>pendingQuote,renderKioskStatus,setKioskEnabled,kioskEnabled,renderKiosk,cameraPeerId,cameraCallAllowed,setCameraEnabled,requestCameraPermission,renderCameraPermission,cameraPermissionGranted,openCameraAppSettings,copyCameraCode,regenerateCameraCode,renderCameraSettings,getCameraEnabled:()=>camEnabled,cameraReady,startCameraPeer,startCameraFallback,stopCameraFallback,cameraFallbackKeys,museIdleTick,setMuseAnim,museWave,sendToMuse,bridgeMessage,checkForUpdate,DECK_VERSION,inferRoutineReply,spotifyEnsurePlay,spotifyEnsurePause,seedRoutines,findRoutine,executeRoutine,routineReply,runRoutineBackground,renderRoutines,saveRoutine,editRoutine,deleteRoutine,testRoutine,addRoutineAction,moveRoutineAction,removeRoutineAction,newRoutine,DEFAULT_ROUTINES,isNightHour,showScreensaver,hideScreensaver,playQueueItem,loadQueue,spotifyPlay,spotifyPause,seedDefaultCommands,DEFAULT_LEARNED,splitOrders,museReplyMulti,parseAction,executeAction,findLearned,deleteLearned,renderLearned,calcQuote,parseQuote,tryQuote,quoteFromForm,goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
 
 // ===== Extensible: herramientas, comandos, preferencias aprendidas, proactividad =====
 config.learned=config.learned||{frequent:{},lastPage:0,voice:true};

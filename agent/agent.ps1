@@ -188,61 +188,90 @@ function Invoke-OllamaChat($obj){
 }
 
 
-# Piper TTS local v4.3: voz espanola en PC, fallback Android en el panel
-function Find-Piper{
- $cands=@()
- $cmd=Get-Command piper -ErrorAction SilentlyContinue;if($cmd){$cands+=$cmd.Source}
- $cands+=@('E:\GerryDeck\piper\piper.exe',(Join-Path $env:LOCALAPPDATA 'GerryDeck\piper\piper.exe'),(Join-Path $env:LOCALAPPDATA 'Programs\piper\piper.exe'),'C:\Program Files\piper\piper.exe')
- foreach($c in $cands){if($c -and (Test-Path $c)){return $c}}
- return ''
+# Kokoro TTS local v5.6: ef_dora en espanol, worker persistente y fallback Android
+function Get-KokoroRoot{
+ if(Test-Path 'E:\'){return 'E:\GerryDeck\kokoro'}
+ return (Join-Path $env:LOCALAPPDATA 'GerryDeck\kokoro')
 }
-function Find-PiperVoice{
- $dirs=@('E:\GerryDeck\piper\voices',(Join-Path $env:LOCALAPPDATA 'GerryDeck\piper\voices'),(Join-Path $env:LOCALAPPDATA 'GerryDeck\voices'),(Join-Path $env:USERPROFILE '.local\share\piper\voices'))
- $files=@()
- foreach($d in $dirs){if(Test-Path $d){$files+=@(Get-ChildItem $d -Filter '*.onnx' -File -ErrorAction SilentlyContinue)}}
- if(-not $files.Count){return ''}
- $pick=$files | Sort-Object @{Expression={if($_.Name -match 'es_MX|claude|female|mujer'){0}elseif($_.Name -match '^es_'){1}else{2}}} | Select-Object -First 1
- return $pick.FullName
+function Get-KokoroPaths{
+ $root=Get-KokoroRoot
+ return @{
+  root=$root
+  python=(Join-Path $root 'venv\Scripts\python.exe')
+  pythonw=(Join-Path $root 'venv\Scripts\pythonw.exe')
+  script=(Join-Path $root 'kokoro_tts.py')
+  model=(Join-Path $root 'models\kokoro-v1.0.onnx')
+  voices=(Join-Path $root 'models\voices-v1.0.bin')
+  cache=(Join-Path $root 'cache')
+  log=(Join-Path $root 'logs\kokoro-worker.log')
+  err=(Join-Path $root 'logs\kokoro-worker.err.log')
+ }
 }
-function Get-PiperStatus{
- $exe=Find-Piper;$voice=Find-PiperVoice
- return @{ok=[bool]($exe -and $voice);installed=[bool]$exe;voiceReady=[bool]$voice;exe=$exe;voicePath=$voice;voice=$(if($voice){[IO.Path]::GetFileNameWithoutExtension($voice)}else{''});error=$(if($exe -and $voice){''}elseif(-not $exe){'piper_no_instalado_en_E_ni_PC'}else{'voz_piper_no_descargada_en_E_ni_PC'})}
+function Get-KokoroWorkerStatus{
+ try{return Invoke-RestMethod -Uri 'http://127.0.0.1:8767/status' -Method Get -TimeoutSec 2}catch{return $null}
 }
-function Get-PiperCacheDir{
- $base=if(Test-Path 'E:\'){'E:\GerryDeck\piper-cache'}else{Join-Path $env:LOCALAPPDATA 'GerryDeck\piper-cache'}
- New-Item -ItemType Directory -Force $base | Out-Null;return $base
+function Get-KokoroStatus{
+ $paths=Get-KokoroPaths
+ $installed=(Test-Path $paths.python) -and (Test-Path $paths.script)
+ $voiceReady=(Test-Path $paths.model) -and (Test-Path $paths.voices)
+ $worker=Get-KokoroWorkerStatus
+ if($worker -and $worker.ok){return $worker}
+ $error=if(-not $installed){'kokoro_no_instalado_en_E'}elseif(-not $voiceReady){'modelo_kokoro_no_descargado_en_E'}else{'kokoro_worker_no_responde'}
+ return @{ok=$false;installed=[bool]$installed;voiceReady=[bool]$voiceReady;engine='kokoro';voice='ef_dora';lang='es';root=$paths.root;python=$paths.python;script=$paths.script;modelPath=$paths.model;voicesPath=$paths.voices;cachePath=$paths.cache;error=$error}
 }
-function Invoke-PiperTts($obj){
+function Ensure-KokoroWorker{
+ $worker=Get-KokoroWorkerStatus
+ if($worker -and $worker.ok){return $worker}
+ $paths=Get-KokoroPaths
+ if(-not ((Test-Path $paths.python) -and (Test-Path $paths.script) -and (Test-Path $paths.model) -and (Test-Path $paths.voices))){
+  return Get-KokoroStatus
+ }
+ foreach($d in @($paths.root,(Join-Path $paths.root 'models'),$paths.cache,(Join-Path $paths.root 'logs'))){New-Item -ItemType Directory -Force $d | Out-Null}
+ # Si quedo un worker viejo trabado en 8767, cerrarlo antes de arrancar el nuevo.
+ Get-NetTCPConnection -LocalPort 8767 -State Listen -ErrorAction SilentlyContinue |
+  Select-Object -ExpandProperty OwningProcess -Unique |
+  ForEach-Object {if($_ -ne $PID){Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue}}
+ $exe=if(Test-Path $paths.pythonw){$paths.pythonw}else{$paths.python}
+ $args=@('-u',('"'+$paths.script+'"'),'--root',('"'+$paths.root+'"'),'--model',('"'+$paths.model+'"'),'--voices',('"'+$paths.voices+'"'),'--cache',('"'+$paths.cache+'"'),'--port','8767')
+ Start-Process -FilePath $exe -ArgumentList $args -WindowStyle Hidden -RedirectStandardOutput $paths.log -RedirectStandardError $paths.err | Out-Null
+ for($i=0;$i -lt 60;$i++){
+  Start-Sleep -Milliseconds 500
+  $worker=Get-KokoroWorkerStatus
+  if($worker -and $worker.ok){return $worker}
+ }
+ $status=Get-KokoroStatus
+ $tail=''
+ if(Test-Path $paths.err){try{$tail=((Get-Content $paths.err -Tail 8 -ErrorAction SilentlyContinue) -join ' | ')}catch{}}
+ if($tail){$status.detail=$tail}
+ return $status
+}
+function Invoke-KokoroTts($obj){
  $sw=[Diagnostics.Stopwatch]::StartNew()
- $status=Get-PiperStatus
- if(-not $status.ok){return @{ok=$false;installed=$status.installed;voiceReady=$status.voiceReady;exe=$status.exe;voicePath=$status.voicePath;error=$status.error;detail='Busque Piper y voz en E:\GerryDeck\piper y en la PC.';ms=$sw.ElapsedMilliseconds}}
+ $status=Ensure-KokoroWorker
+ if(-not $status.ok){
+  return @{ok=$false;installed=$status.installed;voiceReady=$status.voiceReady;engine='kokoro';voice='ef_dora';root=$status.root;modelPath=$status.modelPath;voicesPath=$status.voicesPath;error=$status.error;detail=[string]$status.detail;ms=$sw.ElapsedMilliseconds}
+ }
  $text=[string]$obj.text;if($text.Length -gt 600){$text=$text.Substring(0,600)}
- if(-not $text.Trim()){return @{ok=$false;error='sin_texto';ms=0}}
- $rate=[double]($obj.rate);if($rate -lt 0.8){$rate=0.8};if($rate -gt 1.1){$rate=1.1}
- $lengthScale=[math]::Round(1/$rate,3)
- $sha=[Security.Cryptography.SHA256]::Create();$hash=([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($status.voice+'|'+$lengthScale+'|'+$text)))).Replace('-','').ToLower()
- $cache=Join-Path (Get-PiperCacheDir) ($hash+'.wav')
- if(Test-Path $cache){$b64=[Convert]::ToBase64String([IO.File]::ReadAllBytes($cache));return @{ok=$true;cached=$true;voice=$status.voice;exe=$status.exe;voicePath=$status.voicePath;audio=$b64;mime='audio/wav';error='';ms=$sw.ElapsedMilliseconds}}
- $tmp=Join-Path $env:TEMP ('gerry-piper-'+[guid]::NewGuid().ToString('N')+'.wav')
- $errFile=$tmp+'.err'
+ if(-not $text.Trim()){return @{ok=$false;engine='kokoro';voice='ef_dora';error='sin_texto';ms=0}}
+ $rate=0.96;try{$rate=[double]$obj.rate}catch{}
+ if($rate -lt 0.8){$rate=0.8};if($rate -gt 1.1){$rate=1.1}
  try{
-  $exe=Find-Piper;$voice=Find-PiperVoice
-  $psi=[Diagnostics.ProcessStartInfo]::new();$psi.FileName=$exe;$psi.Arguments='--model "'+$voice+'" --output_file "'+$tmp+'" --length_scale '+$lengthScale
-  $psi.UseShellExecute=$false;$psi.RedirectStandardInput=$true;$psi.RedirectStandardError=$true;$psi.CreateNoWindow=$true
-  $proc=[Diagnostics.Process]::Start($psi);$proc.StandardInput.WriteLine($text);$proc.StandardInput.Close()
-  if(-not $proc.WaitForExit(8000)){try{$proc.Kill()}catch{};return @{ok=$false;error='piper_timeout_8s';detail='Piper tardo mas de 8 segundos en '+$exe;exe=$exe;voicePath=$voice;ms=$sw.ElapsedMilliseconds}}
-  $stderr=$proc.StandardError.ReadToEnd()
-  if($proc.ExitCode -ne 0 -or -not (Test-Path $tmp)){return @{ok=$false;error='piper_error_'+$proc.ExitCode;detail=$stderr.Trim();exe=$exe;voicePath=$voice;ms=$sw.ElapsedMilliseconds}}
-  Copy-Item $tmp $cache -Force -ErrorAction SilentlyContinue
-  $b64=[Convert]::ToBase64String([IO.File]::ReadAllBytes($tmp))
-  return @{ok=$true;cached=$false;installed=$true;voiceReady=$true;voice=$status.voice;exe=$exe;voicePath=$voice;audio=$b64;mime='audio/wav';error='';ms=$sw.ElapsedMilliseconds}
- }catch{return @{ok=$false;error='piper_error';detail=$_.Exception.Message;ms=$sw.ElapsedMilliseconds}}
- finally{Remove-Item $tmp,$errFile -Force -ErrorAction SilentlyContinue}
+  $payload=@{text=$text;rate=$rate}|ConvertTo-Json -Compress
+  $r=Invoke-RestMethod -Uri 'http://127.0.0.1:8767/tts' -Method Post -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($payload)) -TimeoutSec 25
+  if(-not $r.ms){$r|Add-Member -NotePropertyName ms -NotePropertyValue $sw.ElapsedMilliseconds -Force}
+  return $r
+ }catch{
+  return @{ok=$false;engine='kokoro';voice='ef_dora';error='kokoro_worker_error';detail=$_.Exception.Message;ms=$sw.ElapsedMilliseconds}
+ }
 }
-function Start-PiperPrewarm{
- $phrases=@('Aquí estoy, Gerry.','Va, lo cancelo.','Listo, Gerry.','Te escucho, Gerry.','Bueno, vamos a trabajar.','Vale, cuídate.')
- $results=@();foreach($ph in $phrases){$r=Invoke-PiperTts @{text=$ph;rate=0.96};$results+=@{text=$ph;ok=[bool]$r.ok;cached=[bool]$r.cached;ms=$r.ms;error=[string]$r.error}}
- return @{ok=[bool]($results | Where-Object {$_.ok});phrases=$results;status=(Get-PiperStatus)}
+function Start-KokoroPrewarm{
+ $status=Ensure-KokoroWorker
+ if(-not $status.ok){return @{ok=$false;engine='kokoro';voice='ef_dora';phrases=@();status=$status}}
+ try{
+  return Invoke-RestMethod -Uri 'http://127.0.0.1:8767/prewarm' -Method Post -ContentType 'application/json' -Body '{}' -TimeoutSec 120
+ }catch{
+  return @{ok=$false;engine='kokoro';voice='ef_dora';phrases=@();status=(Get-KokoroStatus);error='kokoro_prewarm_error';detail=$_.Exception.Message}
+ }
 }
 
 
@@ -268,7 +297,7 @@ function Get-DeckStorage{
  }
  $connected=[bool]$chosen
  $root=if($connected){$chosen}else{Join-Path $localRoot 'memoria-local'}
- foreach($sub in @('','ollama-models','piper','piper\voices','memoria','respaldo','conversaciones')){
+ foreach($sub in @('','ollama-models','kokoro','kokoro\models','kokoro\cache','kokoro\logs','memoria','respaldo','conversaciones')){
   $dir=if($sub){Join-Path $root $sub}else{$root}
   New-Item -ItemType Directory -Force $dir | Out-Null
  }
@@ -329,10 +358,10 @@ function Save-BambuConfig($obj){
  $path=Get-BambuConfigPath;$dir=Split-Path -Parent $path;New-Item -ItemType Directory -Force $dir|Out-Null
  @{printers=$clean;updatedAt=(Get-Date).ToString('o')}|ConvertTo-Json -Depth 5|Out-File $path -Encoding utf8
  $script:bambuCache=$null
- $savedAt=(Get-Date).ToString('o');return @{ok=$true;version='5.5';updatedAt=$savedAt;count=$clean.Count;printers=@($clean|ForEach-Object{@{name=$_.name;ip=$_.ip;serial=$_.serial;accessCodeSet=[bool]$_.accessCode}});stored=$path}
+ $savedAt=(Get-Date).ToString('o');return @{ok=$true;version='5.6';updatedAt=$savedAt;count=$clean.Count;printers=@($clean|ForEach-Object{@{name=$_.name;ip=$_.ip;serial=$_.serial;accessCodeSet=[bool]$_.accessCode}});stored=$path}
 }
 function Get-BambuPublicConfig{
- $path=Get-BambuConfigPath;$updatedAt='';if(Test-Path $path){try{$updatedAt=[string](Get-Content $path -Raw|ConvertFrom-Json).updatedAt}catch{}};return @{ok=$true;version='5.5';updatedAt=$updatedAt;stored=$path;printers=@(Read-BambuConfig|ForEach-Object{@{name=[string]$_.name;ip=[string]$_.ip;serial=[string]$_.serial;accessCodeSet=[bool]$_.accessCode}})}
+ $path=Get-BambuConfigPath;$updatedAt='';if(Test-Path $path){try{$updatedAt=[string](Get-Content $path -Raw|ConvertFrom-Json).updatedAt}catch{}};return @{ok=$true;version='5.6';updatedAt=$updatedAt;stored=$path;printers=@(Read-BambuConfig|ForEach-Object{@{name=[string]$_.name;ip=[string]$_.ip;serial=[string]$_.serial;accessCodeSet=[bool]$_.accessCode}})}
 }
 function ConvertTo-MqttBytes($text){return [Text.Encoding]::UTF8.GetBytes([string]$text)}
 function New-MqttString($text){$b=ConvertTo-MqttBytes $text;return [byte[]](@([byte]($b.Length -shr 8),[byte]($b.Length -band 255))+$b)}
@@ -659,9 +688,9 @@ $f.Close()
      elseif(Test-Path $cameraIdPath){$id=(Get-Content $cameraIdPath -Raw).Trim();Json $res @{id=$id}}else{Json $res @{id=''}}}
    '/ollama/status' {$model=$req.QueryString['model'];Json $res (Get-OllamaStatus $model)}
    '/ollama/chat' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Invoke-OllamaChat $obj)}else{Json $res @{ok=$false;error='usa_post'}}}
-   '/tts/status' {Json $res (Get-PiperStatus)}
-   '/tts/prewarm' {Json $res (Start-PiperPrewarm)}
-   '/tts' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Invoke-PiperTts $obj)}else{Json $res @{ok=$false;error='usa_post'}}}
+   '/tts/status' {Json $res (Ensure-KokoroWorker)}
+   '/tts/prewarm' {Json $res (Start-KokoroPrewarm)}
+   '/tts' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Invoke-KokoroTts $obj)}else{Json $res @{ok=$false;error='usa_post'}}}
    '/storage/status' {Json $res (Get-DeckStorage)}
    '/storage/save-memory' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Save-DeckMemory $obj)}else{Json $res @{ok=$false;error='usa_post'}}}
    '/bambu/status' {Json $res (Get-BambuStatus ($req.QueryString['force'] -eq '1'))}

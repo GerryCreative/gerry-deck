@@ -115,13 +115,20 @@ Simulación test_deck.js: 49/49 PASS. Pausa+bloquea, Queen+volumen80+MakerWorld,
 - [x] Watchdog/logs si no llega final o no hay frase.
 
 ## v5.4 voz audible + silencio 5 s
-- [x] Piper: si genera audio pero autoplay/reproducción falla, fallback Android/navegador inmediato; error visible en Diagnóstico de voz.
+- [x] Kokoro: si genera audio pero autoplay/reproducción falla, fallback Android/navegador inmediato; error visible en Diagnóstico de voz.
 - [x] Android TTS: estado listo/error, volumen media STREAM_MUSIC (si está en 0 sube a 60%), foco de audio, KEY_PARAM_STREAM y callback de error a navegador.
 - [x] Probar voz desbloquea audio, asegura volumen de voz >=80% y muestra motor/volumen media.
 - [x] Si Gerry deja de hablar, a los 5 s de silencio Muse deja de escuchar, procesa y responde; sin frase cierra a los 5 s y vuelve normal sin responder.
-- [ ] Probar en cel/PC reales: Probar voz, Piper y frase tras toque.
+- [ ] Probar en cel/PC reales: Probar voz, Kokoro ef_dora y frase tras toque.
 
 ## v5.5 escucha máximo 8 s + voz audible
 - Escucha solo al tocar; máximo 8 s total aunque haya música/ruido (JS + Android).
 - Parciales sin palabras o repetidos no reinician el silencio; 5 s de silencio real finaliza.
-- Probar voz: tono 880 Hz + voz, ruta altavoz del teléfono, volumen media visible, error exacto Android/Piper, fallback si no arranca sonido.
+- Probar voz: tono 880 Hz + voz, ruta altavoz del teléfono, volumen media visible, error exacto Android/Kokoro, fallback si no arranca sonido.
+
+## v5.6 Kokoro ef_dora en vez de Piper
+- [x] Kokoro es el motor principal; configuración anterior `piper` migra a `kokoro`.
+- [x] Worker persistente local en 127.0.0.1:8767, voz `ef_dora`, idioma `es`, caché WAV y precalentado de frases comunes.
+- [x] Entorno/modelo/caché en `E:\GerryDeck\kokoro` cuando el disco E está conectado; respaldo local si no está.
+- [x] Si Kokoro tarda, falla o el audio no arranca, fallback Android/navegador con error visible.
+- [ ] Probar en PC/cel reales: setup44 genera una frase real, Probar voz se oye por altavoz y el deck muestra v5.6.

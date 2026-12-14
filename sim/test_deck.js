@@ -77,7 +77,7 @@ eval(js);
  let delIdx=items.find(m=>m[1]==='modo prueba xyz');
  window.__deck.deleteLearned(+delIdx[2]);
  checks.push(['borrar aprendido',!learnedList.innerHTML.includes('modo prueba xyz')]);
- checks.push(['version v5.5 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v5.5</b>')&&window.__deck.DECK_VERSION==='5.5']);
+ checks.push(['version v5.6 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v5.6</b>')&&window.__deck.DECK_VERSION==='5.6']);
  checks.push(['now-playing parse playing numerico',html.includes('d.status==4')&&html.includes('setInterval(loadNowPlaying,2500)')]);
  let agentPs=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/agent/agent.ps1','utf8');
  checks.push(['agente enumera sesiones Spotify playing',agentPs.includes('GetSessions()')&&agentPs.includes('PlaybackStatus -eq 4')&&agentPs.includes('Await-WinRT')]);
@@ -336,7 +336,7 @@ checks.push(['v3.5 codigo regenerado cambia y formato',camId2!==camId&&/^gerry-d
  let a7=await window.__deck.museReply('qué rutinas tengo');
  checks.push(['v4.2 rutinas lista',a7.includes('Ya me voy')]);
 
- // v4.3 Ollama conversacional + Piper voz fluida (mock)
+ // v5.6 Ollama conversacional + Kokoro ef_dora voz fluida (mock)
  let ollamaCalls=[];
  window.__ollamaMock=async(req)=>{ollamaCalls.push(req);return {ok:true,model:req.model,reply:'Claro, Gerry. Te converso fluido con tus datos: caja $275 y fondo de material $205.'};};
  checks.push(['v4.3 ollama UI personalizar',html.includes('Ollama conversacional')&&html.includes('qwen2.5:3b')&&html.includes('llama3.2:3b')&&html.includes('Probar conversación')]);
@@ -353,17 +353,17 @@ checks.push(['v3.5 codigo regenerado cambia y formato',camId2!==camId&&/^gerry-d
  window.__ollamaMockStatus={ok:true,installed:true,models:['qwen2.5:3b'],recommended:'qwen2.5:3b',ramGB:16};
  let ost=await window.__deck.checkOllamaStatus(true);
  checks.push(['v4.3 estado ollama modelo ram',ost.installed&&ollamaState.textContent.includes('qwen2.5:3b')]);
- checks.push(['v4.3 piper UI selector voces',html.includes('Piper en la PC')&&html.includes('voiceEngine')&&html.includes('Revisar Piper')]);
- checks.push(['v4.3 agente piper endpoint',agentPs.includes("'/tts'")&&agentPs.includes('Invoke-PiperTts')&&agentPs.includes('--length_scale')]);
- let piperChunks=[];
- window.__piperMock=async(req)=>{piperChunks.push(req);return {ok:true,audio:'UklGRg==',mime:'audio/wav'};};
- window.__deck.setVoiceEngine('piper');
+ checks.push(['v5.6 kokoro UI selector voces',html.includes('Kokoro en la PC — ef_dora')&&html.includes('voiceEngine')&&html.includes('Revisar Kokoro')&&!html.includes('Piper en la PC')]);
+ checks.push(['v5.6 agente kokoro endpoint',agentPs.includes("'/tts'")&&agentPs.includes('Invoke-KokoroTts')&&agentPs.includes('ef_dora')&&agentPs.includes('8767')]);
+ let kokoroChunks=[];
+ window.__kokoroMock=async(req)=>{kokoroChunks.push(req);return {ok:true,audio:'UklGRg==',mime:'audio/wav'};};
+ checks.push(['v5.6 config piper migra kokoro',window.__deck.setVoiceEngine('piper')==='kokoro']);
  await window.__deck.speak('Hola, Gerry. Así te hablo con calma. ¿Qué hacemos hoy?');
- checks.push(['v4.3 piper frases cortas velocidad tono',piperChunks.length>=2&&piperChunks[0].rate===0.96&&piperChunks[0].pitch===1.03]);
- window.__piperMock=async()=>({ok:false,error:'piper_no_instalado'});
+ checks.push(['v5.6 kokoro frases cortas ef_dora es',kokoroChunks.length>=2&&kokoroChunks[0].rate===0.96&&kokoroChunks[0].voice==='ef_dora'&&kokoroChunks[0].lang==='es']);
+ window.__kokoroMock=async()=>({ok:false,error:'kokoro_no_instalado'});
  global.__spoken='';
  await window.__deck.speak('Respaldo de voz, Gerry.');
- checks.push(['v4.3 piper fallback voz actual',String(global.__spoken).includes('Respaldo de voz')]);
+ checks.push(['v5.6 kokoro fallback voz actual',String(global.__spoken).includes('Respaldo de voz')]);
 
  // v4.3 wake + destinatario
  checks.push(['v5.2 sin activacion por palabras solo toque',html.includes('Voz al tocarme')&&html.includes('Sin escucha continua. Tócame para hablar.')&&!html.includes('id="wakeToggle"')&&html.includes('Patrones que aprendí de ti')]);
@@ -416,10 +416,10 @@ checks.push(['v3.5 codigo regenerado cambia y formato',camId2!==camId&&/^gerry-d
  window.__ollamaMock=()=>new Promise(()=>{});
  let slow=await window.__deck.askMuse('¿qué opinas de una idea nueva para vender más llaveros en negocios?');
  checks.push(['v4.4 ollama timeout fallback local',String(slow).includes('Aquí estoy')]);
- window.__piperMock=()=>new Promise(()=>{});
+ window.__kokoroMock=()=>new Promise(()=>{});
  global.__spoken='';
- await window.__deck.speak('Prueba de voz con Piper trabado.');
- checks.push(['v4.4 piper timeout fallback local',String(global.__spoken).includes('Piper trabado')]);
+ await window.__deck.speak('Prueba de voz con Kokoro trabado.');
+ checks.push(['v5.6 kokoro timeout fallback local',String(global.__spoken).includes('Kokoro trabado')]);
  window.__deck.exitConversation('test');
 
  // v4.4 reconocimiento nativo Android
@@ -429,7 +429,7 @@ checks.push(['v3.5 codigo regenerado cambia y formato',camId2!==camId&&/^gerry-d
  checks.push(['v4.4 android SpeechRecognizer puente',mainKt44.includes('SpeechRecognizer.createSpeechRecognizer')&&mainKt44.includes('MuseSpeech')&&mainKt44.includes('EXTRA_PARTIAL_RESULTS')]);
  checks.push(['v4.4 android escucha continua reinicia',mainKt44.includes('scheduleSpeechRestart')&&mainKt44.includes('speechContinuous')&&mainKt44.includes('ERROR_NO_MATCH')]);
  checks.push(['v4.4 android permiso microfono callback',mainKt44.includes('onNativeSpeechPermission')&&manifest44.includes('RECORD_AUDIO')&&manifest44.includes('android.speech.RecognitionService')]);
- checks.push(['v5.5 apk version 55',gradle44.includes('versionCode 55')&&gradle44.includes("versionName '5.5'")]);
+ checks.push(['v5.6 apk version 56',gradle44.includes('versionCode 56')&&gradle44.includes("versionName '5.6'")]);
  let nativeStarts=[];
  window.MuseSpeech={hasPermission:()=>true,requestPermission:()=>{},start:(mode,cont)=>{nativeStarts.push([mode,cont]);return true;},stop:()=>{nativeStarts.push(['stop',false]);}};
  window.__deck.stopVoice();window.__deck.exitConversation('test');window.__deck.setWakeEnabled(false);window.__deck.setWakeEnabled(true);await new Promise(r=>setTimeout(r,1150));
@@ -452,7 +452,7 @@ checks.push(['v3.5 codigo regenerado cambia y formato',camId2!==camId&&/^gerry-d
  checks.push(['v5.1 bambu guardadas lista sin barra superior',html.includes('bambuSavedList')&&html.includes('Impresoras guardadas')&&!html.includes('#bambuBar{')&&html.includes('conectada · en reposo')]);
  checks.push(['v5.1 home imprimiendo 3+3 y ventana impresoras',html.includes('Imprimiendo')&&html.includes('homePrintGrid')&&!html.includes('page-printers')&&html.includes('setHomeCardView')&&html.includes('desliza')&&html.includes('Impresoras guardadas')&&html.includes('conectada · en reposo')]);
  checks.push(['v5.1 gesto widget no cambia ventana',html.includes('#shortcutsHome{touch-action:pan-y')&&html.includes('bindHomeCardSwipe')&&html.includes('e.stopPropagation()')&&html.includes('setPointerCapture')&&html.includes('Math.abs(dx)>48')&&html.includes('homeCardTrack')&&html.includes("closest('#shortcutsHome")]);
-checks.push(['v5.1 sync impresora pc telefono confirmacion',html.includes("/bambu/config?v=")&&html.includes('sincronizadas desde la PC')&&aj.includes('Guardar impresoras')&&aj.includes('confirmadas')&&agentPs.includes("version='5.5'")]);
+checks.push(['v5.1 sync impresora pc telefono confirmacion',html.includes("/bambu/config?v=")&&html.includes('sincronizadas desde la PC')&&aj.includes('Guardar impresoras')&&aj.includes('confirmadas')&&agentPs.includes("version='5.6'")]);
 checks.push(['v5.1 bambu sync pc deck segundos',html.includes('loadBambuConfig(true),3000')&&html.includes('loadBambuStatus(false),5000')&&html.includes('guardadas y sincronizadas al deck')]);
  checks.push(['v5.1 paneles completos snap accesos ocultos',html.includes('.homeCardTrack{display:flex;width:200%')&&html.includes('flex:0 0 50%')&&html.includes('aria-hidden')&&html.includes('visibility:hidden')&&html.includes('data-home-panel="printers"')]);
  checks.push(['bambu config personalizar sin codigo publico',html.includes('Impresoras Bambu Lab')&&html.includes('8883')&&html.includes('nunca en la configuración pública')&&html.includes('modo solo LAN desconecta')]);
@@ -480,7 +480,7 @@ checks.push(['v5.1 bambu sync pc deck segundos',html.includes('loadBambuConfig(t
  window.__deck.stopVoice();window.__deck.exitConversation('test');window.__deck.setWakeEnabled(false);delete window.MuseSpeech;
  let agent46=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/agent/agent.ps1','utf8');
  checks.push(['v4.6 disco E explicito sin tipo removible',agent46.includes("Test-Path 'E:\\'")&&agent46.includes("$chosen='E:\\GerryDeck'")]);
- checks.push(['v4.6 piper rutas E cache prewarm timeout',agent46.includes('E:\\GerryDeck\\piper\\piper.exe')&&agent46.includes('piper-cache')&&agent46.includes('/tts/prewarm')&&agent46.includes('piper_timeout_8s')]);
+ checks.push(['v5.6 kokoro rutas E cache prewarm worker',agent46.includes('E:\\GerryDeck\\kokoro')&&agent46.includes("Join-Path $root 'cache'")&&agent46.includes('/tts/prewarm')&&agent46.includes('Ensure-KokoroWorker')&&agent46.includes('kokoro_tts.py')]);
  checks.push(['v4.8 auto-home 20s todas ventanas interaccion reinicia',html.includes('AUTO_HOME_MS=20000')&&html.includes('},AUTO_HOME_MS);')&&html.includes("'pointermove'")&&html.includes("'mousemove'")&&html.includes("'input'")&&!html.includes('voiceBusy||curPage===5')]);
 
  // v4.7 eco: no escucharse sola
@@ -496,7 +496,7 @@ checks.push(['v5.1 bambu sync pc deck segundos',html.includes('loadBambuConfig(t
  await new Promise(r=>setTimeout(r,1150));
  checks.push(['v4.7 similitud respuesta propia ignorada',window.__deck.isEchoTranscript('no se que es eso todavia que quieres que haga')===true]);
  checks.push(['v4.7 frase usuario distinta no eco',window.__deck.isEchoTranscript('sube el volumen al ochenta')===false]);
- checks.push(['v4.7 volumen voz configurable',window.__deck.setVoiceVolume(0.8)===0.8&&html.includes('Volumen de mi voz')&&html.includes('piperAudio.volume')]);
+ checks.push(['v4.7 volumen voz configurable',window.__deck.setVoiceVolume(0.8)===0.8&&html.includes('Volumen de mi voz')&&html.includes('kokoroAudio.volume')]);
  let mainKt47=fs.readFileSync('android/app/src/main/java/mx/gerrycreative/deck/MainActivity.kt','utf8');
  checks.push(['v4.7 android pausa eco volumen done',mainKt47.includes('pauseForTts')&&mainKt47.includes('speechPausedForTts')&&mainKt47.includes('KEY_PARAM_VOLUME')&&mainKt47.includes('onNativeTtsDone')&&mainKt47.includes('postDelayed({ speechPausedForTts = false }, 1000)')]);
  window.__deck.stopVoice();delete window.MuseSpeech;
@@ -528,7 +528,7 @@ checks.push(['v5.1 bambu sync pc deck segundos',html.includes('loadBambuConfig(t
  // v5.4 TTS diagnóstico/fallback/volumen
  let mainKt54=fs.readFileSync('android/app/src/main/java/mx/gerrycreative/deck/MainActivity.kt','utf8');
  checks.push(['v5.4 android volumen media foco stream error status',mainKt54.includes('STREAM_MUSIC')&&mainKt54.includes('ensureMediaVolumeAndFocus')&&mainKt54.includes('KEY_PARAM_STREAM')&&mainKt54.includes('onNativeTtsError')&&mainKt54.includes('fun status()')&&mainKt54.includes('mediaVolume')]);
- checks.push(['v5.4 piper autoplay falla fallback inmediato',html.includes('autoplay/reproducción falló')&&html.includes('piperUnavailableUntil=Date.now()+60*1000')&&html.includes('withTimeout(speakPiper(text),9000,false)')]);
+ checks.push(['v5.6 kokoro autoplay falla fallback inmediato',html.includes('Kokoro generó audio pero autoplay/reproducción falló')&&html.includes('kokoroUnavailableUntil=Date.now()+60*1000')&&html.includes('withTimeout(speakKokoro(text),SIM?3000:30000,false)')]);
  checks.push(['v5.4 boton probar voz diagnostico visible',html.includes('id="voiceDiag"')&&html.includes('onclick="testVoice()">Probar voz')&&html.includes('volumen media')]);
  window.MuseTTS={speak:()=>{throw new Error('no debe usarse')},stop:()=>{},ready:()=>false,status:()=>JSON.stringify({ready:false,error:'motor no listo',mediaVolume:0,mediaMax:15})};
  global.__spoken='';window.__deck.speakFallback('Respaldo inmediato navegador.',()=>{});
@@ -554,6 +554,9 @@ checks.push(['v5.1 bambu sync pc deck segundos',html.includes('loadBambuConfig(t
  window.__deck.schedulePartialFinalize('♪ eh','manual');
  checks.push(['v5.5 parcial ruido no mueve silencio',window.__deck.getLastPartial().at===at55&&window.__deck.getLastPartial().text==='hola muse']);
  window.__deck.clearPendingPartial();window.__deck.stopVoice();
+ let kokoroPy=fs.readFileSync('agent/kokoro_tts.py','utf8');
+ checks.push(['v5.6 worker kokoro ef_dora cache prewarm',kokoroPy.includes('VOICE = "ef_dora"')&&kokoroPy.includes('LANG = "es"')&&kokoroPy.includes('COMMON_PHRASES')&&kokoroPy.includes('cache_file')&&kokoroPy.includes('127.0.0.1')]);
+ checks.push(['v5.6 sin piper principal',!html.includes('Piper en la PC')&&!agentPs.toLowerCase().includes('piper')]);
  console.log(checks.map(c=>(c[1]?'PASS ':'FAIL ')+c[0]).join('\n'));
  console.log('TOTAL',checks.filter(c=>c[1]).length+'/'+checks.length);
 process.exit(0);})();
