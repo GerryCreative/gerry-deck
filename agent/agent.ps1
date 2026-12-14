@@ -1,4 +1,6 @@
-# Gerry Deck Agent — solo 127.0.0.1, whitelist, sin puertos publicos
+param([switch]$Worker)
+# Gerry Deck Agent v5.9 concurrente — solo 127.0.0.1, whitelist, sin puertos publicos
+$script:DeckAgentPath=$MyInvocation.MyCommand.Path
 $ErrorActionPreference='SilentlyContinue'
 $root=Split-Path -Parent $MyInvocation.MyCommand.Path
 $panel=Join-Path (Split-Path -Parent $root) 'index.html'
@@ -153,7 +155,7 @@ function Get-OllamaStatus($model){
  $ram=Get-OllamaRamGB
  $recommended=if($ram -ge 8){'qwen2.5:3b'}else{'llama3.2:3b'}
  try{
-  $tags=Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/tags' -Method Get -TimeoutSec 3
+  $tags=Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/tags' -Method Get -TimeoutSec 2
   $models=@($tags.models | ForEach-Object {$_.name})
   $ready=@($models | Where-Object {$_ -eq $model -or $_ -like "$model*"}).Count -gt 0
   return @{ok=$true;installed=$true;model=$model;modelReady=$ready;models=$models;recommended=$recommended;ramGB=$ram;error=''}
@@ -176,9 +178,9 @@ function Invoke-OllamaChat($obj){
   if($content){$messages+=@{role=$role;content=$content}}
  }
  if($messages.Count -eq 0){return @{ok=$false;model=$model;error='sin_mensaje'}}
- $payload=@{model=$model;messages=$messages;stream=$false;options=@{temperature=0.7;num_predict=220}} | ConvertTo-Json -Depth 8
+ $payload=@{model=$model;messages=$messages;stream=$false;options=@{temperature=0.7;num_predict=160}} | ConvertTo-Json -Depth 8
  try{
-  $r=Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/chat' -Method Post -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($payload)) -TimeoutSec 90
+  $r=Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/chat' -Method Post -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($payload)) -TimeoutSec 15
   $reply=[string]$r.message.content
   if(-not $reply){return @{ok=$false;model=$model;error='respuesta_vacia'}}
   return @{ok=$true;installed=$true;model=$model;reply=$reply.Trim();error=''}
@@ -208,7 +210,7 @@ function Get-KokoroPaths{
  }
 }
 function Get-KokoroWorkerStatus{
- try{return Invoke-RestMethod -Uri 'http://127.0.0.1:8767/status' -Method Get -TimeoutSec 2}catch{return $null}
+ try{return Invoke-RestMethod -Uri 'http://127.0.0.1:8767/status' -Method Get -TimeoutSec 1}catch{return $null}
 }
 function Get-KokoroStatus{
  $paths=Get-KokoroPaths
@@ -234,7 +236,7 @@ function Ensure-KokoroWorker{
  $exe=if(Test-Path $paths.pythonw){$paths.pythonw}else{$paths.python}
  $args=@('-u',('"'+$paths.script+'"'),'--root',('"'+$paths.root+'"'),'--model',('"'+$paths.model+'"'),'--voices',('"'+$paths.voices+'"'),'--cache',('"'+$paths.cache+'"'),'--port','8767')
  Start-Process -FilePath $exe -ArgumentList $args -WindowStyle Hidden -RedirectStandardOutput $paths.log -RedirectStandardError $paths.err | Out-Null
- for($i=0;$i -lt 120;$i++){
+ for($i=0;$i -lt 24;$i++){
   Start-Sleep -Milliseconds 500
   $worker=Get-KokoroWorkerStatus
   if($worker -and $worker.ok){return $worker}
@@ -257,7 +259,7 @@ function Invoke-KokoroTts($obj){
  if($rate -lt 0.8){$rate=0.8};if($rate -gt 1.1){$rate=1.1}
  try{
   $payload=@{text=$text;rate=$rate}|ConvertTo-Json -Compress
-  $r=Invoke-RestMethod -Uri 'http://127.0.0.1:8767/tts' -Method Post -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($payload)) -TimeoutSec 25
+  $r=Invoke-RestMethod -Uri 'http://127.0.0.1:8767/tts' -Method Post -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($payload)) -TimeoutSec 12
   if(-not $r.ms){$r|Add-Member -NotePropertyName ms -NotePropertyValue $sw.ElapsedMilliseconds -Force}
   return $r
  }catch{
@@ -265,13 +267,21 @@ function Invoke-KokoroTts($obj){
  }
 }
 function Start-KokoroPrewarm{
- $status=Ensure-KokoroWorker
- if(-not $status.ok){return @{ok=$false;engine='kokoro';voice='ef_dora';phrases=@();status=$status}}
+ # v5.9: prewarm en segundo plano, nunca bloquea al agente ni a la UI
+ $status=Get-KokoroStatus
  try{
-  return Invoke-RestMethod -Uri 'http://127.0.0.1:8767/prewarm' -Method Post -ContentType 'application/json' -Body '{}' -TimeoutSec 120
- }catch{
-  return @{ok=$false;engine='kokoro';voice='ef_dora';phrases=@();status=(Get-KokoroStatus);error='kokoro_prewarm_error';detail=$_.Exception.Message}
- }
+  $ps=[powershell]::Create()
+  [void]$ps.AddScript({param($agentPath). $agentPath -Worker;$s=Ensure-KokoroWorker;if($s.ok){try{Invoke-RestMethod -Uri 'http://127.0.0.1:8767/prewarm' -Method Post -ContentType 'application/json' -Body '{}' -TimeoutSec 120|Out-Null}catch{}}}).AddArgument($script:DeckAgentPath)
+  [void]$ps.BeginInvoke()
+ }catch{}
+ return @{ok=$true;engine='kokoro';voice='ef_dora';prewarming=$true;phrases=@();status=$status}
+}
+function Start-KokoroWorkerAsync{
+ try{
+  $ps=[powershell]::Create()
+  [void]$ps.AddScript({param($agentPath). $agentPath -Worker;[void](Ensure-KokoroWorker)}).AddArgument($script:DeckAgentPath)
+  [void]$ps.BeginInvoke()
+ }catch{}
 }
 
 
@@ -372,10 +382,10 @@ function Save-BambuConfig($obj){
  $path=Get-BambuConfigPath;$dir=Split-Path -Parent $path;New-Item -ItemType Directory -Force $dir|Out-Null
  @{printers=$clean;updatedAt=(Get-Date).ToString('o')}|ConvertTo-Json -Depth 5|Out-File $path -Encoding utf8
  $script:bambuCache=$null
- $savedAt=(Get-Date).ToString('o');return @{ok=$true;version='5.8';updatedAt=$savedAt;count=$clean.Count;printers=@($clean|ForEach-Object{@{name=$_.name;ip=$_.ip;serial=$_.serial;accessCodeSet=[bool]$_.accessCode}});stored=$path}
+ $savedAt=(Get-Date).ToString('o');return @{ok=$true;version='5.9';updatedAt=$savedAt;count=$clean.Count;printers=@($clean|ForEach-Object{@{name=$_.name;ip=$_.ip;serial=$_.serial;accessCodeSet=[bool]$_.accessCode}});stored=$path}
 }
 function Get-BambuPublicConfig{
- $path=Get-BambuConfigPath;$updatedAt='';if(Test-Path $path){try{$updatedAt=[string](Get-Content $path -Raw|ConvertFrom-Json).updatedAt}catch{}};return @{ok=$true;version='5.8';updatedAt=$updatedAt;stored=$path;printers=@(Read-BambuConfig|ForEach-Object{@{name=[string]$_.name;ip=[string]$_.ip;serial=[string]$_.serial;accessCodeSet=[bool]$_.accessCode}})}
+ $path=Get-BambuConfigPath;$updatedAt='';if(Test-Path $path){try{$updatedAt=[string](Get-Content $path -Raw|ConvertFrom-Json).updatedAt}catch{}};return @{ok=$true;version='5.9';updatedAt=$updatedAt;stored=$path;printers=@(Read-BambuConfig|ForEach-Object{@{name=[string]$_.name;ip=[string]$_.ip;serial=[string]$_.serial;accessCodeSet=[bool]$_.accessCode}})}
 }
 function ConvertTo-MqttBytes($text){return [Text.Encoding]::UTF8.GetBytes([string]$text)}
 function New-MqttString($text){$b=ConvertTo-MqttBytes $text;return [byte[]](@([byte]($b.Length -shr 8),[byte]($b.Length -band 255))+$b)}
@@ -430,17 +440,17 @@ function Get-BambuPrinterStatus($p,$force=$false){
   $sw=[Diagnostics.Stopwatch]::StartNew()
   $tcp=[Net.Sockets.TcpClient]::new()
   $async=$tcp.BeginConnect([string]$p.ip,8883,$null,$null)
-  if(-not $async.AsyncWaitHandle.WaitOne(3000)){
+  if(-not $async.AsyncWaitHandle.WaitOne(1500)){
    $result.error='ip_no_alcanzable_puerto_8883';$result.stage='red'
-   $result.errorDetail='La IP '+[string]$p.ip+' no respondió en el puerto 8883 en 3 segundos.'
+   $result.errorDetail='La IP '+[string]$p.ip+' no respondió en el puerto 8883 en 1.5 segundos.'
    $result.nextStep='Revisa que la impresora esté encendida, en la misma red que la PC y que la IP sea la actual.'
    return $result
   }
   $tcp.EndConnect($async);$sw.Stop();$result.tcpReachable=$true;$result.tcpMs=[int]$sw.ElapsedMilliseconds
-  $tcp.ReceiveTimeout=2500;$tcp.SendTimeout=3000;$tcp.NoDelay=$true
+  $tcp.ReceiveTimeout=1500;$tcp.SendTimeout=2000;$tcp.NoDelay=$true
   $stage='TLS'
   $ssl=[Net.Security.SslStream]::new($tcp.GetStream(),$false,{$true})
-  $ssl.ReadTimeout=2500;$ssl.WriteTimeout=3000
+  $ssl.ReadTimeout=1500;$ssl.WriteTimeout=2000
   $ssl.AuthenticateAsClient([string]$p.ip);$result.tlsOk=$true
   $stage='MQTT'
   $clientId='gerry-deck-'+[guid]::NewGuid().ToString('N').Substring(0,12)
@@ -466,7 +476,7 @@ function Get-BambuPrinterStatus($p,$force=$false){
   $req='{"pushing":{"sequence_id":"0","command":"pushall"}}'
   $pubPayload=[byte[]]((New-MqttString ('device/'+$serial+'/request'))+(ConvertTo-MqttBytes $req))
   Send-MqttPacket $ssl 0x30 $pubPayload
-  $deadline=(Get-Date).AddSeconds($(if($force){8}else{6}));$print=@{};$lastTopic=''
+  $deadline=(Get-Date).AddSeconds($(if($force){6}else{3}));$print=@{};$lastTopic=''
   while((Get-Date) -lt $deadline){
    try{$packet=Read-MqttPacket $ssl}catch{
     if($print.Count -gt 0){break}
@@ -519,7 +529,7 @@ function Get-BambuPrinterStatus($p,$force=$false){
  }
 }
 function Get-BambuStatus($force=$false){
- if(-not $force -and $script:bambuCache -and ((Get-Date)-$script:bambuCacheAt).TotalSeconds -lt 20){return $script:bambuCache}
+ if(-not $force -and $script:bambuCache -and ((Get-Date)-$script:bambuCacheAt).TotalSeconds -lt 30){return $script:bambuCache}
  $printers=@(Read-BambuConfig|ForEach-Object{Get-BambuPrinterStatus $_ $force})
  $out=@{ok=$true;printers=$printers;configPath=(Get-BambuConfigPath);updatedAt=(Get-Date).ToString('o')}
  $script:bambuCache=$out;$script:bambuCacheAt=Get-Date;return $out
@@ -541,12 +551,13 @@ function Test-BambuPrinter($obj){
  return @{ok=$true;printer=$status;configPath=(Get-BambuConfigPath);updatedAt=(Get-Date).ToString('o')}
 }
 
-$listener=[Net.HttpListener]::new();$listener.Prefixes.Add('http://127.0.0.1:8766/');$listener.Start()
-Write-Host 'Gerry Deck en http://127.0.0.1:8766/'
 function Send($res,$bytes,$type){$res.ContentType=$type;$res.Headers.Add('Cache-Control','no-store');$res.OutputStream.Write($bytes,0,$bytes.Length);$res.Close()}
 function Json($res,$obj){Send $res ([Text.Encoding]::UTF8.GetBytes(($obj|ConvertTo-Json -Depth 6))) 'application/json'}
-while($listener.IsListening){
- $ctx=$listener.GetContext();$req=$ctx.Request;$res=$ctx.Response;$path=$req.Url.AbsolutePath
+function Handle-DeckRequest($ctx){
+ $req=$ctx.Request;$res=$ctx.Response;$path=$req.Url.AbsolutePath
+ # v5.9: carpeta de fotos siempre desde config (cada worker es independiente)
+ $photoFolder=Join-Path $env:USERPROFILE 'Documents\phone box'
+ if(Test-Path $configPath){try{$c=Get-Content $configPath -Raw|ConvertFrom-Json;if($c.photoFolder){$photoFolder=$c.photoFolder}}catch{}}
  try{
   switch($path){
    '/' {Send $res ([IO.File]::ReadAllBytes($panel)) 'text/html; charset=utf-8'}
@@ -627,7 +638,8 @@ $f.Close()
        else{$spError='uri_invalida'}}
       default{Start-Process 'spotify:'}}
      Json $res @{ok=($spError -eq '' -or $null -eq $spError);action=$a;target='spotify-app-pc';how=$spHow;recovered=$spRecovered;confirmed=$spConfirmed;playing=$spPlaying;error=$spError}}
-   '/now-playing' {$body=@{title='';artist='';album='';status='';playing=$false;source='';cover='';position=0;duration=0;sessions=0;error=''}
+   '/now-playing' {if($DeckShared -and $DeckShared.npBody -and ((Get-Date)-$DeckShared.npAt).TotalSeconds -lt 3){Json $res $DeckShared.npBody;return}
+     $body=@{title='';artist='';album='';status='';playing=$false;source='';cover='';position=0;duration=0;sessions=0;error=''}
      try{
       Add-Type -AssemblyName System.Runtime.WindowsRuntime -ErrorAction Stop
       # Await WinRT IAsyncOperation<T> correctamente en Windows PowerShell 5.1
@@ -679,6 +691,7 @@ $f.Close()
            $body.status=4;$body.playing=$true;$body.source='SpotifyWindowTitle'}
        }catch{}
      }
+     if($DeckShared){$DeckShared.npBody=$body;$DeckShared.npAt=Get-Date}
      Json $res $body}
    '/speak' {$text=$req.QueryString['text'];if($text){Start-Process powershell -WindowStyle Hidden -ArgumentList '-Command',("Add-Type -AssemblyName System.Speech;`$v=New-Object System.Speech.Synthesis.SpeechSynthesizer;`$v.Rate=0;`$v.Speak([uri]::UnescapeDataString('"+[uri]::EscapeDataString($text)+"'))")};Json $res @{ok=$true}}
    '/update' {$base='https://raw.githubusercontent.com/GerryCreative/gerry-deck/main';$v=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
@@ -702,7 +715,7 @@ $f.Close()
      elseif(Test-Path $cameraIdPath){$id=(Get-Content $cameraIdPath -Raw).Trim();Json $res @{id=$id}}else{Json $res @{id=''}}}
    '/ollama/status' {$model=$req.QueryString['model'];Json $res (Get-OllamaStatus $model)}
    '/ollama/chat' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Invoke-OllamaChat $obj)}else{Json $res @{ok=$false;error='usa_post'}}}
-   '/tts/status' {Json $res (Ensure-KokoroWorker)}
+   '/tts/status' {$ks=Get-KokoroStatus;if(-not $ks.ok){Start-KokoroWorkerAsync};Json $res $ks}
    '/tts/prewarm' {Json $res (Start-KokoroPrewarm)}
    '/tts' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Invoke-KokoroTts $obj)}else{Json $res @{ok=$false;error='usa_post'}}}
    '/deck-error' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Save-DeckError $obj)}else{Json $res @{ok=$false;error='usa_post'}}}
@@ -719,5 +732,33 @@ $f.Close()
      elseif(Test-Path $configPath){Send $res ([IO.File]::ReadAllBytes($configPath)) 'application/json'}else{Json $res @{}}}
    default {$res.StatusCode=404;$res.Close()}
   }
- }catch{$res.StatusCode=500;$res.Close()}
+ }catch{try{$res.StatusCode=500;$res.Close()}catch{}}
+}
+if($Worker){return}
+# v5.9: agente concurrente con pool de runspaces. Una peticion lenta
+# (Ollama, Kokoro, Bambu, Spotify) ya no bloquea a las demas.
+$DeckShared=[hashtable]::Synchronized(@{npBody=$null;npAt=[datetime]::MinValue})
+$listener=[Net.HttpListener]::new();$listener.Prefixes.Add('http://127.0.0.1:8766/');$listener.Start()
+Write-Host 'Gerry Deck v5.9 en http://127.0.0.1:8766/ (agente concurrente)'
+$pool=[runspacefactory]::CreateRunspacePool(2,8)
+try{$pool.ApartmentState='STA'}catch{}
+try{$pool.ThreadOptions='ReuseThread'}catch{}
+$pool.Open()
+$jobs=New-Object System.Collections.ArrayList
+while($listener.IsListening){
+ $ctx=$listener.GetContext()
+ $ps=[powershell]::Create();$ps.RunspacePool=$pool
+ [void]$ps.AddScript({param($ctx,$agentPath,$shared)
+   $global:DeckShared=$shared
+   if(-not (Get-Command Handle-DeckRequest -ErrorAction SilentlyContinue)){. $agentPath -Worker}
+   Handle-DeckRequest $ctx
+ }).AddArgument($ctx).AddArgument($script:DeckAgentPath).AddArgument($DeckShared)
+ $handle=$ps.BeginInvoke()
+ [void]$jobs.Add(@{ps=$ps;handle=$handle})
+ for($i=$jobs.Count-1;$i -ge 0;$i--){
+  if($jobs[$i].handle.IsCompleted){
+   try{$jobs[$i].ps.EndInvoke($jobs[$i].handle)}catch{}
+   $jobs[$i].ps.Dispose();$jobs.RemoveAt($i)
+  }
+ }
 }

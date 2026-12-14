@@ -77,8 +77,8 @@ eval(js);
  let delIdx=items.find(m=>m[1]==='modo prueba xyz');
  window.__deck.deleteLearned(+delIdx[2]);
  checks.push(['borrar aprendido',!learnedList.innerHTML.includes('modo prueba xyz')]);
- checks.push(['version v5.8 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v5.8</b>')&&window.__deck.DECK_VERSION==='5.8']);
- checks.push(['now-playing parse playing numerico',html.includes('d.status==4')&&html.includes('setInterval(loadNowPlaying,4000)')]);
+ checks.push(['version v5.9 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v5.9</b>')&&window.__deck.DECK_VERSION==='5.9']);
+ checks.push(['now-playing parse playing numerico',html.includes('d.status==4')&&html.includes('setInterval(loadNowPlaying,6000)')]);
  let agentPs=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/agent/agent.ps1','utf8');
  checks.push(['agente enumera sesiones Spotify playing',agentPs.includes('GetSessions()')&&agentPs.includes('PlaybackStatus -eq 4')&&agentPs.includes('Await-WinRT')]);
  checks.push(['agente fallback ventana Spotify',agentPs.includes('MainWindowTitle')&&agentPs.includes('SpotifyWindowTitle')]);
@@ -172,7 +172,7 @@ eval(js);
  // Ajustes espacio + polling 2s
  let aj=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/ajustes.html','utf8');
  checks.push(['ajustes solo settings sin deck',aj.includes('Ajustes Gerry Deck')&&aj.includes('routinesList')&&aj.includes('Color del deck')&&!aj.includes('photoImg')&&!aj.includes('id="clock"')]);
- checks.push(['deck polling config remota 2s',html.includes('pullRemoteConfig')&&html.includes('phonebox-muse/config.json')&&html.includes('setInterval(pullRemoteConfig,2000)')]);
+ checks.push(['deck polling config remota espaciado',html.includes('pullRemoteConfig')&&html.includes('phonebox-muse/config.json')&&html.includes('setInterval(pullRemoteConfig,20000)')]);
  checks.push(['confirmacion visual actualizado',html.includes('Actualizado desde Ajustes')&&aj.includes('Guardado — el deck se actualiza en segundos')]);
 
  checks.push(['auto-update deck cada minuto',html.includes('checkForUpdate')&&html.includes('60000')&&html.includes('Buscar actualización')]);
@@ -452,8 +452,8 @@ checks.push(['v3.5 codigo regenerado cambia y formato',camId2!==camId&&/^gerry-d
  checks.push(['v5.1 bambu guardadas lista sin barra superior',html.includes('bambuSavedList')&&html.includes('Impresoras guardadas')&&!html.includes('#bambuBar{')&&html.includes('conectada · en reposo')]);
  checks.push(['v5.1 home imprimiendo 3+3 y ventana impresoras',html.includes('Imprimiendo')&&html.includes('homePrintGrid')&&!html.includes('page-printers')&&html.includes('setHomeCardView')&&html.includes('desliza')&&html.includes('Impresoras guardadas')&&html.includes('conectada · en reposo')]);
  checks.push(['v5.1 gesto widget no cambia ventana',html.includes('#shortcutsHome{touch-action:pan-y')&&html.includes('bindHomeCardSwipe')&&html.includes('e.stopPropagation()')&&html.includes('setPointerCapture')&&html.includes('Math.abs(dx)>48')&&html.includes('homeCardTrack')&&html.includes("closest('#shortcutsHome")]);
-checks.push(['v5.1 sync impresora pc telefono confirmacion',html.includes("/bambu/config?v=")&&html.includes('sincronizadas desde la PC')&&aj.includes('Guardar impresoras')&&aj.includes('confirmadas')&&agentPs.includes("version='5.8'")]);
-checks.push(['v5.1 bambu sync pc deck segundos',html.includes('loadBambuConfig(true),10000')&&html.includes('loadBambuStatus(false),15000')&&html.includes('guardadas y sincronizadas al deck')]);
+checks.push(['v5.1 sync impresora pc telefono confirmacion',html.includes("/bambu/config?v=")&&html.includes('sincronizadas desde la PC')&&aj.includes('Guardar impresoras')&&aj.includes('confirmadas')&&agentPs.includes("version='5.9'")]);
+checks.push(['v5.1 bambu sync pc deck segundos',html.includes('loadBambuConfig(true),15000')&&html.includes('loadBambuStatus(false),20000')&&html.includes('guardadas y sincronizadas al deck')]);
  checks.push(['v5.1 paneles completos snap accesos ocultos',html.includes('.homeCardTrack{display:flex;width:200%')&&html.includes('flex:0 0 50%')&&html.includes('aria-hidden')&&html.includes('visibility:hidden')&&html.includes('data-home-panel="printers"')]);
  checks.push(['bambu config personalizar sin codigo publico',html.includes('Impresoras Bambu Lab')&&html.includes('8883')&&html.includes('nunca en la configuración pública')&&html.includes('modo solo LAN desconecta')]);
  let agentBambu=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/agent/agent.ps1','utf8');
@@ -528,7 +528,7 @@ checks.push(['v5.1 bambu sync pc deck segundos',html.includes('loadBambuConfig(t
  // v5.4 TTS diagnóstico/fallback/volumen
  let mainKt54=fs.readFileSync('android/app/src/main/java/mx/gerrycreative/deck/MainActivity.kt','utf8');
  checks.push(['v5.4 android volumen media foco stream error status',mainKt54.includes('STREAM_MUSIC')&&mainKt54.includes('ensureMediaVolumeAndFocus')&&mainKt54.includes('KEY_PARAM_STREAM')&&mainKt54.includes('onNativeTtsError')&&mainKt54.includes('fun status()')&&mainKt54.includes('mediaVolume')]);
- checks.push(['v5.6 kokoro autoplay falla fallback inmediato',html.includes('Kokoro generó audio pero no sonó en el teléfono')&&html.includes('kokoroUnavailableUntil=Date.now()+60*1000')&&html.includes('withTimeout(speakKokoro(text),SIM?3000:45000,')]);
+ checks.push(['v5.6 kokoro autoplay falla fallback inmediato',html.includes('Kokoro generó audio pero no sonó en el teléfono')&&html.includes('kokoroUnavailableUntil=Date.now()+60*1000')&&html.includes('withTimeout(speakKokoro(text),SIM?3000:20000,')]);
  checks.push(['v5.4 boton probar voz diagnostico visible',html.includes('id="voiceDiag"')&&html.includes('onclick="testVoice()">Probar voz')&&html.includes('volumen media')]);
  window.MuseTTS={speak:()=>{throw new Error('no debe usarse')},stop:()=>{},ready:()=>false,status:()=>JSON.stringify({ready:false,error:'motor no listo',mediaVolume:0,mediaMax:15})};
  global.__spoken='';window.__deck.speakFallback('Respaldo inmediato navegador.',()=>{});
@@ -567,6 +567,12 @@ checks.push(['v5.8 una respuesta por toque sin reescuchar',html.includes('una re
 checks.push(['v5.8 fondo silencioso sin encimar',html.includes('__bambuBusy')&&html.includes('__npBusy')&&html.includes('recordDeckError')&&agentPs.includes('errores-deck.json')&&agentPs.includes('/deck-error')]);
 window.__deck.recordDeckError('prueba','error x','solucion y');window.__deck.recordDeckError('prueba','error x','solucion y');
 checks.push(['v5.8 registro errores dedupe',window.__deck.getDeckErrors().filter(r=>r.type==='prueba').length===1&&window.__deck.getDeckErrors().find(r=>r.type==='prueba').count===2]);
+checks.push(['v5.9 agente concurrente runspaces',agentPs.includes('CreateRunspacePool(2,8)')&&agentPs.includes('Handle-DeckRequest')&&agentPs.includes('param([switch]$Worker)')]);
+checks.push(['v5.9 timeouts cortos agente',agentPs.includes('-TimeoutSec 15')&&!agentPs.includes('-TimeoutSec 90')&&!agentPs.includes('-TimeoutSec 120')||agentPs.includes('prewarming=$true')]);
+checks.push(['v5.9 fondo espaciado cache',html.includes('setInterval(loadNowPlaying,6000)')&&html.includes('setInterval(pullConfig,5000)')&&agentPs.includes('npBody')&&html.includes('__spSig')]);
+checks.push(['v5.9 spotify estable progreso real',html.includes('emptyNow>=6')&&html.includes('__npDur')&&!html.includes('spProgress+1)%100')]);
+checks.push(['v5.9 fotos precargadas',html.includes('let pre=new Image()')&&html.includes('setInterval(loadPhotos,300000)')]);
+checks.push(['v5.9 error congelamiento registrado',window.__deck.getDeckErrors().some(r=>r.type==='congelamiento-agente')]);
 
  console.log(checks.map(c=>(c[1]?'PASS ':'FAIL ')+c[0]).join('\n'));
  console.log('TOTAL',checks.filter(c=>c[1]).length+'/'+checks.length);

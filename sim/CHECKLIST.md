@@ -142,3 +142,12 @@ Simulación test_deck.js: 49/49 PASS. Pausa+bloquea, Queen+volumen80+MakerWorld,
 - [ ] Probar en cel real: Probar voz se oye por altavoz y el diagnóstico dice inicio confirmado.
 
 - v5.8: voz simple tocar-una frase-responde-termina; fondo Bambu/now-playing silencioso sin encimar; registro errores E:\GerryDeck\memoria\errores-deck.json. Sim 305/305.
+
+## v5.9 rendimiento sin congelamientos
+- [x] Agente PC concurrente (pool de runspaces): Ollama/Kokoro/Bambu no bloquean Spotify, fotos ni config.
+- [x] Timeouts cortos: Ollama 15 s, Kokoro 12 s, prewarm en segundo plano, Bambu reporte 3 s, now-playing cache 3 s.
+- [x] Fondo espaciado: config 5 s, remoto 20 s, now-playing 6 s, Bambu 20/15 s, queue 60 s, GC 120 s.
+- [x] Spotify estable: no borra estado por timeout, progreso real sin envolver, render solo si cambia.
+- [x] Fotos precargadas independientes del agente.
+- [x] Error congelamiento-agente registrado para E:\\GerryDeck\\memoria\\errores-deck.json.
+- [ ] Probar en cel/PC reales: hablar con música sonando, widget Spotify y fotos sin trabarse.

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-store"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gerry Deck v5.8 — Muse</title>
+<title>Gerry Deck v5.9 — Muse</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#17172b;--radius:20px;--text:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui;overflow:hidden;height:100vh}
@@ -138,7 +138,7 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 <!-- HOME -->
 <section class="page" id="page-home">
  <div class="card" id="photoCard" style="grid-column:1/4;grid-row:1/7"><img id="photoImg" alt=""></div>
- <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v5.8</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
+ <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v5.9</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
  <div class="card" style="grid-column:4/8;grid-row:3/7" id="shortcutsHome"></div>
  <div class="card" style="grid-column:8/13;grid-row:1/4" id="spotifyHome"></div>
  <div class="card" style="grid-column:8/11;grid-row:4/7;text-align:center">
@@ -454,22 +454,22 @@ function applyConfig(incoming){
  logAction('✓ Actualizado desde Ajustes — sin recargar');
  return true;
 }
-async function pullConfig(manual){
+let __cfgBusy=false;async function pullConfig(manual){if(__cfgBusy&&!manual)return;__cfgBusy=true;
  try{
   let incoming=null;
   if(SIM){incoming=JSON.parse(localStorage.getItem('gerryDeckConfig')||'null');}
   else{let r=await fetch('/config?v='+Date.now()); if(r.ok)incoming=await r.json();}
   let changed=applyConfig(incoming);
   if(manual&&!changed)logAction('Ya estás actualizado');
- }catch(e){if(manual)logAction('No pude actualizar desde la PC');}
+ }catch(e){if(manual)logAction('No pude actualizar desde la PC');}finally{__cfgBusy=false;}
 }
-setInterval(pullConfig,2000);
+setInterval(pullConfig,5000);
 async function pullRemoteConfig(){
  try{let r=await fetch('https://gerrycreative.github.io/phonebox-muse/config.json?v='+Date.now());
   if(r.ok)applyConfig(await r.json());}catch(e){}
 }
-setInterval(pullRemoteConfig,2000);
-const DECK_VERSION='5.8';
+setInterval(pullRemoteConfig,20000);
+const DECK_VERSION='5.9';
 function verNum(v){return String(v).split('.').map(x=>parseInt(x)||0);}
 function verNewer(a,b){let x=verNum(a),y=verNum(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
 async function checkForUpdate(manual){
@@ -486,7 +486,7 @@ async function checkForUpdate(manual){
  }catch(e){if(manual)logAction('No pude revisar actualización');}
  return false;
 }
-setInterval(()=>checkForUpdate(false),60000);
+setInterval(()=>checkForUpdate(false),300000);
 window.addEventListener('storage',e=>{if(e.key==='gerryDeckConfig'&&e.newValue)applyConfig(JSON.parse(e.newValue));});
 let __lastLogMsg='',__lastLogAt=0,__errSent={};
 function recordDeckError(type,detail,solution){
@@ -500,18 +500,19 @@ function recordDeckError(type,detail,solution){
    fetch('/deck-error',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type,detail:String(detail||'').slice(0,200),solution:solution||'',version:DECK_VERSION})}).catch(()=>{});}
  }catch(e){}
 }
+try{if(!localStorage.getItem('gerryDeckErroresSeed59')){localStorage.setItem('gerryDeckErroresSeed59','1');recordDeckError('congelamiento-agente','pensando trabado, Spotify sin reproduccion, fotos pausadas, widget Spotify barra moviendose','Agente PC concurrente con pool de runspaces: Ollama/Kokoro/Bambu ya no bloquean Spotify ni fotos; timeouts cortos; fondo espaciado y con cache; Spotify conserva ultimo estado y progreso real sin envolver; fotos precargadas independientes.');}}catch(e){}
 try{if(!localStorage.getItem('gerryDeckErroresSeed58')){localStorage.setItem('gerryDeckErroresSeed58','1');recordDeckError('loop-voz-musica','pausa/reanuda música, tardó responder, Bambu Config, escuchando en loop','Una respuesta por toque sin re-escuchar sola; consultas Bambu/now-playing sin encimar, silenciosas y espaciadas; toggle Spotify con anti-rebote.');}}catch(e){}
 function logAction(t){let now=Date.now();if(t===__lastLogMsg&&now-__lastLogAt<6000)return;__lastLogMsg=t;__lastLogAt=now;let el=document.getElementById('log');el.style.display='block';el.textContent=t;
  clearTimeout(window._logT);window._logT=setTimeout(()=>el.style.display='none',4000); window.__lastAction=t;}
 async function agent(path,opts,timeoutMs){ if(SIM){logAction('SIMULADO en PC: '+path); return {ok:true,sim:true,confirmed:true};}
  let ctl=('AbortController' in window)?new AbortController():null;
- let timer=ctl?setTimeout(()=>ctl.abort(),timeoutMs||8000):null;
+ let timer=ctl?setTimeout(()=>ctl.abort(),timeoutMs||6000):null;
  try{let o=Object.assign({},opts||{});if(ctl)o.signal=ctl.signal;
   o.cache='no-store';let r=await fetch(path,o);let d=await r.json().catch(()=>({ok:false,error:'respuesta_invalida'}));
   if((!r.ok||d.ok===false)&&path.startsWith('/')&&location.hostname!=='127.0.0.1'){try{let r2=await fetch('http://127.0.0.1:8766'+path,o);let d2=await r2.json().catch(()=>null);if(r2.ok&&d2)return d2;}catch(_){}}
   return d;}
  catch(e){let msg=e&&e.name==='AbortError'?'La PC tardó demasiado en responder':'Agente no responde';
-  let quiet=/^\/(bambu\/|now-playing|storage\/status|tts\/status|tts\/prewarm|config|photos\.json|deck-error)/.test(path);
+  let quiet=/^\/(bambu\/|now-playing|storage\/status|tts\/status|tts\/prewarm|ollama\/status|config|photos\.json|deck-error)/.test(path);
   recordDeckError('agente',msg+': '+path,'Consultas de fondo silenciosas, sin encimar y con timeout corto; no repetir aviso en pantalla.');
   if(!quiet)logAction(msg);return{ok:false,error:msg,timeout:!!(e&&e.name==='AbortError')}}
  finally{if(timer)clearTimeout(timer);}}
@@ -573,10 +574,12 @@ function showPhoto(){
   photoImg.src='data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${hues[photoIdx]},80%,35%)"/><stop offset="1" stop-color="#120178"/></linearGradient></defs><rect width="600" height="900" fill="url(#g)"/><text x="300" y="450" fill="white" font-size="34" text-anchor="middle" font-family="sans-serif">${simPhotos[photoIdx]}</text></svg>`);
   return;}
  if(!photos.length)return;photoIdx=Math.floor(Math.random()*photos.length);
- photoImg.src='/photo?name='+encodeURIComponent(photos[photoIdx]);}
+ // v5.9: precargar y cambiar solo cuando la foto ya cargo; nunca se pausa por el agente
+ let url='/photo?name='+encodeURIComponent(photos[photoIdx]);
+ let pre=new Image();pre.onload=()=>{photoImg.src=url;};pre.onerror=()=>{};pre.src=url;}
 async function loadPhotos(){if(SIM){showPhoto();return;}
- let d=await agent('/photos.json');photos=d.photos||[];folderLabel.textContent=d.folder||'Documents\\phone box';showPhoto();}
-loadPhotos();setInterval(showPhoto,15000);
+ let d=await agent('/photos.json',null,4000);if(d&&d.photos&&d.photos.length)photos=d.photos;folderLabel.textContent=(d&&d.folder)||'Documents\\phone box';showPhoto();}
+loadPhotos();setInterval(showPhoto,15000);setInterval(loadPhotos,300000);
 async function chooseFolder(){folderMsg.textContent='Abriendo selector en la PC…';let d=await agent('/choose-folder');if(d&&d.ok){folderLabel.textContent=d.folder;folderInput.value=d.folder;folderMsg.textContent='Carpeta guardada.';loadPhotos();}else folderMsg.textContent='No se pudo abrir el selector. Escribe la ruta abajo y toca Usar esta carpeta.';}
 async function setFolder(){let v=folderInput.value.trim();if(!v)return;let d=await agent('/set-folder?path='+encodeURIComponent(v));if(d&&d.ok){folderLabel.textContent=d.folder;folderMsg.textContent='Carpeta guardada: '+d.photos+' fotos.';loadPhotos();}else folderMsg.textContent='Esa carpeta no existe en la PC. Revisa la ruta.';}
 
@@ -678,7 +681,10 @@ function spHtml(t,real,big){
 function spFallback(big){
  return `<div class="spCover${big?'':' spCoverSmall'} spFallback"><img src="https://www.google.com/s2/favicons?domain=open.spotify.com&sz=128" alt="Spotify"></div>`;
 }
+let __spSig='';
 function renderSpotify(){
+ let __sig=JSON.stringify([nowReal&&nowReal.title,nowReal&&nowReal.artist,playing,window.__spBusy,vol,(window.__queue||[]).length,window.__queue&&window.__queue[0]&&window.__queue[0].name,SIM?trackIdx:-1,Object.values(coverCache).join(',')]);
+ if(__sig===__spSig&&spotifyHome.innerHTML)return;__spSig=__sig;
  let real=(!SIM&&nowReal&&nowReal.title)?nowReal:null;
  let t=real||(SIM?tracks[trackIdx]:null);
  spotifyHome.innerHTML=spHtml(t,real,false);
@@ -688,7 +694,7 @@ function renderSpotify(){
   queue.innerHTML=`<div class="item"><b>Ahora suena</b><div>${real?esc(real.title)+' — '+esc(real.artist):'Sin reproducción en la PC'}</div></div>`
    +'<h3>Siguientes</h3>'+(q.length?q.map((x,i)=>`<div class="queueItem" onclick="playQueueItem(${i})">${i+1}. ${esc(x.name||'')} — ${esc(x.artist||'')}</div>`).join(''):'<div class="muted">Cargando lista…</div>');}}
 setInterval(()=>{if(typeof setMuseAnim==='function'&&!speaking&&!recognition&&museAnim!=='waving')setMuseAnim(playing?'dancing':'sitting');},1500);
-setInterval(()=>{if(playing){spProgress=(spProgress+1)%100;document.querySelectorAll('.progress i').forEach(e=>e.style.width=spProgress+'%');}},1000);
+setInterval(()=>{if(playing&&window.__npDur>0){let pos=(window.__npPos||0)+(Date.now()-(window.__npAt||Date.now()))/1000;spProgress=Math.max(0,Math.min(100,Math.round(100*pos/window.__npDur)));document.querySelectorAll('.progress i').forEach(e=>e.style.width=spProgress+'%');}},1000);
 let spBusy=false;
 function setSpBusy(on,label){spBusy=!!on;window.__spBusy=spBusy;renderSpotify();if(label)logAction(label);}
 async function refreshPlaying(){if(SIM)return {playing:playing,confirmed:true};let d=await loadNowPlaying();return d||{playing:playing};}
@@ -697,7 +703,7 @@ async function spotifyEnsurePause(){
  if(spBusy)return {ok:false,error:'ocupado'};
  setSpBusy(true,'Pausando Spotify…');
  try{
-  let r=await agent('/spotify?action=ensure_pause',null,20000);
+  let r=await agent('/spotify?action=ensure_pause',null,12000);
   await new Promise(res=>setTimeout(res,1000));
   let d=await refreshPlaying();
   let confirmed=(r&&r.confirmed===true)||(d&&d.title&&d.playing===false)||(r&&r.playing===false);
@@ -724,19 +730,19 @@ async function spotifyCtl(a){
  if(a==='pause')return spotifyEnsurePause();
  if(a==='play')return spotifyEnsurePlay();
  setSpBusy(true,'Spotify: '+a+'…');
- try{let r=await agent('/spotify?action='+a,null,15000);
+ try{let r=await agent('/spotify?action='+a,null,8000);
   if(!r||r.ok===false)logAction('Spotify no respondió al '+(a==='next'?'siguiente':'anterior'));
   else logAction('Spotify app PC: '+a);
   setTimeout(loadNowPlaying,700);setTimeout(loadNowPlaying,1800);return r;}
  finally{setSpBusy(false);}
 }
 async function openSpotifyApp(){if(SIM){logAction('SIMULACIÓN: abrir Spotify app PC');return {ok:true};}
- let r=await agent('/spotify?action=recover',null,20000);setTimeout(loadNowPlaying,1200);return r;}
+ let r=await agent('/spotify?action=recover',null,12000);setTimeout(loadNowPlaying,1200);return r;}
 async function spotifyEnsurePlay(){if(SIM){playing=true;renderSpotify();logAction('SIMULACIÓN Spotify recuperado y play');return {ok:true,confirmed:true,recovered:false};}
  if(spBusy)return {ok:false,error:'ocupado'};
  setSpBusy(true,'Poniendo Spotify…');
  try{
-  let r=await agent('/spotify?action=ensure_play',null,25000);
+  let r=await agent('/spotify?action=ensure_play',null,12000);
   await new Promise(res=>setTimeout(res,1000));
   let d=await refreshPlaying();
   let confirmed=(r&&r.confirmed===true)||(d&&d.playing===true);
@@ -780,14 +786,14 @@ async function playQueueItem(i){let target=(window.__queue||[])[i];if(!target)re
  window.__queue=(window.__queue||[]).slice(steps);renderSpotify();
  setTimeout(loadNowPlaying,800);setTimeout(loadQueue,3000);
  return true;}
-loadQueue();setInterval(loadQueue,30000);
+loadQueue();setInterval(loadQueue,60000);
 let emptyNow=0;
-let __npBusy=false;async function loadNowPlaying(){if(SIM)return {playing:playing};if(__npBusy)return null;__npBusy=true;try{let d=await agent('/now-playing',null,4000);
+let __npBusy=false;async function loadNowPlaying(){if(SIM)return {playing:playing};if(__npBusy)return null;__npBusy=true;try{let d=await agent('/now-playing',null,3000);
  if(d&&d.title){emptyNow=0;nowReal=d;playing=(d.status==4||/playing/i.test(String(d.status||''))||d.playing===true);
-  if(d.duration>0)spProgress=Math.max(0,Math.min(100,Math.round(100*(d.position||0)/d.duration)));
+  if(d.duration>0){window.__npPos=d.position||0;window.__npDur=d.duration;window.__npAt=Date.now();spProgress=Math.max(0,Math.min(100,Math.round(100*(d.position||0)/d.duration)));}
   renderSpotify();}
- else if(d&&!d.title){emptyNow++;if(emptyNow>=4&&nowReal&&nowReal.title){nowReal=null;playing=false;renderSpotify();}}return d;}finally{__npBusy=false;}}
-loadNowPlaying();setInterval(loadNowPlaying,4000);
+ else if(d&&!d.title&&d.ok!==false){emptyNow++;if(emptyNow>=6&&nowReal&&nowReal.title){nowReal=null;playing=false;renderSpotify();}}return d;}finally{__npBusy=false;}}
+loadNowPlaying();setInterval(loadNowPlaying,6000);
 
 // Datos Gerry Creative
 let GC=null;
@@ -802,7 +808,7 @@ async function loadGC(){
  ventas.innerHTML=`<div class="big">$${ing.toLocaleString('es-MX')}</div><div class="muted">ventas · utilidad neta $${Math.round(ing-costo-gast).toLocaleString('es-MX')}</div>`+
  V.slice().reverse().map(r=>`<div class="item"><b>$${r[5]}</b> · ${r[2]}<div class="muted">${r[1]} · ${r[7]||r[6]||''}</div></div>`).join('');
  window.__gcTotals={ing,costo,gast,neta:ing-costo-gast};}
-loadGC();setInterval(loadGC,60000);
+loadGC();setInterval(loadGC,120000);
 
 // Editor widgets
 function renderWidgetToggles(){
@@ -1083,7 +1089,7 @@ async function speakKokoro(text){
  let chunks=speechChunks(text);speaking=true;setMuseState('hablando…');
  for(let chunk of chunks){
   if(!speaking)return {ok:true,started:true,ended:false,engine:'kokoro',error:'interrumpido'};
-  let r=await agent('/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:chunk,rate:config.voiceRate||0.96,voice:'ef_dora',lang:'es'})},25000);
+  let r=await agent('/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:chunk,rate:config.voiceRate||0.96,voice:'ef_dora',lang:'es'})},15000);
   if(!r||!r.ok||!r.audio){
    kokoroUnavailableUntil=Date.now()+60*1000;kokoroStatusCache=r||{ok:false};
    let el=document.getElementById('kokoroState');if(el)el.textContent='Kokoro falló: '+((r&&r.error)||'sin respuesta')+((r&&r.detail)?' · '+r.detail:'')+' · uso voz Android femenina.';perfLog('kokoro error',(r&&r.error)||'sin respuesta');
@@ -1161,7 +1167,7 @@ async function speak(text){
  let gen=++speakGen;stopSpeaking();beginTts(text);
  try{
   if(voiceEngine()==='kokoro'){
-   let result=await withTimeout(speakKokoro(text),SIM?3000:45000,{ok:false,started:false,ended:false,engine:'kokoro',error:'kokoro_timeout'});
+   let result=await withTimeout(speakKokoro(text),SIM?3000:20000,{ok:false,started:false,ended:false,engine:'kokoro',error:'kokoro_timeout'});
    if(gen!==speakGen)return {ok:false,started:false,ended:false,engine:'kokoro',error:'interrumpido'};
    if(result&&result.ok&&result.started)return result;
    let kokoroError=(result&&result.error)||'sin inicio de audio';
@@ -1832,7 +1838,7 @@ async function ollamaReply(raw){
   if(typeof window.__ollamaMock==='function')r=await withTimeout(window.__ollamaMock({model:model,messages:messages,context:context}),12000,{ok:false,error:'ollama_timeout'});
   else r={ok:true,model:model,reply:'Claro, Gerry. Con Ollama en tu PC te converso fluido y con tus datos de Gerry Creative.'};
  }else{
-  r=await agent('/ollama/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:model,messages:messages,context:context})},12000);
+  r=await agent('/ollama/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:model,messages:messages,context:context})},15000);
  }
  if(!r||!r.ok||!r.reply){
   let el=document.getElementById('ollamaState');
@@ -2230,8 +2236,8 @@ function museTap(){
  goPage(3);listen();
 }
 renderWakeSettings();
-setTimeout(()=>{checkStorageStatus(false);if(!SIM&&voiceEngine()==='kokoro')agent('/tts/prewarm',null,120000).then(r=>{let el=document.getElementById('kokoroState');if(el&&r)el.textContent=r.ok?'Kokoro ef_dora precalentado y frases comunes en caché.':'Kokoro no precalentó: '+((r.status&&r.status.error)||'revisa E:\\GerryDeck\\kokoro');});},2500);
-setInterval(()=>checkStorageStatus(false),60000);
+setTimeout(()=>{checkStorageStatus(false);if(!SIM&&voiceEngine()==='kokoro')agent('/tts/prewarm',null,8000).then(r=>{let el=document.getElementById('kokoroState');if(el&&r)el.textContent=r.ok?'Kokoro ef_dora precalentado y frases comunes en caché.':'Kokoro no precalentó: '+((r.status&&r.status.error)||'revisa E:\\GerryDeck\\kokoro');});},2500);
+setInterval(()=>checkStorageStatus(false),120000);
 addMsg('Hola, Gerry. Tócame o dime: cotiza llavero 40 gramos 1 hora, pedidos, ventas o pon Queen.','muse');
 
 // ===== Cámara frontal remota v3.2 (sin imagen en el deck) =====
@@ -2496,7 +2502,7 @@ function setKioskEnabled(on){
  on=!!on;
  try{localStorage.setItem('gerryDeckKiosk',on?'1':'0');}catch(e){}
  try{if(window.MuseKiosk&&window.MuseKiosk.setEnabled)window.MuseKiosk.setEnabled(on);}catch(e){}
- renderKiosk();renderKioskStatus();setInterval(renderKioskStatus,10000);
+ renderKiosk();renderKioskStatus();setInterval(renderKioskStatus,20000);
  logAction(on?'Modo anclado activado':'Modo anclado desactivado');
  return on;
 }
@@ -2708,7 +2714,7 @@ async function saveBambuConfig(){
  }
  return d;
 }
-loadBambuConfig().then(()=>loadBambuStatus(false));setInterval(()=>loadBambuStatus(false),15000);setInterval(()=>loadBambuConfig(true),10000);
+loadBambuConfig().then(()=>loadBambuStatus(false));setInterval(()=>loadBambuStatus(false),20000);setInterval(()=>loadBambuConfig(true),15000);
 
 window.__deck={recordDeckError,getDeckErrors:()=>{try{return JSON.parse(localStorage.getItem('gerryDeckErrores')||'[]')}catch(e){return[]}},testVoice,playTestTone,voiceDiagDetails,playKokoroAudio,realWords,getListeningDeadline:()=>listeningDeadline,LISTEN_MAX_MS,setVoiceDiag,nativeTtsStatus,ensureVoiceVolume,unlockAudio,speakFallback,isEchoTranscript,beginTts,endTts,setVoiceVolume,getEchoMuteUntil:()=>echoMuteUntil,getLastMuseSpoken:()=>lastMuseSpoken,idlePaused,resetIdle,stopSpeaking,getVoicePerfLog:()=>voicePerfLog,getVoiceBusy:()=>voiceBusy,getLastPartial:()=>({text:lastPartialText,mode:lastPartialMode,at:lastPartialAt}),getRecognition:()=>recognition,finalizePartial,schedulePartialFinalize,clearPendingPartial,renderBambuStatus,renderHomePrinters,renderPrintersPage,renderBambuSavedList,formatBambuRemaining,bambuActive,bambuDiagText,renderBambuDiag,testBambuPrinter,testAllBambuPrinters,loadBambuStatus,saveBambuConfig,addBambuPrinter,removeBambuPrinter,getBambuPrinters:()=>bambuPrinters,getBambuLastStatus:()=>bambuLastStatus,mentionsMuse,withTimeout,resetListeningState,checkStorageStatus,saveDeckMemory,deckMemoryPayload,isWakePhrase,classifyAddressee,handleVoicePhrase,setWakeEnabled,startWakeListening,listenConversation,exitConversation,deleteAddresseePattern,learnAddresseePattern,getConversationMode:()=>conversationMode,speakKokoro,checkKokoroStatus,setVoiceEngine,renderVoiceEngine,speechChunks,ollamaReply,checkOllamaStatus,testOllama,setOllamaEnabled,setOllamaModel,renderOllamaSettings,isConversational,ollamaContext,getOllamaHistory:()=>ollamaHistory,gcFinance,assistantReply,deleteAutomatic,applyConfig,mergeLearned,originLabel,isCancelPhrase,cancelPending,getPendingTeach:()=>pendingTeach,getPendingQuote:()=>pendingQuote,renderKioskStatus,setKioskEnabled,kioskEnabled,renderKiosk,cameraPeerId,cameraCallAllowed,setCameraEnabled,requestCameraPermission,renderCameraPermission,cameraPermissionGranted,openCameraAppSettings,copyCameraCode,regenerateCameraCode,renderCameraSettings,getCameraEnabled:()=>camEnabled,cameraReady,startCameraPeer,startCameraFallback,stopCameraFallback,cameraFallbackKeys,museIdleTick,setMuseAnim,museWave,sendToMuse,bridgeMessage,checkForUpdate,DECK_VERSION,inferRoutineReply,spotifyEnsurePlay,spotifyEnsurePause,seedRoutines,findRoutine,executeRoutine,routineReply,runRoutineBackground,renderRoutines,saveRoutine,editRoutine,deleteRoutine,testRoutine,addRoutineAction,moveRoutineAction,removeRoutineAction,newRoutine,DEFAULT_ROUTINES,isNightHour,showScreensaver,hideScreensaver,playQueueItem,loadQueue,spotifyPlay,spotifyPause,seedDefaultCommands,DEFAULT_LEARNED,splitOrders,museReplyMulti,parseAction,executeAction,findLearned,deleteLearned,renderLearned,calcQuote,parseQuote,tryQuote,quoteFromForm,goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
 
