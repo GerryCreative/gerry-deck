@@ -192,12 +192,12 @@ function Invoke-OllamaChat($obj){
 function Find-Piper{
  $cands=@()
  $cmd=Get-Command piper -ErrorAction SilentlyContinue;if($cmd){$cands+=$cmd.Source}
- $cands+=@((Join-Path $env:LOCALAPPDATA 'GerryDeck\piper\piper.exe'),(Join-Path $env:LOCALAPPDATA 'Programs\piper\piper.exe'),'C:\Program Files\piper\piper.exe')
+ $cands+=@('E:\GerryDeck\piper\piper.exe',(Join-Path $env:LOCALAPPDATA 'GerryDeck\piper\piper.exe'),(Join-Path $env:LOCALAPPDATA 'Programs\piper\piper.exe'),'C:\Program Files\piper\piper.exe')
  foreach($c in $cands){if($c -and (Test-Path $c)){return $c}}
  return ''
 }
 function Find-PiperVoice{
- $dirs=@((Join-Path $env:LOCALAPPDATA 'GerryDeck\piper\voices'),(Join-Path $env:LOCALAPPDATA 'GerryDeck\voices'),(Join-Path $env:USERPROFILE '.local\share\piper\voices'))
+ $dirs=@('E:\GerryDeck\piper\voices',(Join-Path $env:LOCALAPPDATA 'GerryDeck\piper\voices'),(Join-Path $env:LOCALAPPDATA 'GerryDeck\voices'),(Join-Path $env:USERPROFILE '.local\share\piper\voices'))
  $files=@()
  foreach($d in $dirs){if(Test-Path $d){$files+=@(Get-ChildItem $d -Filter '*.onnx' -File -ErrorAction SilentlyContinue)}}
  if(-not $files.Count){return ''}
@@ -206,32 +206,52 @@ function Find-PiperVoice{
 }
 function Get-PiperStatus{
  $exe=Find-Piper;$voice=Find-PiperVoice
- return @{ok=[bool]($exe -and $voice);installed=[bool]$exe;voiceReady=[bool]$voice;voice=$(if($voice){[IO.Path]::GetFileNameWithoutExtension($voice)}else{''});error=$(if($exe -and $voice){''}elseif(-not $exe){'piper_no_instalado'}else{'voz_piper_no_descargada'})}
+ return @{ok=[bool]($exe -and $voice);installed=[bool]$exe;voiceReady=[bool]$voice;exe=$exe;voicePath=$voice;voice=$(if($voice){[IO.Path]::GetFileNameWithoutExtension($voice)}else{''});error=$(if($exe -and $voice){''}elseif(-not $exe){'piper_no_instalado_en_E_ni_PC'}else{'voz_piper_no_descargada_en_E_ni_PC'})}
+}
+function Get-PiperCacheDir{
+ $base=if(Test-Path 'E:\'){'E:\GerryDeck\piper-cache'}else{Join-Path $env:LOCALAPPDATA 'GerryDeck\piper-cache'}
+ New-Item -ItemType Directory -Force $base | Out-Null;return $base
 }
 function Invoke-PiperTts($obj){
+ $sw=[Diagnostics.Stopwatch]::StartNew()
  $status=Get-PiperStatus
- if(-not $status.ok){return @{ok=$false;installed=$status.installed;voiceReady=$status.voiceReady;error=$status.error;guide='Piper y su voz se instalan solo con aprobacion de Gerry.'}}
+ if(-not $status.ok){return @{ok=$false;installed=$status.installed;voiceReady=$status.voiceReady;exe=$status.exe;voicePath=$status.voicePath;error=$status.error;detail='Busque Piper y voz en E:\GerryDeck\piper y en la PC.';ms=$sw.ElapsedMilliseconds}}
  $text=[string]$obj.text;if($text.Length -gt 600){$text=$text.Substring(0,600)}
- if(-not $text.Trim()){return @{ok=$false;error='sin_texto'}}
+ if(-not $text.Trim()){return @{ok=$false;error='sin_texto';ms=0}}
  $rate=[double]($obj.rate);if($rate -lt 0.8){$rate=0.8};if($rate -gt 1.1){$rate=1.1}
  $lengthScale=[math]::Round(1/$rate,3)
+ $sha=[Security.Cryptography.SHA256]::Create();$hash=([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($status.voice+'|'+$lengthScale+'|'+$text)))).Replace('-','').ToLower()
+ $cache=Join-Path (Get-PiperCacheDir) ($hash+'.wav')
+ if(Test-Path $cache){$b64=[Convert]::ToBase64String([IO.File]::ReadAllBytes($cache));return @{ok=$true;cached=$true;voice=$status.voice;exe=$status.exe;voicePath=$status.voicePath;audio=$b64;mime='audio/wav';error='';ms=$sw.ElapsedMilliseconds}}
  $tmp=Join-Path $env:TEMP ('gerry-piper-'+[guid]::NewGuid().ToString('N')+'.wav')
+ $errFile=$tmp+'.err'
  try{
   $exe=Find-Piper;$voice=Find-PiperVoice
-  $text | & $exe --model $voice --output_file $tmp --length_scale $lengthScale 2>$null | Out-Null
-  if(-not (Test-Path $tmp)){return @{ok=$false;error='piper_sin_audio'}}
+  $psi=[Diagnostics.ProcessStartInfo]::new();$psi.FileName=$exe;$psi.Arguments='--model "'+$voice+'" --output_file "'+$tmp+'" --length_scale '+$lengthScale
+  $psi.UseShellExecute=$false;$psi.RedirectStandardInput=$true;$psi.RedirectStandardError=$true;$psi.CreateNoWindow=$true
+  $proc=[Diagnostics.Process]::Start($psi);$proc.StandardInput.WriteLine($text);$proc.StandardInput.Close()
+  if(-not $proc.WaitForExit(8000)){try{$proc.Kill()}catch{};return @{ok=$false;error='piper_timeout_8s';detail='Piper tardo mas de 8 segundos en '+$exe;exe=$exe;voicePath=$voice;ms=$sw.ElapsedMilliseconds}}
+  $stderr=$proc.StandardError.ReadToEnd()
+  if($proc.ExitCode -ne 0 -or -not (Test-Path $tmp)){return @{ok=$false;error='piper_error_'+$proc.ExitCode;detail=$stderr.Trim();exe=$exe;voicePath=$voice;ms=$sw.ElapsedMilliseconds}}
+  Copy-Item $tmp $cache -Force -ErrorAction SilentlyContinue
   $b64=[Convert]::ToBase64String([IO.File]::ReadAllBytes($tmp))
-  return @{ok=$true;installed=$true;voiceReady=$true;voice=$status.voice;audio=$b64;mime='audio/wav';error=''}
- }catch{return @{ok=$false;error='piper_error';detail=$_.Exception.Message}}
- finally{Remove-Item $tmp -Force -ErrorAction SilentlyContinue}
+  return @{ok=$true;cached=$false;installed=$true;voiceReady=$true;voice=$status.voice;exe=$exe;voicePath=$voice;audio=$b64;mime='audio/wav';error='';ms=$sw.ElapsedMilliseconds}
+ }catch{return @{ok=$false;error='piper_error';detail=$_.Exception.Message;ms=$sw.ElapsedMilliseconds}}
+ finally{Remove-Item $tmp,$errFile -Force -ErrorAction SilentlyContinue}
+}
+function Start-PiperPrewarm{
+ $phrases=@('Aquí estoy, Gerry.','Va, lo cancelo.','Listo, Gerry.','Te escucho, Gerry.','Bueno, vamos a trabajar.','Vale, cuídate.')
+ $results=@();foreach($ph in $phrases){$r=Invoke-PiperTts @{text=$ph;rate=0.96};$results+=@{text=$ph;ok=[bool]$r.ok;cached=[bool]$r.cached;ms=$r.ms;error=[string]$r.error}}
+ return @{ok=[bool]($results | Where-Object {$_.ok});phrases=$results;status=(Get-PiperStatus)}
 }
 
 
-# Disco externo 1TB v4.3: GerryDeck sin borrar disco, fallback PC
+# Disco externo# Disco externo 1TB v4.3: GerryDeck sin borrar disco, fallback PC
 function Get-DeckStorage{
  $localRoot=Join-Path $env:LOCALAPPDATA 'GerryDeck'
  $chosen=''
- if($env:GERRYDECK_STORAGE -and (Test-Path $env:GERRYDECK_STORAGE)){$chosen=$env:GERRYDECK_STORAGE}
+ if(Test-Path 'E:\'){$chosen='E:\GerryDeck'}
+ if(-not $chosen -and $env:GERRYDECK_STORAGE -and (Test-Path $env:GERRYDECK_STORAGE)){$chosen=$env:GERRYDECK_STORAGE}
  if(-not $chosen){
   $cfgPath=Join-Path $localRoot 'storage.json'
   if(Test-Path $cfgPath){try{$cfg=Get-Content $cfgPath -Raw|ConvertFrom-Json;if($cfg.root -and (Test-Path $cfg.root)){$chosen=[string]$cfg.root}}catch{}}
@@ -556,6 +576,7 @@ $f.Close()
    '/ollama/status' {$model=$req.QueryString['model'];Json $res (Get-OllamaStatus $model)}
    '/ollama/chat' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Invoke-OllamaChat $obj)}else{Json $res @{ok=$false;error='usa_post'}}}
    '/tts/status' {Json $res (Get-PiperStatus)}
+   '/tts/prewarm' {Json $res (Start-PiperPrewarm)}
    '/tts' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Invoke-PiperTts $obj)}else{Json $res @{ok=$false;error='usa_post'}}}
    '/storage/status' {Json $res (Get-DeckStorage)}
    '/storage/save-memory' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Save-DeckMemory $obj)}else{Json $res @{ok=$false;error='usa_post'}}}
