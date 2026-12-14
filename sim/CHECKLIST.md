@@ -60,3 +60,9 @@ Simulación test_deck.js: 49/49 PASS. Pausa+bloquea, Queen+volumen80+MakerWorld,
 - Interruptor Cámara remota desactivado por defecto; sin preview ni imagen de cámara en el deck.
 - Solo contesta llamadas metadata {app:'gerry-deck-camera',version:1} estando activada; getUserMedia frontal 640x480 15fps audio:false; al colgar detiene tracks.
 - Android permiso CAMERA pedido al activar; WebChromeClient solo concede a http://127.0.0.1:8766.
+
+## v3.7 permiso cámara explícito
+- Personalizar: estado Permiso de cámara concedido/no, botón Pedir permiso de cámara y Abrir ajustes de la app si denegado.
+- Activar Cámara remota pide permiso nativo antes de iniciar PeerJS; callback Android onRequestPermissionsResult avisa a JS y solo entonces conecta.
+- WebChromeClient concede video solo a origen local y solo si Android ya concedió CAMERA; audio solo si RECORD_AUDIO concedido.
+- Si el panel se autoactualizó pero el APK es viejo sin puente MuseCamera, el deck lo dice y pide instalar v3.7 setup24.
