@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ajustes Gerry Deck v4.8</title>
+<title>Ajustes Gerry Deck v5.0</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#12122b;--text:#fff;--muted:#aab}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);padding:16px 16px 110px}
@@ -44,6 +44,7 @@ button.primary{background:var(--accent);font-weight:700}.item{border-top:1px sol
 <button onclick="newRoutine()">Nueva / limpiar</button>
 <div class="muted" id="routineMsg"></div></div>
 
+<div class="card"><h2>Impresoras Bambu Lab</h2><div class="muted">Se guardan en el agente de la PC y el deck las sincroniza en segundos.</div><div id="bambuRows"></div><button onclick="addBambuRow()">Agregar impresora</button><button class="primary" onclick="saveBambu()">Guardar impresoras</button><button onclick="loadBambu()">Revisar guardadas</button><div class="muted" id="bambuState">Revisando impresoras guardadas…</div></div>
 <div class="card"><h2>Color del deck</h2>
 <div class="swatches">
 <button style="background:#1E5BFF" onclick="setTheme('#1E5BFF','#120178','#050510')" aria-label="Azul GC"></button>
@@ -151,6 +152,15 @@ async function loadRemote(){
 async function checkUpdate(){updateState.textContent='Revisando…';
  try{let r=await fetch('http://127.0.0.1:8766/update');let d=await r.json();updateState.textContent=d.ok?'✓ Actualizado a '+d.version+' — el deck se recarga solo':'No pude actualizar desde la PC.';}
  catch(e){updateState.textContent='El deck se actualiza solo cada minuto cuando conecte con la PC.';}}
+
+let bambuRowsData=[];
+async function bambuFetch(path,opts){let last=null;for(let base of ['','http://127.0.0.1:8766']){try{let r=await fetch(base+path,Object.assign({cache:'no-store'},opts||{}));let d=await r.json().catch(()=>null);if(r.ok&&d&&d.ok!==false)return d;last=d;}catch(e){last={ok:false,error:e.message};}}return last||{ok:false,error:'agente sin respuesta'};}
+function renderBambuRows(){bambuRows.innerHTML=bambuRowsData.map((p,i)=>'<div class="item"><label>Nombre</label><input data-bambu="'+i+'" data-field="name" value="'+esc(p.name||'')+'"><label>IP local</label><input data-bambu="'+i+'" data-field="ip" value="'+esc(p.ip||'')+'"><label>Serie</label><input data-bambu="'+i+'" data-field="serial" value="'+esc(p.serial||'')+'"><label>Código de acceso '+(p.accessCodeSet?'(guardado)':'')+'</label><input type="password" data-bambu="'+i+'" data-field="accessCode" placeholder="'+(p.accessCodeSet?'•••• guardado':'código de la pantalla')+'"><button onclick="bambuRowsData.splice('+i+',1);renderBambuRows()">Quitar</button></div>').join('')||'Sin impresoras.';}
+function collectBambu(){let rows=bambuRowsData.map(()=>({}));document.querySelectorAll('[data-bambu]').forEach(inp=>rows[+inp.dataset.bambu][inp.dataset.field]=inp.value.trim());return rows.filter(p=>p.name||p.ip||p.serial||p.accessCode);}
+function addBambuRow(){bambuRowsData=collectBambu();if(bambuRowsData.length<4)bambuRowsData.push({name:'',ip:'',serial:''});renderBambuRows();}
+async function loadBambu(){let d=await bambuFetch('/bambu/config?v='+Date.now());if(d&&d.ok){bambuRowsData=d.printers||[];renderBambuRows();bambuState.textContent='✓ Guardadas en la PC: '+bambuRowsData.length+' · el deck sincroniza en segundos.';}else bambuState.textContent='No pude leer el agente de la PC: '+((d&&d.error)||'sin respuesta');}
+async function saveBambu(){bambuState.textContent='Guardando en la PC…';let d=await bambuFetch('/bambu/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({printers:collectBambu()})});if(!d||!d.ok){bambuState.textContent='No se guardó: '+((d&&d.error)||'agente sin respuesta');return;}let check=await bambuFetch('/bambu/config?v='+Date.now());bambuRowsData=(check&&check.printers)||d.printers||[];renderBambuRows();bambuState.textContent='✓ Impresoras guardadas en la PC y confirmadas · el teléfono deck las sincroniza en segundos.';}
+loadBambu();
 loadRemote();
 window.__ajustes={get config(){return config},saveAll,saveRoutine,addRoutineAction,renderRoutines,renderLearned,deleteAutomatic,deleteLearned,deleteRoutine};
 </script></body></html>
