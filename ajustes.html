@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ajustes Gerry Deck v3.0</title>
+<title>Ajustes Gerry Deck v4.1</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#12122b;--text:#fff;--muted:#aab}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);padding:16px 16px 110px}
@@ -16,6 +16,7 @@ button.primary{background:var(--accent);font-weight:700}.item{border-top:1px sol
 <h1>Ajustes Gerry Deck</h1>
 <div class="muted">Solo configuración. Al guardar, el deck se actualiza en segundos, sin reinstalar y sin recargar.</div>
 
+<div class="card"><h2>Todo lo que ha aprendido</h2><div class="muted">Rutinas y comandos por defecto, manuales y automáticos. Borra los que no quieras; no vuelven al sincronizar.</div><button onclick="deleteAutomatic()">Borrar todas las automáticas</button><div class="muted" id="learnedSummary"></div></div>
 <div class="card"><h2>Rutinas</h2>
 <div class="muted">Como Alexa o Google: frase de activación y qué haga Muse, en orden.</div>
 <div id="routinesList"></div>
@@ -87,14 +88,21 @@ button.primary{background:var(--accent);font-weight:700}.item{border-top:1px sol
 let config=JSON.parse(localStorage.getItem('gerryDeckConfig')||'{}');
 config.theme=config.theme||{accent:'#1E5BFF',deep:'#120178',bg:'#050510',radius:20};
 config.shortcuts=config.shortcuts||[{name:'MakerWorld',url:'https://makerworld.com/'},{name:'Catálogo GC',url:'https://gerrycreative.github.io/catalogo-gerry-creative/'},{name:'Files',app:'Files'},{name:'Calculator',app:'Calculator'},{name:'Spotify',url:'https://open.spotify.com/'},{name:'Muse',url:'https://muse.ai/'}];
-config.learnedCommands=config.learnedCommands||[];config.deletedRoutines=config.deletedRoutines||[];
+config.learnedCommands=config.learnedCommands||[];config.deletedRoutines=config.deletedRoutines||[];config.deletedCommands=config.deletedCommands||[];config.deletedDefaults=config.deletedDefaults||[];
 if(config.showLabels===undefined)config.showLabels=true;
 const DEFAULT_ROUTINES=[
- {id:'ya-me-voy',name:'Ya me voy',triggers:['ya me voy'],desc:'Pausa la música, silencia, bloquea la computadora y apaga la pantalla.',reply:'Vale, cuídate.',default:true,actions:[{type:'pause',label:'pausar la música'},{type:'mute',label:'silenciar la PC'},{type:'lock',label:'bloquear la computadora'},{type:'screen_off',label:'apagar la pantalla de la PC'}]},
- {id:'ya-llegue',name:'Ya llegué / a chambear',triggers:['ya llegué','ya llegue','vamos a chambear','vamos a trabajar','a trabajar','a chambear','llegué','llegue','a darle'],desc:'Prende la pantalla, quita el silencio, volumen al 30% y pone música en Spotify. Windows no desbloquea con contraseña: queda en pantalla de bloqueo.',reply:'Bueno, vamos a trabajar.',default:true,actions:[{type:'screen_on',label:'prender la pantalla'},{type:'unmute',label:'quitar el silencio de la PC'},{type:'volume_set',value:30,label:'ajustar el volumen de la PC al 30%'},{type:'spotify_music',label:'poner música en Spotify de la PC'}]}
+ {id:'ya-me-voy',name:'Ya me voy',triggers:['ya me voy'],desc:'Pausa la música, silencia, bloquea la computadora y apaga la pantalla.',reply:'Vale, cuídate.',default:true,origin:'por defecto',createdAt:null,actions:[{type:'pause',label:'pausar la música'},{type:'mute',label:'silenciar la PC'},{type:'lock',label:'bloquear la computadora'},{type:'screen_off',label:'apagar la pantalla de la PC'}]},
+ {id:'ya-llegue',name:'Ya llegué / a chambear',triggers:['ya llegué','ya llegue','vamos a chambear','vamos a trabajar','a trabajar','a chambear','llegué','llegue','a darle'],desc:'Prende la pantalla, quita el silencio, volumen al 30% y pone música en Spotify. Windows no desbloquea con contraseña: queda en pantalla de bloqueo.',reply:'Bueno, vamos a trabajar.',default:true,origin:'por defecto',createdAt:null,actions:[{type:'screen_on',label:'prender la pantalla'},{type:'unmute',label:'quitar el silencio de la PC'},{type:'volume_set',value:30,label:'ajustar el volumen de la PC al 30%'},{type:'spotify_music',label:'poner música en Spotify de la PC'}]}
 ];
 if(Array.isArray(config.routines))config.routines.forEach(r=>{let d=DEFAULT_ROUTINES.find(x=>x.id===r.id);if(d){if(!r.reply)r.reply=d.reply;r.triggers=[...new Set([...(r.triggers||[]),...d.triggers])];}});
 if(!Array.isArray(config.routines))config.routines=JSON.parse(JSON.stringify(DEFAULT_ROUTINES)).filter(r=>!config.deletedRoutines.includes(r.id));
+
+function originOf(x){return x&&x.origin?x.origin:(x&&x.default?'por defecto':(x&&x.learnedAt&&x.learnedAt!=='por-defecto'?'automática':'manual'));}
+function originLabel(x){let o=originOf(x);return o==='default'||o==='por defecto'?'Por defecto':(o==='manual'?'Manual':'Automática');}
+function fmtDate(x){let d=x&&(x.createdAt||x.learnedAt);if(!d||d==='por-defecto')return 'sin fecha';let t=new Date(d);return isNaN(t)?String(d):t.toLocaleString('es-MX');}
+function renderSummary(){let el=document.getElementById('learnedSummary');if(el)el.textContent='Comandos: '+config.learnedCommands.length+' · Rutinas: '+config.routines.length+' · Automáticos: '+(config.learnedCommands.filter(c=>originLabel(c)==='Automática').length+config.routines.filter(r=>originLabel(r)==='Automática').length);}
+function deleteAutomatic(){let autoR=config.routines.filter(r=>originLabel(r)==='Automática');let autoC=config.learnedCommands.filter(c=>originLabel(c)==='Automática');if(!autoR.length&&!autoC.length){alert('No hay automáticas para borrar.');return;}if(!confirm('¿Borrar '+autoR.length+' rutinas y '+autoC.length+' comandos automáticos? Se conservan Ya me voy, A trabajar, manuales y por defecto.'))return;config.deletedRoutines=[...new Set([...config.deletedRoutines,...autoR.map(r=>r.id)])];config.deletedCommands=[...new Set([...config.deletedCommands,...autoC.map(c=>c.phrase)])];config.routines=config.routines.filter(r=>originLabel(r)!=='Automática');config.learnedCommands=config.learnedCommands.filter(c=>originLabel(c)!=='Automática');renderRoutines();renderLearned();touch();saveAll();}
+function deleteLearned(i){let c=config.learnedCommands[i];if(!c||!confirm('¿Borrar el comando “'+c.phrase+'”?'))return;config.learnedCommands.splice(i,1);if(!config.deletedCommands.includes(c.phrase))config.deletedCommands.push(c.phrase);if(c.default&&!config.deletedDefaults.includes(c.phrase))config.deletedDefaults.push(c.phrase);renderLearned();touch();saveAll();}
 function esc(x){return String(x||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function touch(){localStorage.setItem('gerryDeckConfig',JSON.stringify(config));saveState.textContent='Cambios sin guardar — toca Guardar';}
 function setTheme(a,d,b){config.theme.accent=a;if(d)config.theme.deep=d;if(b)config.theme.bg=b;document.documentElement.style.setProperty('--accent',a);touch();}
@@ -112,18 +120,18 @@ function newRoutine(){editingRoutine=-1;routineDraftActions=[];rName.value='';rT
 function editRoutine(i){let r=config.routines[i];editingRoutine=i;rName.value=r.name;rTriggers.value=(r.triggers||[]).join('\n');rDesc.value=r.desc||'';rReply.value=r.reply||'';routineDraftActions=JSON.parse(JSON.stringify(r.actions||[]));routineFormTitle.textContent='Editar: '+r.name;renderDraft();scrollTo({top:0,behavior:'smooth'});}
 function saveRoutine(){let name=rName.value.trim(),triggers=rTriggers.value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);
  if(!name||!triggers.length||!routineDraftActions.length){routineMsg.textContent='Falta nombre, frase o acciones.';return;}
- let r={id:editingRoutine>=0?config.routines[editingRoutine].id:'rutina-'+Date.now(),name,triggers,desc:rDesc.value.trim(),reply:rReply.value.trim(),actions:JSON.parse(JSON.stringify(routineDraftActions))};
+ let prev=editingRoutine>=0?config.routines[editingRoutine]:null;let r={id:prev?prev.id:'rutina-'+Date.now(),name,triggers,desc:rDesc.value.trim(),reply:rReply.value.trim(),actions:JSON.parse(JSON.stringify(routineDraftActions)),origin:prev?(prev.origin||(prev.default?'por defecto':'manual')):'manual',createdAt:prev?(prev.createdAt||new Date().toISOString()):new Date().toISOString(),default:!!(prev&&prev.default)};config.deletedRoutines=config.deletedRoutines.filter(id=>id!==r.id);
  if(editingRoutine>=0)config.routines[editingRoutine]=r;else config.routines.push(r);
  renderRoutines();newRoutine();touch();routineMsg.textContent='Rutina lista. Toca Guardar abajo y el deck se actualiza en segundos.';saveAll();}
-function deleteRoutine(i){let r=config.routines[i];config.routines.splice(i,1);if(r&&r.default&&!config.deletedRoutines.includes(r.id))config.deletedRoutines.push(r.id);renderRoutines();touch();saveAll();}
-function renderRoutines(){routinesList.innerHTML=config.routines.map((r,i)=>'<div class="item"><b>'+esc(r.name)+'</b><div class="muted">Di: '+(r.triggers||[]).map(t=>'“'+esc(t)+'”').join(' · ')+'</div>'+(r.reply?'<div>Responde: “'+esc(r.reply||'automática según la rutina')+'”</div>':'')+(r.desc?'<div>'+esc(r.desc)+'</div>':'')+'<div class="muted">'+(r.actions||[]).map((a,j)=>(j+1)+'. '+esc(a.label||actionLabel(a.type,a.value))).join(' → ')+'</div><button onclick="editRoutine('+i+')">Editar</button><button onclick="deleteRoutine('+i+')">Borrar</button></div>').join('')||'Sin rutinas.';renderDraft();}
+function deleteRoutine(i){let r=config.routines[i];if(!r||!confirm('¿Borrar la rutina “'+r.name+'”?'))return;config.routines.splice(i,1);if(!config.deletedRoutines.includes(r.id))config.deletedRoutines.push(r.id);renderRoutines();renderLearned();touch();saveAll();}
+function renderRoutines(){config.routines=config.routines.filter(r=>!config.deletedRoutines.includes(r.id));routinesList.innerHTML=config.routines.map((r,i)=>'<div class="item"><b>'+esc(r.name)+'</b><div class="muted">Origen: '+originLabel(r)+' · Fecha: '+esc(fmtDate(r))+'</div><div class="muted">Di: '+(r.triggers||[]).map(t=>'“'+esc(t)+'”').join(' · ')+'</div>'+(r.reply?'<div>Responde: “'+esc(r.reply||'automática según la rutina')+'”</div>':'')+(r.desc?'<div>'+esc(r.desc)+'</div>':'')+'<div class="muted">'+(r.actions||[]).map((a,j)=>(j+1)+'. '+esc(a.label||actionLabel(a.type,a.value))).join(' → ')+'</div><button onclick="editRoutine('+i+')">Editar</button><button onclick="deleteRoutine('+i+')">Borrar</button></div>').join('')||'Sin rutinas.';renderDraft();renderSummary();}
 function renderShortcuts(){shortcutList.innerHTML=config.shortcuts.map((s,i)=>'<div class="item"><b>'+esc(s.name)+'</b> <span class="muted">'+esc(s.url||s.app||'')+'</span><br><button onclick="iconShortcut('+i+')">Ícono URL</button><button onclick="config.shortcuts.splice('+i+',1);renderShortcuts();touch()">Quitar</button></div>').join('');}
 function iconShortcut(i){let v=prompt('URL del ícono para '+config.shortcuts[i].name,config.shortcuts[i].icon||'');if(v===null)return;config.shortcuts[i].icon=v.trim();renderShortcuts();touch();}
 function addShortcut(){if(!scName.value.trim()||!scUrl.value.trim())return;let s=scUrl.value.trim().startsWith('http')?{name:scName.value.trim(),url:scUrl.value.trim()}:{name:scName.value.trim(),app:scUrl.value.trim()};if(scIcon.value.trim())s.icon=scIcon.value.trim();config.shortcuts.push(s);scName.value='';scUrl.value='';scIcon.value='';renderShortcuts();touch();}
 async function setFolder(){let v=folderInput.value.trim();if(!v)return;config.photoFolder=v;touch();
  try{let r=await fetch('http://127.0.0.1:8766/set-folder?path='+encodeURIComponent(v));let d=await r.json();folderMsg.textContent=d.ok?'Carpeta guardada: '+d.photos+' fotos.':'Esa carpeta no existe en la PC.';}
  catch(e){folderMsg.textContent='Ruta guardada. Se aplica cuando el deck conecte con la PC.';}}
-function renderLearned(){learnedList.innerHTML=config.learnedCommands.length?config.learnedCommands.map((c,i)=>'<div class="item">“'+esc(c.phrase)+'” → '+esc(c.action.label)+' <button onclick="config.learnedCommands.splice('+i+',1);renderLearned();touch()">Borrar</button></div>').join(''):'Todavía ninguno.';}
+function renderLearned(){config.learnedCommands=config.learnedCommands.filter(c=>![...config.deletedCommands,...config.deletedDefaults].includes(c.phrase));let rows=config.learnedCommands.map((c,i)=>({c,i})).sort((a,b)=>String(b.c.createdAt||b.c.learnedAt||'').localeCompare(String(a.c.createdAt||a.c.learnedAt||'')));learnedList.innerHTML=rows.length?rows.map(({c,i})=>'<div class="item">“'+esc(c.phrase)+'” → '+esc(c.action.label)+'<div class="muted">Origen: '+originLabel(c)+' · Fecha: '+esc(fmtDate(c))+'</div><button onclick="deleteLearned('+i+')">Borrar</button></div>').join(''):'Todavía ninguno.';renderSummary();}
 async function saveAll(){
  config.version=Date.now();config.updatedAt=new Date().toISOString();
  localStorage.setItem('gerryDeckConfig',JSON.stringify(config));
@@ -136,7 +144,7 @@ async function saveAll(){
  return sent;
 }
 async function loadRemote(){
- try{let r=await fetch('https://gerrycreative.github.io/phonebox-muse/config.json?v='+Date.now());if(r.ok){let d=await r.json();if((d.version||0)>(config.version||0)){config=Object.assign(config,d);localStorage.setItem('gerryDeckConfig',JSON.stringify(config));}}}catch(e){}
+ try{let r=await fetch('https://gerrycreative.github.io/phonebox-muse/config.json?v='+Date.now());if(r.ok){let d=await r.json();if((d.version||0)>(config.version||0)){let deadR=[...new Set([...(config.deletedRoutines||[]),...(d.deletedRoutines||[])])];let deadC=[...new Set([...(config.deletedCommands||[]),...(d.deletedCommands||[])])];let deadD=[...new Set([...(config.deletedDefaults||[]),...(d.deletedDefaults||[])])];config=Object.assign(config,d);config.deletedRoutines=deadR;config.deletedCommands=deadC;config.deletedDefaults=deadD;config.routines=(config.routines||[]).filter(r=>!deadR.includes(r.id));config.learnedCommands=(config.learnedCommands||[]).filter(c=>![...deadC,...deadD].includes(c.phrase));localStorage.setItem('gerryDeckConfig',JSON.stringify(config));}}}catch(e){}
  labelsToggle.checked=config.showLabels!==false;
  renderRoutines();renderShortcuts();renderLearned();
 }
@@ -144,5 +152,5 @@ async function checkUpdate(){updateState.textContent='Revisando…';
  try{let r=await fetch('http://127.0.0.1:8766/update');let d=await r.json();updateState.textContent=d.ok?'✓ Actualizado a '+d.version+' — el deck se recarga solo':'No pude actualizar desde la PC.';}
  catch(e){updateState.textContent='El deck se actualiza solo cada minuto cuando conecte con la PC.';}}
 loadRemote();
-window.__ajustes={get config(){return config},saveAll,saveRoutine,addRoutineAction,renderRoutines};
+window.__ajustes={get config(){return config},saveAll,saveRoutine,addRoutineAction,renderRoutines,renderLearned,deleteAutomatic,deleteLearned,deleteRoutine};
 </script></body></html>
