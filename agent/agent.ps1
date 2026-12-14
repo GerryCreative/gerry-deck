@@ -5,7 +5,6 @@ $ErrorActionPreference='SilentlyContinue'
 $root=Split-Path -Parent $MyInvocation.MyCommand.Path
 $panel=Join-Path (Split-Path -Parent $root) 'index.html'
 $configPath=Join-Path $root 'config.json'
-$inboxPath=Join-Path $root 'inbox.json'
 $cameraIdPath=Join-Path $root 'camera-id.txt'
 $photoFolder=Join-Path $env:USERPROFILE 'Documents\phone box'
 if(Test-Path $configPath){try{$c=Get-Content $configPath -Raw|ConvertFrom-Json;if($c.photoFolder){$photoFolder=$c.photoFolder}}catch{}}
@@ -146,154 +145,6 @@ function Ensure-SpotifyState($wantPlaying){
  return @{ok=$false;confirmed=$false;playing=$st.playing;recovered=$recovered;error='estado_no_confirmado';title=$st.title}
 }
 
-# Ollama conversacional local v4.3: solo 127.0.0.1, sin nube
-function Get-OllamaRamGB{
- try{return [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory/1GB,1)}catch{return 0}
-}
-function Get-OllamaStatus($model){
- if($model -notin @('qwen2.5:3b','llama3.2:3b')){$model='qwen2.5:3b'}
- $ram=Get-OllamaRamGB
- $recommended=if($ram -ge 8){'qwen2.5:3b'}else{'llama3.2:3b'}
- try{
-  $tags=Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/tags' -Method Get -TimeoutSec 2
-  $models=@($tags.models | ForEach-Object {$_.name})
-  $ready=@($models | Where-Object {$_ -eq $model -or $_ -like "$model*"}).Count -gt 0
-  return @{ok=$true;installed=$true;model=$model;modelReady=$ready;models=$models;recommended=$recommended;ramGB=$ram;error=''}
- }catch{
-  return @{ok=$false;installed=$false;model=$model;modelReady=$false;models=@();recommended=$recommended;ramGB=$ram;error='ollama_no_instalado_o_no_responde'}
- }
-}
-function Invoke-OllamaChat($obj){
- $model=[string]$obj.model
- if($model -notin @('qwen2.5:3b','llama3.2:3b')){$model='qwen2.5:3b'}
- $status=Get-OllamaStatus $model
- if(-not $status.installed){return @{ok=$false;installed=$false;model=$model;error='ollama_no_instalado';guide='Instala Ollama y baja el modelo solo con aprobacion de Gerry.'}}
- if(-not $status.modelReady){return @{ok=$false;installed=$true;model=$model;error='modelo_no_descargado';guide='Falta bajar el modelo con aprobacion de Gerry.'}}
- $messages=@()
- $context=[string]$obj.context
- if($context){$messages+=@{role='system';content=$context}}
- foreach($m in @($obj.messages | Select-Object -Last 4)){
-  $role=[string]$m.role;if($role -notin @('user','assistant','system')){$role='user'}
-  $content=[string]$m.content;if($content.Length -gt 1200){$content=$content.Substring(0,1200)}
-  if($content){$messages+=@{role=$role;content=$content}}
- }
- if($messages.Count -eq 0){return @{ok=$false;model=$model;error='sin_mensaje'}}
- $payload=@{model=$model;messages=$messages;stream=$false;keep_alive='30m';options=@{temperature=0.6;num_predict=80}} | ConvertTo-Json -Depth 8
- try{
-  $r=Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/chat' -Method Post -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($payload)) -TimeoutSec 8
-  $reply=[string]$r.message.content
-  if(-not $reply){return @{ok=$false;model=$model;error='respuesta_vacia'}}
-  return @{ok=$true;installed=$true;model=$model;reply=$reply.Trim();error=''}
- }catch{
-  return @{ok=$false;installed=$true;model=$model;error='ollama_timeout_o_error';detail=$_.Exception.Message}
- }
-}
-
-function Invoke-OllamaWarm($obj){
- $model=[string]$obj.model
- if($model -notin @('qwen2.5:3b','llama3.2:3b')){$model='qwen2.5:3b'}
- $status=Get-OllamaStatus $model
- if(-not $status.installed -or -not $status.modelReady){return @{ok=$false;model=$model;error='ollama_no_listo'}}
- $payload=@{model=$model;messages=@(@{role='user';content='hola'});stream=$false;keep_alive='30m';options=@{num_predict=1}} | ConvertTo-Json -Depth 8
- try{$null=Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/chat' -Method Post -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($payload)) -TimeoutSec 30;return @{ok=$true;model=$model;warm=$true}}catch{return @{ok=$false;model=$model;error='ollama_warm_error'}}
-}
-
-# Kokoro TTS local v5.7: ef_dora en espanol, worker persistente y fallback Android
-function Get-KokoroRoot{
- if(Test-Path 'E:\'){return 'E:\GerryDeck\kokoro'}
- return (Join-Path $env:LOCALAPPDATA 'GerryDeck\kokoro')
-}
-function Get-KokoroPaths{
- $root=Get-KokoroRoot
- return @{
-  root=$root
-  python=(Join-Path $root 'venv\Scripts\python.exe')
-  pythonw=(Join-Path $root 'venv\Scripts\pythonw.exe')
-  script=(Join-Path $root 'kokoro_tts.py')
-  model=(Join-Path $root 'models\kokoro-v1.0.onnx')
-  voices=(Join-Path $root 'models\voices-v1.0.bin')
-  cache=(Join-Path $root 'cache')
-  log=(Join-Path $root 'logs\kokoro-worker.log')
-  err=(Join-Path $root 'logs\kokoro-worker.err.log')
- }
-}
-function Get-KokoroWorkerStatus{
- try{return Invoke-RestMethod -Uri 'http://127.0.0.1:8767/status' -Method Get -TimeoutSec 1}catch{return $null}
-}
-function Get-KokoroStatus{
- $paths=Get-KokoroPaths
- $installed=(Test-Path $paths.python) -and (Test-Path $paths.script)
- $voiceReady=(Test-Path $paths.model) -and (Test-Path $paths.voices)
- $worker=Get-KokoroWorkerStatus
- if($worker -and $worker.ok){return $worker}
- $error=if(-not $installed){'kokoro_no_instalado_en_E'}elseif(-not $voiceReady){'modelo_kokoro_no_descargado_en_E'}else{'kokoro_worker_no_responde'}
- return @{ok=$false;installed=[bool]$installed;voiceReady=[bool]$voiceReady;engine='kokoro';voice='ef_dora';lang='es';root=$paths.root;python=$paths.python;script=$paths.script;modelPath=$paths.model;voicesPath=$paths.voices;cachePath=$paths.cache;error=$error}
-}
-function Ensure-KokoroWorker{
- $worker=Get-KokoroWorkerStatus
- if($worker -and $worker.ok){return $worker}
- $paths=Get-KokoroPaths
- if(-not ((Test-Path $paths.python) -and (Test-Path $paths.script) -and (Test-Path $paths.model) -and (Test-Path $paths.voices))){
-  return Get-KokoroStatus
- }
- foreach($d in @($paths.root,(Join-Path $paths.root 'models'),$paths.cache,(Join-Path $paths.root 'logs'))){New-Item -ItemType Directory -Force $d | Out-Null}
- # Si quedo un worker viejo trabado en 8767, cerrarlo antes de arrancar el nuevo.
- Get-NetTCPConnection -LocalPort 8767 -State Listen -ErrorAction SilentlyContinue |
-  Select-Object -ExpandProperty OwningProcess -Unique |
-  ForEach-Object {if($_ -ne $PID){Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue}}
- $exe=if(Test-Path $paths.pythonw){$paths.pythonw}else{$paths.python}
- $args=@('-u',('"'+$paths.script+'"'),'--root',('"'+$paths.root+'"'),'--model',('"'+$paths.model+'"'),'--voices',('"'+$paths.voices+'"'),'--cache',('"'+$paths.cache+'"'),'--port','8767')
- Start-Process -FilePath $exe -ArgumentList $args -WindowStyle Hidden -RedirectStandardOutput $paths.log -RedirectStandardError $paths.err | Out-Null
- for($i=0;$i -lt 24;$i++){
-  Start-Sleep -Milliseconds 500
-  $worker=Get-KokoroWorkerStatus
-  if($worker -and $worker.ok){return $worker}
- }
- $status=Get-KokoroStatus
- $tail=''
- if(Test-Path $paths.err){try{$tail=((Get-Content $paths.err -Tail 8 -ErrorAction SilentlyContinue) -join ' | ')}catch{}}
- if($tail){$status.detail=$tail}
- return $status
-}
-function Invoke-KokoroTts($obj){
- $sw=[Diagnostics.Stopwatch]::StartNew()
- $status=Ensure-KokoroWorker
- if(-not $status.ok){
-  return @{ok=$false;installed=$status.installed;voiceReady=$status.voiceReady;engine='kokoro';voice='ef_dora';root=$status.root;modelPath=$status.modelPath;voicesPath=$status.voicesPath;error=$status.error;detail=[string]$status.detail;ms=$sw.ElapsedMilliseconds}
- }
- $text=[string]$obj.text;if($text.Length -gt 600){$text=$text.Substring(0,600)}
- if(-not $text.Trim()){return @{ok=$false;engine='kokoro';voice='ef_dora';error='sin_texto';ms=0}}
- $rate=0.96;try{$rate=[double]$obj.rate}catch{}
- if($rate -lt 0.8){$rate=0.8};if($rate -gt 1.1){$rate=1.1}
- try{
-  $payload=@{text=$text;rate=$rate}|ConvertTo-Json -Compress
-  $r=Invoke-RestMethod -Uri 'http://127.0.0.1:8767/tts' -Method Post -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($payload)) -TimeoutSec 12
-  if(-not $r.ms){$r|Add-Member -NotePropertyName ms -NotePropertyValue $sw.ElapsedMilliseconds -Force}
-  return $r
- }catch{
-  return @{ok=$false;engine='kokoro';voice='ef_dora';error='kokoro_worker_error';detail=$_.Exception.Message;ms=$sw.ElapsedMilliseconds}
- }
-}
-function Start-KokoroPrewarm{
- # v5.9: prewarm en segundo plano, nunca bloquea al agente ni a la UI
- $status=Get-KokoroStatus
- try{
-  $ps=[powershell]::Create()
-  [void]$ps.AddScript({param($agentPath). $agentPath -Worker;$s=Ensure-KokoroWorker;if($s.ok){try{Invoke-RestMethod -Uri 'http://127.0.0.1:8767/prewarm' -Method Post -ContentType 'application/json' -Body '{}' -TimeoutSec 120|Out-Null}catch{}}}).AddArgument($script:DeckAgentPath)
-  [void]$ps.BeginInvoke()
- }catch{}
- return @{ok=$true;engine='kokoro';voice='ef_dora';prewarming=$true;phrases=@();status=$status}
-}
-function Start-KokoroWorkerAsync{
- try{
-  $ps=[powershell]::Create()
-  [void]$ps.AddScript({param($agentPath). $agentPath -Worker;[void](Ensure-KokoroWorker)}).AddArgument($script:DeckAgentPath)
-  [void]$ps.BeginInvoke()
- }catch{}
-}
-
-
-# Disco externo# Disco externo 1TB v4.3: GerryDeck sin borrar disco, fallback PC
 function Get-DeckStorage{
  $localRoot=Join-Path $env:LOCALAPPDATA 'GerryDeck'
  $chosen=''
@@ -315,35 +166,13 @@ function Get-DeckStorage{
  }
  $connected=[bool]$chosen
  $root=if($connected){$chosen}else{Join-Path $localRoot 'memoria-local'}
- foreach($sub in @('','ollama-models','kokoro','kokoro\models','kokoro\cache','kokoro\logs','memoria','respaldo','conversaciones')){
+ foreach($sub in @('','memoria','respaldo')){
   $dir=if($sub){Join-Path $root $sub}else{$root}
   New-Item -ItemType Directory -Force $dir | Out-Null
  }
- $env:OLLAMA_MODELS=Join-Path $root 'ollama-models'
- return @{ok=$true;connected=$connected;root=$root;fallback=(-not $connected);detected=$detected;ollamaModels=$env:OLLAMA_MODELS;
-  aviso=$(if($connected){'Disco externo conectado: memoria y modelos en '+$root}else{'Disco externo no conectado: uso respaldo en la PC y aviso en el deck.'})}
+ return @{ok=$true;connected=$connected;root=$root;fallback=(-not $connected);detected=$detected;
+  aviso=$(if($connected){'Disco externo conectado: datos del deck en '+$root}else{'Disco externo no conectado: uso respaldo en la PC y aviso en el deck.'})}
 }
-function Save-DeckMemory($obj){
- $st=Get-DeckStorage;$mem=Join-Path $st.root 'memoria';$backup=Join-Path $st.root 'respaldo'
- $stamp=Get-Date -Format 'yyyyMMdd-HHmmss'
- $files=@{
-  'memoria.md'=[string]$obj.memoria;
-  'personalidad.md'=[string]$obj.personalidad;
-  'alma.md'=[string]$obj.alma;
-  'rutinas.json'=($obj.rutinas|ConvertTo-Json -Depth 8);
-  'comandos.json'=($obj.comandos|ConvertTo-Json -Depth 8);
-  'conversaciones-resumen.json'=($obj.conversaciones|ConvertTo-Json -Depth 8)
- }
- foreach($name in $files.Keys){
-  $path=Join-Path $mem $name
-  if(Test-Path $path){Copy-Item $path (Join-Path $backup ($stamp+'-'+$name)) -Force}
-  $files[$name] | Out-File $path -Encoding utf8
- }
- return @{ok=$true;connected=$st.connected;fallback=$st.fallback;root=$st.root;aviso=$st.aviso;savedAt=(Get-Date).ToString('o')}
-}
-
-
-
 function Save-DeckError($obj){
  $st=Get-DeckStorage;$mem=Join-Path $st.root 'memoria';New-Item -ItemType Directory -Force $mem|Out-Null
  $path=Join-Path $mem 'errores-deck.json';$rows=@()
@@ -569,7 +398,6 @@ function Handle-DeckRequest($ctx){
  try{
   switch($path){
    '/' {Send $res ([IO.File]::ReadAllBytes($panel)) 'text/html; charset=utf-8'}
-   '/avatar.mp4' {Send $res ([IO.File]::ReadAllBytes((Join-Path (Split-Path -Parent $root) 'avatar.mp4'))) 'video/mp4'}
    '/photos.json' {$files=@(Get-ChildItem $photoFolder -Recurse -File -Include *.jpg,*.jpeg,*.png,*.webp | ForEach-Object {$_.FullName.Substring($photoFolder.Length).TrimStart('\')})
      Json $res @{folder=$photoFolder;photos=$files}}
    '/photo' {$name=$req.QueryString['name'];$full=Join-Path $photoFolder $name
@@ -701,7 +529,6 @@ $f.Close()
      }
      if($DeckShared){$DeckShared.npBody=$body;$DeckShared.npAt=Get-Date}
      Json $res $body}
-   '/speak' {$text=$req.QueryString['text'];if($text){Start-Process powershell -WindowStyle Hidden -ArgumentList '-Command',("Add-Type -AssemblyName System.Speech;`$v=New-Object System.Speech.Synthesis.SpeechSynthesizer;`$v.Rate=0;`$v.Speak([uri]::UnescapeDataString('"+[uri]::EscapeDataString($text)+"'))")};Json $res @{ok=$true}}
    '/update' {$base='https://raw.githubusercontent.com/GerryCreative/gerry-deck/main';$v=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
      try{Invoke-WebRequest "$base/index.html?v=$v" -OutFile $panel -UseBasicParsing
        Invoke-WebRequest "$base/ajustes.html?v=$v" -OutFile (Join-Path (Split-Path -Parent $root) 'ajustes.html') -UseBasicParsing
@@ -709,27 +536,9 @@ $f.Close()
        Json $res @{ok=$true;version=$ver;updated=$true}}
      catch{Json $res @{ok=$false;error=$_.Exception.Message}}}
 
-   '/inbox' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd()
-      try{$item=$body|ConvertFrom-Json}catch{$item=@{text=$body}}
-      $items=@();if(Test-Path $inboxPath){try{$old=Get-Content $inboxPath -Raw|ConvertFrom-Json;if($old.messages){$items=@($old.messages)}elseif($old -is [array]){$items=@($old)}}catch{}}
-      if(-not ($items | Where-Object {$_.id -eq $item.id})){$items+=@($item)}
-      @{messages=@($items | Select-Object -Last 50);updatedAt=(Get-Date).ToString('o')}|ConvertTo-Json -Depth 8|Out-File $inboxPath -Encoding utf8
-      # Publicar a phonebox-muse si gh esta autenticado en la PC; si no, queda en agente/config para Ajustes/cron
-      $published=$false
-      try{$gh=Get-Command gh -ErrorAction SilentlyContinue;if($gh){$b64=[Convert]::ToBase64String([IO.File]::ReadAllBytes($inboxPath));$sha='';try{$sha=(gh api repos/GerryCreative/phonebox-muse/contents/inbox.json --jq .sha 2>$null)}catch{};$args=@('api','-X','PUT','repos/GerryCreative/phonebox-muse/contents/inbox.json','-f','message=Inbox deck Muse','-f',"content=$b64");if($sha){$args+=@('-f',"sha=$sha")};gh @args 2>$null|Out-Null;if($LASTEXITCODE -eq 0){$published=$true}}}catch{}
-      Json $res @{ok=$true;id=$item.id;published=$published}}
-     elseif(Test-Path $inboxPath){Send $res ([IO.File]::ReadAllBytes($inboxPath)) 'application/json'}else{Json $res @{messages=@()}}}
    '/camera-id' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json;$id=[string]$obj.id}catch{$id=''};if($id -match '^gerry-deck-cam-[0-9a-f]{32}$'){$id|Out-File $cameraIdPath -Encoding ascii -NoNewline;Json $res @{ok=$true;id=$id}}else{Json $res @{ok=$false}}}
      elseif(Test-Path $cameraIdPath){$id=(Get-Content $cameraIdPath -Raw).Trim();Json $res @{id=$id}}else{Json $res @{id=''}}}
-   '/ollama/status' {$model=$req.QueryString['model'];Json $res (Get-OllamaStatus $model)}
-   '/ollama/chat' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Invoke-OllamaChat $obj)}else{Json $res @{ok=$false;error='usa_post'}}}
-   '/ollama/warm' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Invoke-OllamaWarm $obj)}else{Json $res @{ok=$false;error='usa_post'}}}
-   '/tts/status' {$ks=Get-KokoroStatus;if(-not $ks.ok){Start-KokoroWorkerAsync};Json $res $ks}
-   '/tts/prewarm' {Json $res (Start-KokoroPrewarm)}
-   '/tts' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Invoke-KokoroTts $obj)}else{Json $res @{ok=$false;error='usa_post'}}}
    '/deck-error' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Save-DeckError $obj)}else{Json $res @{ok=$false;error='usa_post'}}}
-   '/storage/status' {Json $res (Get-DeckStorage)}
-   '/storage/save-memory' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Save-DeckMemory $obj)}else{Json $res @{ok=$false;error='usa_post'}}}
    '/bambu/status' {Json $res (Get-BambuStatus ($req.QueryString['force'] -eq '1'))}
    '/bambu/test' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Test-BambuPrinter $obj)}else{Json $res @{ok=$false;error='usa_post'}}}
    '/bambu/config' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Save-BambuConfig $obj)}else{Json $res (Get-BambuPublicConfig)}}
@@ -745,7 +554,7 @@ $f.Close()
 }
 if($Worker){return}
 # v5.9: agente concurrente con pool de runspaces. Una peticion lenta
-# (Ollama, Kokoro, Bambu, Spotify) ya no bloquea a las demas.
+# (Bambu, Spotify) ya no bloquea a las demas.
 $DeckShared=[hashtable]::Synchronized(@{npBody=$null;npAt=[datetime]::MinValue})
 $listener=[Net.HttpListener]::new();$listener.Prefixes.Add('http://127.0.0.1:8766/');$listener.Start()
 Write-Host 'Gerry Deck v6.0 en http://127.0.0.1:8766/ (agente concurrente)'
