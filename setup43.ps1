@@ -84,4 +84,4 @@ if ($adb) {
   & $adb shell monkey -p mx.gerrycreative.deck -c android.intent.category.LAUNCHER 1
 }
 Start-Process "http://127.0.0.1:8766/?v=$v"
-Write-Host 'Gerry Deck v5.5 listo. Muse habla con fallback inmediato y a los 5 segundos de silencio deja de escuchar.' -ForegroundColor Green
+Write-Host 'Gerry Deck v5.5 listo. Escucha maximo 8 segundos aunque haya musica, 5 segundos de silencio real, y Probar voz suena tono+voz por altavoz.' -ForegroundColor Green
