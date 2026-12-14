@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-store"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gerry Deck v5.0 — Muse</title>
+<title>Gerry Deck v5.1 — Muse</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#17172b;--radius:20px;--text:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui;overflow:hidden;height:100vh}
@@ -115,12 +115,8 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 .museWrap{transition:transform .6s ease}
 .museWrap video{transition:filter .6s ease,outline-color .3s ease}
 
-#bambuBar{display:none;position:fixed;top:0;left:0;right:0;gap:8px;padding:7px 10px;background:#07130bf2;border-bottom:2px solid #22c55e;z-index:999;box-shadow:0 4px 18px #0009}
-#phone.bambu-on{padding-top:64px}
-#phone.bambu-idle{padding-top:38px}
 .homePrintGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.homePrinter{grid-column:1/-1;background:#052e16;border:1px solid #22c55e88;border-radius:14px;padding:10px}.homePrinter .bambuBarTrack{height:14px}.printerCard{background:#ffffff08;border:1px solid #ffffff22;border-radius:14px;padding:12px;margin:8px 0}
 .bambuIdle{flex:1;font-size:13px;padding:3px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#bambuBar.on{display:flex}
 .bambuItem{flex:1;min-width:0;background:#ffffff10;border:1px solid #22c55e55;border-radius:12px;padding:6px 10px}
 .bambuTop{display:flex;justify-content:space-between;gap:10px;font-size:13px;white-space:nowrap;overflow:hidden}
 .bambuTop b{overflow:hidden;text-overflow:ellipsis}
@@ -128,22 +124,21 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 .bambuBarTrack i{display:block;height:100%;background:linear-gradient(90deg,#16a34a,#4ade80);border-radius:99px;transition:width .8s}
 .bambuSub{font-size:11px;opacity:.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 #shortcutsHome{touch-action:pan-y;overscroll-behavior:contain;overflow:hidden!important}
-.homeCardViewport{overflow:hidden;height:calc(100% - 34px)}
-.homeCardTrack{display:flex;height:100%;transition:transform .28s cubic-bezier(.22,.8,.24,1);will-change:transform}
+.homeCardViewport{overflow:hidden;height:calc(100% - 34px);position:relative}
+.homeCardTrack{display:flex;width:200%;height:100%;transition:transform .24s cubic-bezier(.22,.8,.24,1);will-change:transform}
 .homeCardTrack.dragging{transition:none}
-.homeCardPanel{flex:0 0 100%;min-width:100%;overflow:hidden;padding-right:2px}
+.homeCardPanel{flex:0 0 50%;width:50%;min-width:50%;max-width:50%;overflow:hidden;box-sizing:border-box}.homeCardPanel[aria-hidden="true"]{visibility:hidden;pointer-events:none}.homeCardTrack.dragging .homeCardPanel{visibility:visible}
 .homeCardDots{display:flex;gap:6px;justify-content:center;margin-top:6px}.homeCardDots i{width:7px;height:7px;border-radius:99px;background:#ffffff44}.homeCardDots i.on{width:20px;background:var(--accent)}
 .bambuRow{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0;padding:8px;background:#ffffff08;border-radius:12px}
 .bambuRow input{padding:8px}.bambuDiag{grid-column:1/-1;font-size:12px;line-height:1.45;background:#00000035;border:1px solid #ffffff22;border-radius:10px;padding:8px;white-space:pre-line}.bambuDiag .ok{color:#4ade80}.bambuDiag .bad{color:#fca5a5}.bambuTestBar{height:10px;background:#ffffff22;border-radius:99px;overflow:hidden;margin-top:6px}.bambuTestBar i{display:block;height:100%;background:linear-gradient(90deg,#16a34a,#4ade80)}
 </style></head><body>
 <div id="phone">
-<div id="bambuBar" aria-live="polite"></div>
 <div id="pages">
 
 <!-- HOME -->
 <section class="page" id="page-home">
  <div class="card" id="photoCard" style="grid-column:1/4;grid-row:1/7"><img id="photoImg" alt=""></div>
- <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v5.0</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
+ <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v5.1</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
  <div class="card" style="grid-column:4/8;grid-row:3/7" id="shortcutsHome"></div>
  <div class="card" style="grid-column:8/13;grid-row:1/4" id="spotifyHome"></div>
  <div class="card" style="grid-column:8/11;grid-row:4/7;text-align:center">
@@ -2444,7 +2439,7 @@ function bambuDiagText(p){
  if(p.layer||p.totalLayer)lines.push('Capa: '+(p.layer||0)+'/'+(p.totalLayer||0));
  if(p.error)lines.push('✕ Error: '+(p.errorDetail||p.error));
  if(p.nextStep)lines.push('Qué revisar: '+p.nextStep);
- if(p.reportReceived&&!bambuActive(p))lines.push('Conectada y en reposo: arriba se ve su estado; la barra de progreso sale al imprimir.');
+ if(p.reportReceived&&!bambuActive(p))lines.push('Conectada y en reposo: su progreso sale en el panel Impresoras de Accesos al imprimir.');
  return lines.join('\n');
 }
 function renderBambuDiag(i,p){
@@ -2509,7 +2504,7 @@ function renderHomeCard(){
  let printerPanel=active.length?'<div class="homePrintGrid">'+active.slice(0,2).map(bambuPrinterCard).join('')+'</div>':(printers.length?printers.map(p=>'<div class="printerCard"><b>🖨 '+esc(p.name||'Bambu Lab')+'</b><div class="bambuSub">'+(p.reportReceived?'conectada · en reposo':'sin reporte')+' · IP '+esc(p.ip||'—')+'</div></div>').join(''):'<div class="muted">Sin impresoras guardadas.</div>');
  let shortcutPanel='<div class="scHome">'+config.shortcuts.map((sc,i)=>'<button class="scBtn" onclick="openShortcut('+i+')"><img src="'+esc(iconFor(sc))+'" alt=""><span>'+esc(sc.name)+'</span></button>').join('')+'</div>';
  el.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><h3>'+title+'</h3><span class="muted">‹ desliza ›</span></div>'
-  +'<div class="homeCardViewport"><div class="homeCardTrack"><div class="homeCardPanel">'+shortcutPanel+'</div><div class="homeCardPanel">'+printerPanel+'</div></div></div>'
+  +'<div class="homeCardViewport"><div class="homeCardTrack"><div class="homeCardPanel" data-home-panel="shortcuts" aria-hidden="'+(window.homeCardView!=='shortcuts')+'">'+shortcutPanel+'</div><div class="homeCardPanel" data-home-panel="printers" aria-hidden="'+(window.homeCardView!=='printers')+'">'+printerPanel+'</div></div></div>'
   +'<div class="homeCardDots"><i class="'+(window.homeCardView==='shortcuts'?'on':'')+'"></i><i class="'+(window.homeCardView==='printers'?'on':'')+'"></i></div>';
  bindHomeCardSwipe(el);homeCardTransform(0);
  return window.homeCardView==='printers';
@@ -2520,18 +2515,6 @@ function renderBambuStatus(data){
  let printers=(data&&data.printers)||[];bambuLastStatus=printers;
  printers.forEach((p,i)=>{bambuDiagByKey[bambuKey(p,i)]=p;renderBambuDiag(i,p);});
  let active=printers.filter(bambuActive);
- let bar=document.getElementById('bambuBar');let phone=document.getElementById('phone');
- if(bar){
-  bar.className=printers.length?'on':'';
-  if(phone)phone.className=active.length?'bambu-on':(printers.length?'bambu-idle':'');
-  bar.innerHTML=active.length?active.map(p=>{
-   let pct=Math.max(0,Math.min(100,Math.round(+p.percent||0)));
-   let layer=(p.layer&&p.totalLayer)?(' · capa '+p.layer+'/'+p.totalLayer):'';
-   let file=p.file?(' · '+esc(p.file)):'';
-   let state=String(p.state||'').toUpperCase()==='PAUSE'?' · pausada':'';
-   return '<div class="bambuItem"><div class="bambuTop"><b>🖨 '+esc(p.name||'Bambu Lab')+'</b><span>'+pct+'% · '+formatBambuRemaining(p.remainingMinutes)+state+'</span></div><div class="bambuBarTrack"><i style="width:'+pct+'%"></i></div><div class="bambuSub">'+esc(layer.replace(/^ · /,''))+file+'</div></div>';
-  }).join(''):printers.map(p=>'<div class="bambuIdle">🖨 <b>'+esc(p.name||'Bambu Lab')+'</b> · '+(p.reportReceived?'conectada · en reposo':'sin reporte')+'</div>').join('');
- }
  renderBambuSavedList();renderPrintersPage();if(!renderHomePrinters()&&typeof renderShortcuts==='function')renderShortcuts();
  let st=document.getElementById('bambuState');
  if(st){
