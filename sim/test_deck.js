@@ -77,7 +77,7 @@ eval(js);
  let delIdx=items.find(m=>m[1]==='modo prueba xyz');
  window.__deck.deleteLearned(+delIdx[2]);
  checks.push(['borrar aprendido',!learnedList.innerHTML.includes('modo prueba xyz')]);
- checks.push(['version v5.4 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v5.4</b>')&&window.__deck.DECK_VERSION==='5.4']);
+ checks.push(['version v5.5 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v5.5</b>')&&window.__deck.DECK_VERSION==='5.5']);
  checks.push(['now-playing parse playing numerico',html.includes('d.status==4')&&html.includes('setInterval(loadNowPlaying,2500)')]);
  let agentPs=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/agent/agent.ps1','utf8');
  checks.push(['agente enumera sesiones Spotify playing',agentPs.includes('GetSessions()')&&agentPs.includes('PlaybackStatus -eq 4')&&agentPs.includes('Await-WinRT')]);
@@ -429,7 +429,7 @@ checks.push(['v3.5 codigo regenerado cambia y formato',camId2!==camId&&/^gerry-d
  checks.push(['v4.4 android SpeechRecognizer puente',mainKt44.includes('SpeechRecognizer.createSpeechRecognizer')&&mainKt44.includes('MuseSpeech')&&mainKt44.includes('EXTRA_PARTIAL_RESULTS')]);
  checks.push(['v4.4 android escucha continua reinicia',mainKt44.includes('scheduleSpeechRestart')&&mainKt44.includes('speechContinuous')&&mainKt44.includes('ERROR_NO_MATCH')]);
  checks.push(['v4.4 android permiso microfono callback',mainKt44.includes('onNativeSpeechPermission')&&manifest44.includes('RECORD_AUDIO')&&manifest44.includes('android.speech.RecognitionService')]);
- checks.push(['v5.4 apk version 54',gradle44.includes('versionCode 54')&&gradle44.includes("versionName '5.4'")]);
+ checks.push(['v5.5 apk version 55',gradle44.includes('versionCode 55')&&gradle44.includes("versionName '5.5'")]);
  let nativeStarts=[];
  window.MuseSpeech={hasPermission:()=>true,requestPermission:()=>{},start:(mode,cont)=>{nativeStarts.push([mode,cont]);return true;},stop:()=>{nativeStarts.push(['stop',false]);}};
  window.__deck.stopVoice();window.__deck.exitConversation('test');window.__deck.setWakeEnabled(false);window.__deck.setWakeEnabled(true);await new Promise(r=>setTimeout(r,1150));
@@ -452,7 +452,7 @@ checks.push(['v3.5 codigo regenerado cambia y formato',camId2!==camId&&/^gerry-d
  checks.push(['v5.1 bambu guardadas lista sin barra superior',html.includes('bambuSavedList')&&html.includes('Impresoras guardadas')&&!html.includes('#bambuBar{')&&html.includes('conectada · en reposo')]);
  checks.push(['v5.1 home imprimiendo 3+3 y ventana impresoras',html.includes('Imprimiendo')&&html.includes('homePrintGrid')&&!html.includes('page-printers')&&html.includes('setHomeCardView')&&html.includes('desliza')&&html.includes('Impresoras guardadas')&&html.includes('conectada · en reposo')]);
  checks.push(['v5.1 gesto widget no cambia ventana',html.includes('#shortcutsHome{touch-action:pan-y')&&html.includes('bindHomeCardSwipe')&&html.includes('e.stopPropagation()')&&html.includes('setPointerCapture')&&html.includes('Math.abs(dx)>48')&&html.includes('homeCardTrack')&&html.includes("closest('#shortcutsHome")]);
-checks.push(['v5.1 sync impresora pc telefono confirmacion',html.includes("/bambu/config?v=")&&html.includes('sincronizadas desde la PC')&&aj.includes('Guardar impresoras')&&aj.includes('confirmadas')&&agentPs.includes("version='5.4'")]);
+checks.push(['v5.1 sync impresora pc telefono confirmacion',html.includes("/bambu/config?v=")&&html.includes('sincronizadas desde la PC')&&aj.includes('Guardar impresoras')&&aj.includes('confirmadas')&&agentPs.includes("version='5.5'")]);
 checks.push(['v5.1 bambu sync pc deck segundos',html.includes('loadBambuConfig(true),3000')&&html.includes('loadBambuStatus(false),5000')&&html.includes('guardadas y sincronizadas al deck')]);
  checks.push(['v5.1 paneles completos snap accesos ocultos',html.includes('.homeCardTrack{display:flex;width:200%')&&html.includes('flex:0 0 50%')&&html.includes('aria-hidden')&&html.includes('visibility:hidden')&&html.includes('data-home-panel="printers"')]);
  checks.push(['bambu config personalizar sin codigo publico',html.includes('Impresoras Bambu Lab')&&html.includes('8883')&&html.includes('nunca en la configuración pública')&&html.includes('modo solo LAN desconecta')]);
@@ -540,6 +540,20 @@ checks.push(['v5.1 bambu sync pc deck segundos',html.includes('loadBambuConfig(t
  checks.push(['v5.4 sin frase 5s cierra normal sin responder',html.includes('listeningSince>5000')&&html.includes("sin frase 5s")]);
  checks.push(['v5.4 volumen voz minimo audible',window.__deck.ensureVoiceVolume(0.8)>=0.8]);
 
+
+ // v5.5 escucha máximo 8s + tono/voz altavoz
+ let mainKt55=fs.readFileSync('android/app/src/main/java/mx/gerrycreative/deck/MainActivity.kt','utf8');
+ checks.push(['v5.5 escucha maximo 8s aunque haya ruido',html.includes('LISTEN_MAX_MS=8000')&&html.includes('máximo 8s aunque haya ruido')&&mainKt55.includes('speechDeadline')&&mainKt55.includes('postDelayed(deadline, 8000)')]);
+ checks.push(['v5.5 parcial sin palabras no reinicia',window.__deck.realWords('♪ eh mm').length===0&&html.includes('parcial sin palabras no reinicia')&&html.includes('parcial repetido no reinicia silencio')]);
+ checks.push(['v5.5 silencio real 5s',html.includes('LISTEN_SILENCE_MS=5000')&&html.includes('newWords')]);
+ checks.push(['v5.5 probar voz tono altavoz volumen error',html.includes('playTestTone')&&html.includes('probando tono+voz')&&html.includes('altavoz del teléfono')&&html.includes('error exacto')&&mainKt55.includes('isSpeakerphoneOn = true')&&mainKt55.includes('onNativeTtsStarted')]);
+ checks.push(['v5.5 fallback si android no arranca sonido',html.includes('no arrancó sonido en 2.5s')&&html.includes('no avanzó la reproducción')]);
+ window.__deck.stopVoice();window.__deck.exitConversation('test');
+ window.__deck.schedulePartialFinalize('hola muse','manual');
+ let at55=window.__deck.getLastPartial().at;
+ window.__deck.schedulePartialFinalize('♪ eh','manual');
+ checks.push(['v5.5 parcial ruido no mueve silencio',window.__deck.getLastPartial().at===at55&&window.__deck.getLastPartial().text==='hola muse']);
+ window.__deck.clearPendingPartial();window.__deck.stopVoice();
  console.log(checks.map(c=>(c[1]?'PASS ':'FAIL ')+c[0]).join('\n'));
  console.log('TOTAL',checks.filter(c=>c[1]).length+'/'+checks.length);
 process.exit(0);})();

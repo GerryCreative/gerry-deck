@@ -74,7 +74,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             val vol = am?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 0
             return JSONObject().put("ready", ttsReady).put("error", ttsLastError)
                 .put("mediaVolume", vol).put("mediaMax", max)
-                .put("muted", vol == 0).put("ringerMode", am?.ringerMode ?: -1).toString()
+                .put("muted", vol == 0).put("ringerMode", am?.ringerMode ?: -1)
+                .put("speakerphone", am?.isSpeakerphoneOn ?: false)
+                .put("wiredHeadset", am?.isWiredHeadsetOn ?: false)
+                .put("bluetooth", am?.isBluetoothA2dpOn ?: false)
+                .put("engine", try { tts?.defaultEngine ?: "" } catch (e: Exception) { "" }).toString()
         }
         @JavascriptInterface fun ensureVolume(): String { runOnUiThread { ensureMediaVolumeAndFocus() }; return status() }
     }
@@ -83,9 +87,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
             val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
             val vol = am.getStreamVolume(AudioManager.STREAM_MUSIC)
-            if (max > 0 && vol == 0) {
+            if (max > 0 && vol < max * 0.4) {
                 am.setStreamVolume(AudioManager.STREAM_MUSIC, kotlin.math.ceil(max * 0.6).toInt().coerceAtLeast(1), 0)
             }
+            try {
+                am.mode = AudioManager.MODE_NORMAL
+                if (!am.isWiredHeadsetOn && !am.isBluetoothA2dpOn) am.isSpeakerphoneOn = true
+            } catch (e: Exception) { }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
@@ -156,6 +164,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var speechWanted: Boolean = false
     private var speechPausedForTts: Boolean = false
     private var speechRestart: Runnable? = null
+    private var speechDeadline: Runnable? = null
     private val speechHandler = Handler(Looper.getMainLooper())
     private var lastPartialText: String = ""
     private var lastPartialAt: Long = 0L
@@ -199,6 +208,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
     private fun pauseNativeSpeechForTts() {
+        speechDeadline?.let { speechHandler.removeCallbacks(it) }
         speechPausedForTts = true
         speechRestart?.let { speechHandler.removeCallbacks(it) }
         try { speechRecognizer?.cancel() } catch (e: Exception) { }
@@ -213,6 +223,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         speechHandler.postDelayed(r, delayMs)
     }
     private fun stopNativeSpeech() {
+        speechDeadline?.let { speechHandler.removeCallbacks(it) }
         speechWanted = false
         speechContinuous = false
         speechRestart?.let { speechHandler.removeCallbacks(it) }
@@ -248,6 +259,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             override fun onBufferReceived(buffer: ByteArray?) { }
             override fun onEndOfSpeech() { }
             override fun onError(error: Int) {
+                speechDeadline?.let { speechHandler.removeCallbacks(it) }
                 val name = when (error) {
                     SpeechRecognizer.ERROR_NO_MATCH -> "sin_coincidencia"
                     SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "silencio"
@@ -263,6 +275,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 }
             }
             override fun onResults(results: Bundle?) {
+                speechDeadline?.let { speechHandler.removeCallbacks(it) }
                 val texts = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                 val text = texts?.firstOrNull { it.lowercase().contains("muse") } ?: texts?.firstOrNull() ?: ""
                 val now = System.currentTimeMillis()
@@ -294,6 +307,21 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1200L)
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 800L)
         }
+        speechDeadline?.let { speechHandler.removeCallbacks(it) }
+        val deadline = Runnable {
+            if (speechWanted && !speechPausedForTts) {
+                val partial = lastPartialText
+                try { speechRecognizer?.cancel() } catch (e: Exception) { }
+                if (partial.isNotBlank()) {
+                    lastPartialText = ""
+                    notifySpeech("window.onNativeSpeechResult && window.onNativeSpeechResult(${jsQuote(partial)},${jsQuote(speechMode)},false)")
+                } else {
+                    notifySpeech("window.onNativeSpeechError && window.onNativeSpeechError('tiempo_maximo_8s',${jsQuote(speechMode)})")
+                }
+            }
+        }
+        speechDeadline = deadline
+        speechHandler.postDelayed(deadline, 8000)
         try { rec.startListening(intent) }
         catch (e: Exception) {
             notifySpeech("window.onNativeSpeechError && window.onNativeSpeechError('no_pudo_iniciar',${jsQuote(speechMode)})")
@@ -431,7 +459,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             if (voice != null) engine.voice = voice
         } catch (e: Exception) { }
         engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-            override fun onStart(utteranceId: String?) { pauseNativeSpeechForTts() }
+            override fun onStart(utteranceId: String?) { pauseNativeSpeechForTts(); notifySpeech("window.onNativeTtsStarted && window.onNativeTtsStarted()") }
             override fun onDone(utteranceId: String?) {
                 speechHandler.postDelayed({ speechPausedForTts = false }, 1000)
                 notifySpeech("window.onNativeTtsDone && window.onNativeTtsDone()")
