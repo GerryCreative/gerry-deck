@@ -36,10 +36,10 @@ jobs:
           path: |
             dist/
             build.log
-      - name: Create release v4.4
+      - name: Create release v4.6
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release view v4.4 >/dev/null 2>&1 || gh release create v4.4 --title "Gerry Deck v4.4" --notes "Deck tipo PhoneBox con Muse integrada y camara frontal remota y modo anclado kiosk. Instalador: irm https://raw.githubusercontent.com/GerryCreative/gerry-deck/main/setup32.ps1 | iex"
-          gh release upload v4.4 dist/gerry-deck.apk dist/SHA256SUMS.txt --clobber
+          gh release view v4.6 >/dev/null 2>&1 || gh release create v4.6 --title "Gerry Deck v4.6" --notes "Deck tipo PhoneBox con Muse integrada y camara frontal remota y modo anclado kiosk. Instalador: irm https://raw.githubusercontent.com/GerryCreative/gerry-deck/main/setup34.ps1 | iex"
+          gh release upload v4.6 dist/gerry-deck.apk dist/SHA256SUMS.txt --clobber
