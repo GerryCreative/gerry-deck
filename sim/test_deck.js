@@ -77,7 +77,7 @@ eval(js);
  let delIdx=items.find(m=>m[1]==='modo prueba xyz');
  window.__deck.deleteLearned(+delIdx[2]);
  checks.push(['borrar aprendido',!learnedList.innerHTML.includes('modo prueba xyz')]);
- checks.push(['version v4.6 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v4.6</b>')]);
+ checks.push(['version v4.8 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v4.8</b>')]);
  checks.push(['now-playing parse playing numerico',html.includes('d.status==4')&&html.includes('setInterval(loadNowPlaying,2500)')]);
  let agentPs=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/agent/agent.ps1','utf8');
  checks.push(['agente enumera sesiones Spotify playing',agentPs.includes('GetSessions()')&&agentPs.includes('PlaybackStatus -eq 4')&&agentPs.includes('Await-WinRT')]);
@@ -371,7 +371,7 @@ checks.push(['v3.5 codigo regenerado cambia y formato',camId2!==camId&&/^gerry-d
  let recInstances=[];
  global.SpeechRecognition=function(){this.start=()=>{recInstances.push(this);};this.stop=()=>{if(this.onend)this.onend();};};
  window.SpeechRecognition=global.SpeechRecognition;
- window.__deck.stopVoice();window.__deck.setWakeEnabled(true);
+ window.__deck.stopVoice();window.__deck.setWakeEnabled(true);await new Promise(r=>setTimeout(r,1150));
  checks.push(['v4.3 wake escucha indicador',recInstances.length>=1&&wakeState.textContent.includes('Escucha de activación encendida')]);
  global.__spoken='';
  let wakeReply=await window.__deck.handleVoicePhrase('Muse, ¿estás ahí?','wake');
@@ -427,10 +427,10 @@ checks.push(['v3.5 codigo regenerado cambia y formato',camId2!==camId&&/^gerry-d
  checks.push(['v4.4 android SpeechRecognizer puente',mainKt44.includes('SpeechRecognizer.createSpeechRecognizer')&&mainKt44.includes('MuseSpeech')&&mainKt44.includes('EXTRA_PARTIAL_RESULTS')]);
  checks.push(['v4.4 android escucha continua reinicia',mainKt44.includes('scheduleSpeechRestart')&&mainKt44.includes('speechContinuous')&&mainKt44.includes('ERROR_NO_MATCH')]);
  checks.push(['v4.4 android permiso microfono callback',mainKt44.includes('onNativeSpeechPermission')&&manifest44.includes('RECORD_AUDIO')&&manifest44.includes('android.speech.RecognitionService')]);
- checks.push(['v4.6 apk version 46',gradle44.includes('versionCode 46')&&gradle44.includes("versionName '4.6'")]);
+ checks.push(['v4.8 apk version 48',gradle44.includes('versionCode 48')&&gradle44.includes("versionName '4.8'")]);
  let nativeStarts=[];
  window.MuseSpeech={hasPermission:()=>true,requestPermission:()=>{},start:(mode,cont)=>{nativeStarts.push([mode,cont]);return true;},stop:()=>{nativeStarts.push(['stop',false]);}};
- window.__deck.stopVoice();window.__deck.exitConversation('test');window.__deck.setWakeEnabled(false);window.__deck.setWakeEnabled(true);
+ window.__deck.stopVoice();window.__deck.exitConversation('test');window.__deck.setWakeEnabled(false);window.__deck.setWakeEnabled(true);await new Promise(r=>setTimeout(r,1150));
  checks.push(['v4.4 wake usa nativo continuo no webkit',nativeStarts.some(x=>x[0]==='wake'&&x[1]===true)]);
  global.__spoken='';
  window.onNativeSpeechResult('eh Muse te estoy hablando a ti','wake',true);
@@ -471,7 +471,35 @@ checks.push(['v3.5 codigo regenerado cambia y formato',camId2!==camId&&/^gerry-d
  let agent46=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/agent/agent.ps1','utf8');
  checks.push(['v4.6 disco E explicito sin tipo removible',agent46.includes("Test-Path 'E:\\'")&&agent46.includes("$chosen='E:\\GerryDeck'")]);
  checks.push(['v4.6 piper rutas E cache prewarm timeout',agent46.includes('E:\\GerryDeck\\piper\\piper.exe')&&agent46.includes('piper-cache')&&agent46.includes('/tts/prewarm')&&agent46.includes('piper_timeout_8s')]);
- checks.push(['v4.6 auto-home 60s pausa personalizar input scroll',html.includes('},60000);')&&html.includes('curPage===5')&&html.includes("'touchmove'")&&html.includes("'focusin'")&&html.includes("'scroll'")]);
+ checks.push(['v4.8 auto-home 20s todas ventanas interaccion reinicia',html.includes('AUTO_HOME_MS=20000')&&html.includes('},AUTO_HOME_MS);')&&html.includes("'pointermove'")&&html.includes("'mousemove'")&&html.includes("'input'")&&!html.includes('voiceBusy||curPage===5')]);
+
+ // v4.7 eco: no escucharse sola
+ window.__deck.setWakeEnabled(false);window.__deck.exitConversation('test');window.__deck.stopVoice();
+ let echoStarts=[];window.MuseSpeech={hasPermission:()=>true,requestPermission:()=>{},start:(m,c)=>{echoStarts.push(m);return true;},stop:()=>{echoStarts.push('stop');},pauseForTts:()=>{echoStarts.push('pauseForTts');}};
+ window.__deck.beginTts('No sé qué es eso todavía. ¿Qué quieres que haga cuando me digas Muse?');
+ checks.push(['v4.7 pausa reconocimiento al hablar',echoStarts.includes('pauseForTts')]);
+ let echo1=await window.__deck.handleVoicePhrase('No sé qué es eso todavía','conversation');
+ checks.push(['v4.7 eco ignorado no ensena',echo1==='eco-ignorado'&&!window.__deck.getPendingTeach()]);
+ window.__deck.endTts();
+ let echo2=await window.__deck.handleVoicePhrase('qué quieres que haga cuando me digas','conversation');
+ checks.push(['v4.7 eco tras TTS ignorado 1s',echo2==='eco-ignorado'&&window.__deck.getEchoMuteUntil()>Date.now()]);
+ await new Promise(r=>setTimeout(r,1150));
+ checks.push(['v4.7 similitud respuesta propia ignorada',window.__deck.isEchoTranscript('no se que es eso todavia que quieres que haga')===true]);
+ checks.push(['v4.7 frase usuario distinta no eco',window.__deck.isEchoTranscript('sube el volumen al ochenta')===false]);
+ checks.push(['v4.7 volumen voz configurable',window.__deck.setVoiceVolume(0.8)===0.8&&html.includes('Volumen de mi voz')&&html.includes('piperAudio.volume')]);
+ let mainKt47=fs.readFileSync('android/app/src/main/java/mx/gerrycreative/deck/MainActivity.kt','utf8');
+ checks.push(['v4.7 android pausa eco volumen done',mainKt47.includes('pauseForTts')&&mainKt47.includes('speechPausedForTts')&&mainKt47.includes('KEY_PARAM_VOLUME')&&mainKt47.includes('onNativeTtsDone')&&mainKt47.includes('postDelayed({ speechPausedForTts = false }, 1000)')]);
+ window.__deck.stopVoice();delete window.MuseSpeech;
+ // v4.8 Bambu diagnóstico conexión por impresora
+ let diag48=window.__deck.bambuDiagText({name:'H1',ip:'192.168.1.50',serial:'ABC123',configured:true,tcpReachable:true,tcpMs:12,tlsOk:true,mqttAuth:true,mqttReturnCode:0,reportReceived:true,lastReportAt:new Date().toISOString(),state:'RUNNING',stateLabel:'imprimiendo',percent:42,remainingMinutes:73,layer:120,totalLayer:300,file:'llaveros.gcode'});
+ checks.push(['v4.8 bambu diag ip tls mqtt reporte estado',diag48.includes('IP alcanzable puerto 8883')&&diag48.includes('TLS seguro')&&diag48.includes('MQTT autenticado')&&diag48.includes('Reporte recibido')&&diag48.includes('imprimiendo')&&diag48.includes('42%')]);
+ let diagErr48=window.__deck.bambuDiagText({name:'H1',ip:'192.168.1.50',serial:'ABC123',configured:true,tcpReachable:false,error:'ip_no_alcanzable_puerto_8883',errorDetail:'La IP no respondió en el puerto 8883.',nextStep:'Revisa misma red.'});
+ checks.push(['v4.8 bambu diag error exacto siguiente paso',diagErr48.includes('Error: La IP no respondió')&&diagErr48.includes('Qué revisar: Revisa misma red')]);
+ checks.push(['v4.8 bambu boton probar esta y barra prueba',html.includes('Probar esta impresora')&&html.includes('bambuTestBar')&&html.includes('Barra de prueba')&&html.includes('/bambu/test')]);
+ let agent48=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/agent/agent.ps1','utf8');
+ checks.push(['v4.8 agente bambu etapas diagnostico',agent48.includes('tcpReachable')&&agent48.includes('mqttReturnCode')&&agent48.includes('lastReportAt')&&agent48.includes('Test-BambuPrinter')&&agent48.includes('/bambu/test')&&agent48.includes('ip_no_alcanzable_puerto_8883')]);
+ checks.push(['v4.8 bambu polling sin solapar errores visibles',html.includes('bambuPollBusy')&&html.includes('el agente no respondió')&&html.includes('loadBambuConfig().then')]);
+
  console.log(checks.map(c=>(c[1]?'PASS ':'FAIL ')+c[0]).join('\n'));
  console.log('TOTAL',checks.filter(c=>c[1]).length+'/'+checks.length);
 process.exit(0);})();
