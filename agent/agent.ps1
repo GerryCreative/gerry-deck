@@ -325,6 +325,20 @@ function Save-DeckMemory($obj){
 }
 
 
+
+function Save-DeckError($obj){
+ $st=Get-DeckStorage;$mem=Join-Path $st.root 'memoria';New-Item -ItemType Directory -Force $mem|Out-Null
+ $path=Join-Path $mem 'errores-deck.json';$rows=@()
+ if(Test-Path $path){try{$rows=@(Get-Content $path -Raw|ConvertFrom-Json)}catch{$rows=@()}}
+ $type=[string]$obj.type;$detail=[string]$obj.detail;$key=$type+'|'+$detail.Substring(0,[Math]::Min(80,$detail.Length))
+ $now=(Get-Date).ToString('o');$found=$null
+ foreach($r in $rows){if($r.key -eq $key){$found=$r;break}}
+ if($found){$found.count=[int]$found.count+1;$found|Add-Member -NotePropertyName lastAt -NotePropertyValue $now -Force;if($obj.solution){$found|Add-Member -NotePropertyName solution -NotePropertyValue ([string]$obj.solution) -Force}}
+ else{$rows+=@([pscustomobject]@{key=$key;type=$type;detail=$detail;solution=[string]$obj.solution;version=[string]$obj.version;count=1;firstAt=$now;lastAt=$now})}
+ @($rows|Select-Object -Last 200)|ConvertTo-Json -Depth 6|Out-File $path -Encoding utf8
+ return @{ok=$true;stored=$path;count=@($rows).Count}
+}
+
 # Bambu Lab LAN MQTT v4.5: TLS 8883, usuario bblp, codigo solo local PC/disco
 $script:bambuCache=$null;$script:bambuCacheAt=[datetime]::MinValue
 function Get-BambuConfigPath{
@@ -358,10 +372,10 @@ function Save-BambuConfig($obj){
  $path=Get-BambuConfigPath;$dir=Split-Path -Parent $path;New-Item -ItemType Directory -Force $dir|Out-Null
  @{printers=$clean;updatedAt=(Get-Date).ToString('o')}|ConvertTo-Json -Depth 5|Out-File $path -Encoding utf8
  $script:bambuCache=$null
- $savedAt=(Get-Date).ToString('o');return @{ok=$true;version='5.7';updatedAt=$savedAt;count=$clean.Count;printers=@($clean|ForEach-Object{@{name=$_.name;ip=$_.ip;serial=$_.serial;accessCodeSet=[bool]$_.accessCode}});stored=$path}
+ $savedAt=(Get-Date).ToString('o');return @{ok=$true;version='5.8';updatedAt=$savedAt;count=$clean.Count;printers=@($clean|ForEach-Object{@{name=$_.name;ip=$_.ip;serial=$_.serial;accessCodeSet=[bool]$_.accessCode}});stored=$path}
 }
 function Get-BambuPublicConfig{
- $path=Get-BambuConfigPath;$updatedAt='';if(Test-Path $path){try{$updatedAt=[string](Get-Content $path -Raw|ConvertFrom-Json).updatedAt}catch{}};return @{ok=$true;version='5.7';updatedAt=$updatedAt;stored=$path;printers=@(Read-BambuConfig|ForEach-Object{@{name=[string]$_.name;ip=[string]$_.ip;serial=[string]$_.serial;accessCodeSet=[bool]$_.accessCode}})}
+ $path=Get-BambuConfigPath;$updatedAt='';if(Test-Path $path){try{$updatedAt=[string](Get-Content $path -Raw|ConvertFrom-Json).updatedAt}catch{}};return @{ok=$true;version='5.8';updatedAt=$updatedAt;stored=$path;printers=@(Read-BambuConfig|ForEach-Object{@{name=[string]$_.name;ip=[string]$_.ip;serial=[string]$_.serial;accessCodeSet=[bool]$_.accessCode}})}
 }
 function ConvertTo-MqttBytes($text){return [Text.Encoding]::UTF8.GetBytes([string]$text)}
 function New-MqttString($text){$b=ConvertTo-MqttBytes $text;return [byte[]](@([byte]($b.Length -shr 8),[byte]($b.Length -band 255))+$b)}
@@ -505,7 +519,7 @@ function Get-BambuPrinterStatus($p,$force=$false){
  }
 }
 function Get-BambuStatus($force=$false){
- if(-not $force -and $script:bambuCache -and ((Get-Date)-$script:bambuCacheAt).TotalSeconds -lt 8){return $script:bambuCache}
+ if(-not $force -and $script:bambuCache -and ((Get-Date)-$script:bambuCacheAt).TotalSeconds -lt 20){return $script:bambuCache}
  $printers=@(Read-BambuConfig|ForEach-Object{Get-BambuPrinterStatus $_ $force})
  $out=@{ok=$true;printers=$printers;configPath=(Get-BambuConfigPath);updatedAt=(Get-Date).ToString('o')}
  $script:bambuCache=$out;$script:bambuCacheAt=Get-Date;return $out
@@ -691,6 +705,7 @@ $f.Close()
    '/tts/status' {Json $res (Ensure-KokoroWorker)}
    '/tts/prewarm' {Json $res (Start-KokoroPrewarm)}
    '/tts' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Invoke-KokoroTts $obj)}else{Json $res @{ok=$false;error='usa_post'}}}
+   '/deck-error' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Save-DeckError $obj)}else{Json $res @{ok=$false;error='usa_post'}}}
    '/storage/status' {Json $res (Get-DeckStorage)}
    '/storage/save-memory' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Save-DeckMemory $obj)}else{Json $res @{ok=$false;error='usa_post'}}}
    '/bambu/status' {Json $res (Get-BambuStatus ($req.QueryString['force'] -eq '1'))}
