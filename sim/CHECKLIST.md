@@ -93,3 +93,6 @@ Simulación test_deck.js: 49/49 PASS. Pausa+bloquea, Queen+volumen80+MakerWorld,
 - Barra fija arriba todas ventanas: imprimiendo nombre/%/restante; reposo conectada/en reposo, sin tapar reloj/widgets.
 - Home espacio Accesos desliza izquierda/derecha entre Accesos e Impresoras; si imprimen, Imprimiendo principal automática con impresora1 primeros 3 espacios e impresora2 abajo 3; si no, Accesos principal.
 - Simulación 271/271 PASS.
+
+## v5.0 gesto Accesos/Impresoras
+- Deslizar dentro del widget solo mueve Accesos/Impresoras, con arrastre suave y umbral; no cambia la ventana completa.
