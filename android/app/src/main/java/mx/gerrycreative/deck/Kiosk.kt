@@ -14,6 +14,8 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.app.AlarmManager
+import android.os.SystemClock
 
 object KioskPrefs {
     private const val PREFS = "deck_kiosk"
@@ -27,6 +29,7 @@ object KioskPrefs {
 }
 
 object DeckLauncher {
+    @Volatile var serviceRunning = false
     @Volatile var activityForeground = false
     fun launch(ctx: Context) {
         try {
@@ -57,12 +60,13 @@ class DeckForegroundService : Service() {
                 DeckLauncher.launch(this@DeckForegroundService)
                 notifyFullScreen()
             }
-            handler.postDelayed(this, 5000)
+            handler.postDelayed(this, 3000)
         }
     }
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onCreate() {
         super.onCreate()
+        DeckLauncher.serviceRunning = true
         startForeground(41, buildNotification(false))
         try {
             val pm = getSystemService(POWER_SERVICE) as PowerManager
@@ -90,7 +94,21 @@ class DeckForegroundService : Service() {
         if (!KioskPrefs.enabled(this)) { stopSelf(); return START_NOT_STICKY }
         return START_STICKY
     }
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        super.onTaskRemoved(rootIntent)
+        if (KioskPrefs.enabled(this)) scheduleRestart()
+    }
+    private fun scheduleRestart() {
+        try {
+            val am = getSystemService(ALARM_SERVICE) as AlarmManager
+            val pi = PendingIntent.getService(this, 42, Intent(this, DeckForegroundService::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0)
+            am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + 2000, pi)
+        } catch (e: Exception) { }
+    }
     override fun onDestroy() {
+        DeckLauncher.serviceRunning = false
+        if (KioskPrefs.enabled(this)) scheduleRestart()
         handler.removeCallbacks(watchdog)
         try { unlockReceiver?.let { unregisterReceiver(it) } } catch (e: Exception) { }
         try { if (wakeLock?.isHeld == true) wakeLock?.release() } catch (e: Exception) { }
