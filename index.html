@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-store"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gerry Deck v4.1 — Muse</title>
+<title>Gerry Deck v4.2 — Muse</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#17172b;--radius:20px;--text:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui;overflow:hidden;height:100vh}
@@ -121,7 +121,7 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 <!-- HOME -->
 <section class="page" id="page-home">
  <div class="card" id="photoCard" style="grid-column:1/4;grid-row:1/7"><img id="photoImg" alt=""></div>
- <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v4.1</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
+ <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v4.2</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
  <div class="card" style="grid-column:4/8;grid-row:3/7" id="shortcutsHome"></div>
  <div class="card" style="grid-column:8/13;grid-row:1/4" id="spotifyHome"></div>
  <div class="card" style="grid-column:8/11;grid-row:4/7;text-align:center">
@@ -410,7 +410,7 @@ async function pullRemoteConfig(){
   if(r.ok)applyConfig(await r.json());}catch(e){}
 }
 setInterval(pullRemoteConfig,2000);
-const DECK_VERSION='4.1';
+const DECK_VERSION='4.2';
 function verNum(v){return String(v).split('.').map(x=>parseInt(x)||0);}
 function verNewer(a,b){let x=verNum(a),y=verNum(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
 async function checkForUpdate(manual){
@@ -1295,7 +1295,76 @@ function museIdleTick(){
 }
 setTimeout(museIdleTick,5000);
 
-let museContext={topic:'',last:''};
+let museContext={topic:'',last:'',lastFinance:null,lastAmount:null};
+function money(n){return '$'+Math.round(n).toLocaleString('es-MX');}
+function gcFinance(){
+ if(!GC)return null;
+ let V=(GC.ventas||[]).slice(1).filter(r=>r.join('').trim());
+ let G=(GC.gastos||[]).slice(1).filter(r=>r.join('').trim());
+ let P=(GC.pedidos||[]).slice(1).filter(r=>r.join('').trim());
+ let F=(GC.filamento||[]).slice(1).filter(r=>r[0]&&!isNaN(parseFloat(r[4])));
+ let ing=V.reduce((s,r)=>s+(+r[5]||0),0),costo=V.reduce((s,r)=>s+(+r[8]||0),0);
+ let porPagar=G.filter(r=>/por pagar/i.test(r[2]||'')).reduce((s,r)=>s+(+r[3]||0),0);
+ let gastos=G.reduce((s,r)=>s+(+r[3]||0),0),gastosPagados=gastos-porPagar;
+ let caja=ing-gastosPagados,libre=caja-porPagar;
+ let activos=P.filter(r=>!/entregado|cancelado/i.test(r[10]||''));
+ let porCobrar=activos.reduce((s,r)=>s+(+r[8]||0),0);
+ let bajo=F.map(r=>[r[0],parseFloat(r[4])]).filter(x=>x[1]<=150).sort((a,b)=>a[1]-b[1]);
+ return {ing,costo,gastos,gastosPagados,porPagar,caja,libre,porCobrar,activos,bajo,
+  sueldo:ing*.20,servicios:ing*.18,reinv:ing*.22,ganancia:ing*.40,neta:ing-costo-gastos};
+}
+async function ensureGC(){if(!GC)await loadGC();return gcFinance();}
+async function assistantReply(raw){
+ let q=normQ(raw||'');
+ let amount=(q.match(/\$?\s*(\d+(?:\.\d+)?)/)||[])[1];
+ if(amount)museContext.lastAmount=+amount;
+ let needsData=/(material|dinero|disponible|gastar|comprar|alcanza|rollo|caja|finanza|venta|ganancia|debo|por pagar|por cobrar|pedido|entrega|urgente|quien debe|me deben|deben|filamento|stock|bajo|reparto|reinversion|sueldo|servicios|cuanto me queda|y si compro|que compro)/.test(q);
+ if(!needsData&&!/(rutina|recordatorio|que sabes de mi|resumen|como vamos)/.test(q))return null;
+ let f=await ensureGC();
+ if(!f)return 'No pude cargar tus datos vivos ahorita, Gerry. Revisa internet y pregúntame otra vez; no te quiero inventar números.';
+ museContext.lastFinance=f;
+ if(/(material|comprar|disponible|gastar|alcanza|rollo|que compro)/.test(q)){
+  museContext.topic='comprar material';
+  let costoRollo=amount?+amount:400;
+  let alcanza=f.libre>=costoRollo;
+  let bajoTxt=f.bajo.slice(0,3).map(x=>x[0]+' '+Math.round(x[1])+' g').join(', ');
+  return 'Tu fondo de material acumulado es '+money(f.costo)+', porque el costo recuperado de cada venta se guarda para comprar más material. En caja hay '+money(f.caja)+', menos '+money(f.porPagar)+' de Facebook por pagar quedan '+money(f.libre)+' en efectivo para material ya pagando Facebook. La diferencia de '+money(Math.max(0,f.costo-f.libre))+' todavía no está en caja. Puedes ocupar todo el efectivo en material, aunque este mes no se toque sueldo. Un rollo de '+money(costoRollo)+(alcanza?' sí te alcanza y te quedarían '+money(f.libre-costoRollo):' todavía no te alcanza, te faltan '+money(costoRollo-f.libre))+'. Primero revisa: '+bajoTxt+'.';
+ }
+ if(/(cuanto me queda|y si compro|si gasto)/.test(q)){
+  let gasto=amount?+amount:(museContext.lastAmount||0);
+  return gasto?'Si gastas '+money(gasto)+', de '+money(f.libre)+' libres te quedarían '+money(f.libre-gasto)+'.':'Dime cuánto piensas gastar y te calculo cuánto te queda.';
+ }
+ if(/(reparto|reinversion|sueldo|servicios|ganancia)/.test(q)){
+  museContext.topic='tu reparto';
+  return 'De '+money(f.ing)+' vendidos, tu reparto va: sueldo '+money(f.sueldo)+', servicios '+money(f.servicios)+', reinversión '+money(f.reinv)+' y ganancia '+money(f.ganancia)+'.';
+ }
+ if(/(por cobrar|quien debe|me deben|deben)/.test(q)){
+  museContext.topic='lo por cobrar';
+  let list=f.activos.filter(r=>(+r[8]||0)>0).map(r=>r[3]+' '+money(+r[8])).join(', ');
+  return 'Te deben '+money(f.porCobrar)+' en pedidos activos: '+list+'.';
+ }
+ if(/(por pagar|debo|facebook)/.test(q))return 'Tienes '+money(f.porPagar)+' por pagar de Facebook. En caja hay '+money(f.caja)+' y libre real '+money(f.libre)+'.';
+ if(/(pedido|entrega|urgente|pendiente)/.test(q)){
+  museContext.topic='tus pedidos';
+  let list=f.activos.map(r=>r[3]+': '+r[4]+' x'+r[5]+', '+r[10]+(r[9]?', entrega '+r[9]:'')+', saldo '+money(+r[8]||0)).join('; ');
+  return 'Pedidos activos: '+list+'. Por cobrar '+money(f.porCobrar)+'.';
+ }
+ if(/(filamento|stock|bajo)/.test(q)){
+  museContext.topic='tu filamento bajo';
+  return 'Filamento bajo, 150 g o menos: '+f.bajo.map(x=>x[0]+' '+Math.round(x[1])+' g').join(', ')+'. Para material tienes '+money(f.reinv)+' de reinversión recomendada.';
+ }
+ if(/(venta|finanza|ganancia|dinero|caja|resumen|como vamos)/.test(q)){
+  museContext.topic='tus finanzas';
+  return 'Ventas '+money(f.ing)+', costo de producción '+money(f.costo)+', gastos '+money(f.gastos)+', utilidad neta '+money(f.neta)+'. Caja '+money(f.caja)+', libre tras por pagar '+money(f.libre)+', por cobrar '+money(f.porCobrar)+'.';
+ }
+ if(/rutina/.test(q)){
+  seedRoutines();
+  return 'Tus rutinas: '+config.routines.map(r=>r.name+' ('+(r.triggers||[]).join(', ')+')').join('; ')+'. Puedes verlas y borrarlas en Personalizar.';
+ }
+ if(/recordatorio/.test(q))return 'Dime “dile a Muse que me recuerde…” y te lo paso a tu teléfono. Aquí en el deck también te lo dejo en la lista.';
+ if(/que sabes de mi/.test(q))return 'Sé que Gerry Creative es impresión 3D, llaveros gancho para negocios, esferas con luz a $70, reparto 20/18/22/40 y que no quieres publicidad pagada.';
+ return null;
+}
 async function museReply(raw){
  // Cancelar enseñanza/cotización pendiente manda sobre todo lo demás:
  // limpia el pendiente y la siguiente orden se ejecuta normal, sin aprenderla.
@@ -1310,6 +1379,7 @@ async function museReply(raw){
  let bridge=await sendToMuse(raw); if(bridge)return bridge;
  let taught=teachReply(raw); if(taught)return taught;
  let routine=findRoutine(raw); if(routine)return executeRoutine(routine,raw);
+ let assistant=await assistantReply(raw);if(assistant)return assistant;
  let learned=findLearned(raw); if(learned&&!(learned.action.type==='muse'&&normQ(raw)===normQ(learned.action.value)))return await executeAction(learned.action);
  let directAction=parseAction(raw);
  if(directAction&&directAction.type!=='muse')return await executeAction(directAction);
@@ -1392,7 +1462,7 @@ function isKnownOrder(raw){
  if(typeof findRoutine==='function'&&findRoutine(raw))return true;
  if(findLearned(raw))return true;
  if(parseAction(raw))return true;
- return /(hola|buenas|como estas|que tal|gracias|quien eres|que hora|hora es|dime la hora|la hora|que dia|fecha|clima|karla|lupe|geraldine|pedido|entrega|pendiente|facebook|deuda|venta|finanza|ganancia|dinero|caja|filamento|stock|rollo|precio|cuesta|makerworld|youtube|catalogo|queen|polymarch|michael|jackson|pausa|play|reproduce|reanuda|continua|enciende|prende|apaga la musica|para la musica|siguiente|salta|brinca|anterior|regresa|musica|cancion|volumen|mute|silencio|bloquea|pantalla|chiste|recordatorio|recuerdame|dile a muse|avisale a muse|ayuda|idea|llavero|esfera|kaly|abre|abrir|cansado|adios)/.test(q)
+ return /(hola|buenas|como estas|que tal|gracias|quien eres|que hora|hora es|dime la hora|la hora|que dia|fecha|clima|karla|lupe|geraldine|pedido|entrega|pendiente|facebook|deuda|venta|finanza|ganancia|dinero|caja|material|disponible|comprar|alcanza|reparto|reinversion|por cobrar|por pagar|filamento|stock|rollo|precio|cuesta|makerworld|youtube|catalogo|queen|polymarch|michael|jackson|pausa|play|reproduce|reanuda|continua|enciende|prende|apaga la musica|para la musica|siguiente|salta|brinca|anterior|regresa|musica|cancion|volumen|mute|silencio|bloquea|pantalla|chiste|recordatorio|recuerdame|dile a muse|avisale a muse|ayuda|idea|llavero|esfera|kaly|abre|abrir|cansado|adios)/.test(q)
   || /-?\d+(?:\.\d+)?\s*(\+|-|x|por|\*|\/)\s*-?\d+/.test(q);
 }
 async function museReplyMulti(raw){
@@ -1420,7 +1490,7 @@ async function museReplyMulti(raw){
 async function askMuse(text){
  addMsg(text,'me');learn(text);setMuseState('pensando…');
  await new Promise(r=>setTimeout(r,60));
- let reply=await museReplyMulti(text);museContext.last=reply;if(/pedido|karla|lupe|geraldine/.test(normQ(text)))museContext.topic='tus pedidos';else if(/venta|finanza|dinero/.test(normQ(text)))museContext.topic='tus ventas';else if(/musica|queen|spotify/.test(normQ(text)))museContext.topic='la música';else if(/cotiz/.test(normQ(text)))museContext.topic='la cotización';addMsg(reply,'muse');progressCards();speak(reply);
+ let reply=await museReplyMulti(text);museContext.last=reply;if(/pedido|karla|lupe|geraldine/.test(normQ(text)))museContext.topic='tus pedidos';else if(/material|comprar|disponible/.test(normQ(text)))museContext.topic='comprar material';else if(/venta|finanza|dinero/.test(normQ(text)))museContext.topic='tus ventas';else if(/musica|queen|spotify/.test(normQ(text)))museContext.topic='la música';else if(/cotiz/.test(normQ(text)))museContext.topic='la cotización';addMsg(reply,'muse');progressCards();speak(reply);
  if(!speaking)setMuseState('Tócame para hablar');}
 function sendChat(){let v=chatInput.value.trim();if(!v)return;chatInput.value='';askMuse(v);}
 function listen(){
@@ -1503,14 +1573,14 @@ function renderCameraPermission(){
  let granted=cameraPermissionGranted();cameraDiag('permiso',granted===null?'sin puente':(granted?'concedido':'no concedido'));
  let el=document.getElementById('cameraPermissionState');
  let btn=document.getElementById('cameraSettingsBtn');
- if(el)el.textContent=granted===null?'Permiso de cámara: no se puede revisar. Instala el deck v4.1 con setup28.':(granted?'Permiso de cámara: concedido.':'Permiso de cámara: no concedido.');
+ if(el)el.textContent=granted===null?'Permiso de cámara: no se puede revisar. Instala el deck v4.2 con setup28.':(granted?'Permiso de cámara: concedido.':'Permiso de cámara: no concedido.');
  if(btn)btn.style.display=granted===false?'':'none';
  return granted;
 }
 function requestCameraPermission(){
  let granted=renderCameraPermission();
  if(granted===true){if(camEnabled&&!cameraReady()){cameraStatus('Permiso de cámara concedido. Registrando código activo…');startCameraPeer(!camPeerOpen);}else if(!camEnabled)cameraStatus('Permiso de cámara concedido. Activa Cámara remota para registrar el código.');return true;}
- if(granted===null){cameraStatus('Esta app del deck no trae el puente de cámara. Instala la v4.1 con setup28 y vuelve a intentarlo.');return false;}
+ if(granted===null){cameraStatus('Esta app del deck no trae el puente de cámara. Instala la v4.2 con setup28 y vuelve a intentarlo.');return false;}
  cameraStatus('Pidiendo permiso de cámara al teléfono… Si no aparece el diálogo, te abro los ajustes de la app.');
  window.__camPermAskedAt=Date.now();
  try{window.MuseCamera.requestPermission();}catch(e){cameraStatus('No pude pedir el permiso. Te abro los ajustes de la app: concede Cámara.');openCameraAppSettings();return false;}
@@ -1712,7 +1782,7 @@ function kioskBattery(){try{if(window.MuseKiosk&&window.MuseKiosk.requestBattery
 renderKiosk();
 
 applyTheme();applyLabels();paintVol();renderLearned();renderRoutines();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}
-window.__deck={deleteAutomatic,applyConfig,mergeLearned,originLabel,isCancelPhrase,cancelPending,getPendingTeach:()=>pendingTeach,getPendingQuote:()=>pendingQuote,renderKioskStatus,setKioskEnabled,kioskEnabled,renderKiosk,cameraPeerId,cameraCallAllowed,setCameraEnabled,requestCameraPermission,renderCameraPermission,cameraPermissionGranted,openCameraAppSettings,copyCameraCode,regenerateCameraCode,renderCameraSettings,getCameraEnabled:()=>camEnabled,cameraReady,startCameraPeer,startCameraFallback,stopCameraFallback,cameraFallbackKeys,museIdleTick,setMuseAnim,museWave,sendToMuse,bridgeMessage,checkForUpdate,DECK_VERSION,inferRoutineReply,spotifyEnsurePlay,spotifyEnsurePause,seedRoutines,findRoutine,executeRoutine,routineReply,runRoutineBackground,renderRoutines,saveRoutine,editRoutine,deleteRoutine,testRoutine,addRoutineAction,moveRoutineAction,removeRoutineAction,newRoutine,DEFAULT_ROUTINES,isNightHour,showScreensaver,hideScreensaver,playQueueItem,loadQueue,spotifyPlay,spotifyPause,seedDefaultCommands,DEFAULT_LEARNED,splitOrders,museReplyMulti,parseAction,executeAction,findLearned,deleteLearned,renderLearned,calcQuote,parseQuote,tryQuote,quoteFromForm,goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
+window.__deck={gcFinance,assistantReply,deleteAutomatic,applyConfig,mergeLearned,originLabel,isCancelPhrase,cancelPending,getPendingTeach:()=>pendingTeach,getPendingQuote:()=>pendingQuote,renderKioskStatus,setKioskEnabled,kioskEnabled,renderKiosk,cameraPeerId,cameraCallAllowed,setCameraEnabled,requestCameraPermission,renderCameraPermission,cameraPermissionGranted,openCameraAppSettings,copyCameraCode,regenerateCameraCode,renderCameraSettings,getCameraEnabled:()=>camEnabled,cameraReady,startCameraPeer,startCameraFallback,stopCameraFallback,cameraFallbackKeys,museIdleTick,setMuseAnim,museWave,sendToMuse,bridgeMessage,checkForUpdate,DECK_VERSION,inferRoutineReply,spotifyEnsurePlay,spotifyEnsurePause,seedRoutines,findRoutine,executeRoutine,routineReply,runRoutineBackground,renderRoutines,saveRoutine,editRoutine,deleteRoutine,testRoutine,addRoutineAction,moveRoutineAction,removeRoutineAction,newRoutine,DEFAULT_ROUTINES,isNightHour,showScreensaver,hideScreensaver,playQueueItem,loadQueue,spotifyPlay,spotifyPause,seedDefaultCommands,DEFAULT_LEARNED,splitOrders,museReplyMulti,parseAction,executeAction,findLearned,deleteLearned,renderLearned,calcQuote,parseQuote,tryQuote,quoteFromForm,goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
 
 // ===== Extensible: herramientas, comandos, preferencias aprendidas, proactividad =====
 config.learned=config.learned||{frequent:{},lastPage:0,voice:true};
