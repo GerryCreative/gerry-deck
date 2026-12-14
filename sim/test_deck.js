@@ -77,7 +77,7 @@ eval(js);
  let delIdx=items.find(m=>m[1]==='modo prueba xyz');
  window.__deck.deleteLearned(+delIdx[2]);
  checks.push(['borrar aprendido',!learnedList.innerHTML.includes('modo prueba xyz')]);
- checks.push(['version v5.0 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v5.0</b>')]);
+ checks.push(['version v5.1 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v5.1</b>')]);
  checks.push(['now-playing parse playing numerico',html.includes('d.status==4')&&html.includes('setInterval(loadNowPlaying,2500)')]);
  let agentPs=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/agent/agent.ps1','utf8');
  checks.push(['agente enumera sesiones Spotify playing',agentPs.includes('GetSessions()')&&agentPs.includes('PlaybackStatus -eq 4')&&agentPs.includes('Await-WinRT')]);
@@ -443,15 +443,16 @@ checks.push(['v3.5 codigo regenerado cambia y formato',camId2!==camId&&/^gerry-d
   {name:'H1',connected:true,state:'RUNNING',percent:42,remainingMinutes:73,layer:120,totalLayer:300,file:'llaveros.gcode'},
   {name:'A1',connected:true,state:'PAUSE',percent:80,remainingMinutes:12,layer:240,totalLayer:300,file:'esfera.gcode'},
   {name:'Vieja',connected:true,state:'IDLE',percent:0,remainingMinutes:0}]});
- checks.push(['bambu 2 activas barra arriba',bambuActive2.length===2&&bambuBar.className==='on'&&bambuBar.innerHTML.includes('H1')&&bambuBar.innerHTML.includes('A1')&&!bambuBar.innerHTML.includes('Vieja')]);
- checks.push(['bambu progreso tiempo capa archivo',bambuBar.innerHTML.includes('42%')&&bambuBar.innerHTML.includes('faltan 1 h 13 min')&&bambuBar.innerHTML.includes('capa 120/300')&&bambuBar.innerHTML.includes('llaveros.gcode')&&bambuBar.innerHTML.includes('pausada')]);
+ checks.push(['v5.1 bambu 2 activas panel impresoras sin barra arriba',bambuActive2.length===2&&shortcutsHome.innerHTML.includes('H1')&&shortcutsHome.innerHTML.includes('A1')&&!html.includes('id="bambuBar"')]);
+ checks.push(['bambu progreso tiempo capa archivo',shortcutsHome.innerHTML.includes('42%')&&shortcutsHome.innerHTML.includes('faltan 1 h 13 min')&&shortcutsHome.innerHTML.includes('capa 120/300')&&shortcutsHome.innerHTML.includes('llaveros.gcode')]);
  let bambuNone=window.__deck.renderBambuStatus({printers:[{name:'H1',connected:true,state:'FINISH',percent:100,remainingMinutes:0}]});
- checks.push(['v5.0 bambu reposo estado visible arriba',bambuNone.length===0&&bambuBar.className==='on'&&bambuBar.innerHTML.includes('H1')]);
- checks.push(['v5.0 bambu guardadas lista y barra fija',html.includes('bambuSavedList')&&html.includes('Impresoras guardadas')&&html.includes('position:fixed')&&html.includes('z-index:999')&&html.includes('conectada · en reposo')]);
- checks.push(['v5.0 home imprimiendo 3+3 y ventana impresoras',html.includes('Imprimiendo')&&html.includes('homePrintGrid')&&!html.includes('page-printers')&&html.includes('setHomeCardView')&&html.includes('desliza')&&html.includes('Impresoras guardadas')&&html.includes('conectada · en reposo')]);
- checks.push(['v5.0 gesto widget no cambia ventana',html.includes('#shortcutsHome{touch-action:pan-y')&&html.includes('bindHomeCardSwipe')&&html.includes('e.stopPropagation()')&&html.includes('setPointerCapture')&&html.includes('Math.abs(dx)>48')&&html.includes('homeCardTrack')&&html.includes("closest('#shortcutsHome")]);
-checks.push(['v5.0 sync impresora pc telefono confirmacion',html.includes("/bambu/config?v=")&&html.includes('sincronizadas desde la PC')&&aj.includes('Guardar impresoras')&&aj.includes('confirmadas')&&agentPs.includes("version='5.0'")]);
-checks.push(['v5.0 bambu sync pc deck segundos',html.includes('loadBambuConfig(true),3000')&&html.includes('loadBambuStatus(false),5000')&&html.includes('guardadas y sincronizadas al deck')]);
+ checks.push(['v5.1 bambu reposo accesos principal sin barra arriba',bambuNone.length===0&&shortcutsHome.innerHTML.includes('Accesos')&&!html.includes('id="bambuBar"')]);
+ checks.push(['v5.1 bambu guardadas lista sin barra superior',html.includes('bambuSavedList')&&html.includes('Impresoras guardadas')&&!html.includes('#bambuBar{')&&html.includes('conectada · en reposo')]);
+ checks.push(['v5.1 home imprimiendo 3+3 y ventana impresoras',html.includes('Imprimiendo')&&html.includes('homePrintGrid')&&!html.includes('page-printers')&&html.includes('setHomeCardView')&&html.includes('desliza')&&html.includes('Impresoras guardadas')&&html.includes('conectada · en reposo')]);
+ checks.push(['v5.1 gesto widget no cambia ventana',html.includes('#shortcutsHome{touch-action:pan-y')&&html.includes('bindHomeCardSwipe')&&html.includes('e.stopPropagation()')&&html.includes('setPointerCapture')&&html.includes('Math.abs(dx)>48')&&html.includes('homeCardTrack')&&html.includes("closest('#shortcutsHome")]);
+checks.push(['v5.1 sync impresora pc telefono confirmacion',html.includes("/bambu/config?v=")&&html.includes('sincronizadas desde la PC')&&aj.includes('Guardar impresoras')&&aj.includes('confirmadas')&&agentPs.includes("version='5.1'")]);
+checks.push(['v5.1 bambu sync pc deck segundos',html.includes('loadBambuConfig(true),3000')&&html.includes('loadBambuStatus(false),5000')&&html.includes('guardadas y sincronizadas al deck')]);
+ checks.push(['v5.1 paneles completos snap accesos ocultos',html.includes('.homeCardTrack{display:flex;width:200%')&&html.includes('flex:0 0 50%')&&html.includes('aria-hidden')&&html.includes('visibility:hidden')&&html.includes('data-home-panel="printers"')]);
  checks.push(['bambu config personalizar sin codigo publico',html.includes('Impresoras Bambu Lab')&&html.includes('8883')&&html.includes('nunca en la configuración pública')&&html.includes('modo solo LAN desconecta')]);
  let agentBambu=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/agent/agent.ps1','utf8');
  checks.push(['agente bambu mqtt tls bblp 8883',agentBambu.includes('8883')&&agentBambu.includes("'bblp'")&&agentBambu.includes('SslStream')&&agentBambu.includes('/report')&&agentBambu.includes('pushall')]);
