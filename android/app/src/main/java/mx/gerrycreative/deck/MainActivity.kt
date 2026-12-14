@@ -105,6 +105,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var speechWanted: Boolean = false
     private var speechRestart: Runnable? = null
     private val speechHandler = Handler(Looper.getMainLooper())
+    private var lastPartialText: String = ""
+    private var lastPartialAt: Long = 0L
+    private var lastFinalText: String = ""
+    private var lastFinalAt: Long = 0L
 
     inner class MuseSpeech {
         @JavascriptInterface fun isAvailable(): Boolean = SpeechRecognizer.isRecognitionAvailable(this@MainActivity)
@@ -116,7 +120,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             return true
         }
         @JavascriptInterface fun stop() { runOnUiThread { stopNativeSpeech() } }
-        @JavascriptInterface fun version(): String = "4.4"
+        @JavascriptInterface fun version(): String = "4.6"
     }
 
     private fun jsQuote(v: String): String = JSONObject.quote(v)
@@ -199,7 +203,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             override fun onResults(results: Bundle?) {
                 val texts = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                 val text = texts?.firstOrNull { it.lowercase().contains("muse") } ?: texts?.firstOrNull() ?: ""
-                if (text.isNotBlank()) {
+                val now = System.currentTimeMillis()
+                if (text.isNotBlank() && !(text.equals(lastFinalText, true) && now - lastFinalAt < 4000)) {
+                    lastFinalText = text; lastFinalAt = now; lastPartialText = ""
                     notifySpeech("window.onNativeSpeechResult && window.onNativeSpeechResult(${jsQuote(text)},${jsQuote(speechMode)},false)")
                 }
                 if (speechContinuous && speechWanted) scheduleSpeechRestart(450)
@@ -207,7 +213,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             override fun onPartialResults(partialResults: Bundle?) {
                 val texts = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                 val text = texts?.firstOrNull { it.lowercase().contains("muse") } ?: texts?.firstOrNull() ?: ""
-                if (text.isNotBlank()) {
+                val now = System.currentTimeMillis()
+                if (text.isNotBlank() && !text.equals(lastPartialText, true) && now - lastPartialAt >= 350) {
+                    lastPartialText = text; lastPartialAt = now
                     notifySpeech("window.onNativeSpeechResult && window.onNativeSpeechResult(${jsQuote(text)},${jsQuote(speechMode)},true)")
                 }
             }
