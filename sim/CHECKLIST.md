@@ -66,3 +66,5 @@ Simulación test_deck.js: 49/49 PASS. Pausa+bloquea, Queen+volumen80+MakerWorld,
 - Activar Cámara remota pide permiso nativo antes de iniciar PeerJS; callback Android onRequestPermissionsResult avisa a JS y solo entonces conecta.
 - WebChromeClient concede video solo a origen local y solo si Android ya concedió CAMERA; audio solo si RECORD_AUDIO concedido.
 - Si el panel se autoactualizó pero el APK es viejo sin puente MuseCamera, el deck lo dice y pide instalar v3.7 setup24.
+
+- v4.1: rutinas/comandos visibles con origen/fecha, borrar individual/automáticas con tombstones; cámara TURN PeerJS, diagnóstico y respaldo fotos JPEG AES-GCM MQTT sin imagen en deck.
