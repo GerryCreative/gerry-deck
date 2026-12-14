@@ -70,3 +70,11 @@ Simulación test_deck.js: 49/49 PASS. Pausa+bloquea, Queen+volumen80+MakerWorld,
 - v4.1: rutinas/comandos visibles con origen/fecha, borrar individual/automáticas con tombstones; cámara TURN PeerJS, diagnóstico y respaldo fotos JPEG AES-GCM MQTT sin imagen en deck.
 
 - v4.2 Muse despierta: finanzas/material/pedidos/filamento/reparto/rutinas con data.json vivo, fondo material=costo recuperado, efectivo=caja-por pagar.
+
+## v4.5 Bambu Lab
+- [x] Barra superior solo cuando una impresora imprime/pausa/prepara; oculta sin imprimir.
+- [x] Dos impresoras simuladas: nombre, %, tiempo restante, capa/total y archivo.
+- [x] Configuración en Personalizar: nombre, IP, serie y código de acceso por impresora.
+- [x] Agente MQTT TLS puerto 8883 usuario bblp, reporte y pushall por serie.
+- [x] Código guardado solo en PC/disco y enmascarado al leer configuración.
+- [ ] Probar en impresoras reales de Gerry con IP/serie/código y confirmar si su firmware exige modo LAN/desarrollador.
