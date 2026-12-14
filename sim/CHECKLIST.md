@@ -87,3 +87,9 @@ Simulación test_deck.js: 49/49 PASS. Pausa+bloquea, Queen+volumen80+MakerWorld,
 - [ ] Probar en impresora real de Gerry y leer diagnóstico si no aparece progreso.
 
 - [x] Auto-Home 20 s en todas las ventanas, incluida Personalizar/configuración; tocar, mover, deslizar o escribir reinicia el contador.
+
+## v4.9 Bambu visible + Home deslizable
+- Personalizar lista Impresoras guardadas con nombre/IP/serie/estado; guardar confirma y sincroniza PC->deck en segundos, polling config 3s/status 5s sin recargar.
+- Barra fija arriba todas ventanas: imprimiendo nombre/%/restante; reposo conectada/en reposo, sin tapar reloj/widgets.
+- Home espacio Accesos desliza izquierda/derecha entre Accesos e Impresoras; si imprimen, Imprimiendo principal automática con impresora1 primeros 3 espacios e impresora2 abajo 3; si no, Accesos principal.
+- Simulación 271/271 PASS.
