@@ -52,7 +52,27 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
                     notifyCameraPermission(true)
                 } else {
-                    requestPermissions(arrayOf(Manifest.permission.CAMERA), 2)
+                    // Solo CAMERA, sola: salir temporalmente del lock task y pausar el
+                    // watchdog para que Android sí pueda mostrar el diálogo.
+                    DeckLauncher.permissionFlowUntil = System.currentTimeMillis() + 60000
+                    try { stopLockTask() } catch (e: Exception) { }
+                    pinAttempted = false
+                    Handler(Looper.getMainLooper()).postDelayed({
+                        try { requestPermissions(arrayOf(Manifest.permission.CAMERA), 22) }
+                        catch (e: Exception) { notifyCameraPermission(false) }
+                    }, 700)
+                }
+            }
+        }
+        @JavascriptInterface fun requestMicPermission() {
+            runOnUiThread {
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                    DeckLauncher.permissionFlowUntil = System.currentTimeMillis() + 60000
+                    try { stopLockTask() } catch (e: Exception) { }
+                    pinAttempted = false
+                    Handler(Looper.getMainLooper()).postDelayed({
+                        try { requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 23) } catch (e: Exception) { }
+                    }, 700)
                 }
             }
         }
@@ -60,6 +80,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
         @JavascriptInterface fun openAppSettings() {
             runOnUiThread {
+                DeckLauncher.permissionFlowUntil = System.currentTimeMillis() + 120000
+                try { stopLockTask() } catch (e: Exception) { }
+                pinAttempted = false
                 try {
                     val i = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + packageName))
                     i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -83,9 +106,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 2) {
+        if (requestCode == 22 || requestCode == 2) {
+            DeckLauncher.permissionFlowUntil = 0L
             val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
             notifyCameraPermission(granted)
+            Handler(Looper.getMainLooper()).postDelayed({ applyPinning() }, 900)
+        }
+        if (requestCode == 23) {
+            DeckLauncher.permissionFlowUntil = 0L
+            Handler(Looper.getMainLooper()).postDelayed({ applyPinning() }, 900)
         }
     }
 
@@ -112,7 +141,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         @JavascriptInterface fun status(): String {
             val o = JSONObject()
             try {
-                o.put("version", "3.7")
+                o.put("version", "3.8")
                 o.put("enabled", KioskPrefs.enabled(this@MainActivity))
                 o.put("service", DeckLauncher.serviceRunning)
                 val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
@@ -193,7 +222,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onResume()
         DeckLauncher.activityForeground = true
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        if (KioskPrefs.enabled(this)) { DeckLauncher.startService(this); applyPinning() }
+        if (KioskPrefs.enabled(this)) { DeckLauncher.startService(this); if (!DeckLauncher.permissionFlowActive()) applyPinning() }
     }
     override fun onPause() {
         DeckLauncher.activityForeground = false
@@ -201,8 +230,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (KioskPrefs.enabled(this)) {
-            Handler(Looper.getMainLooper()).postDelayed({ if (!DeckLauncher.activityForeground) DeckLauncher.launch(this) }, 800)
+        if (KioskPrefs.enabled(this) && !DeckLauncher.permissionFlowActive()) {
+            Handler(Looper.getMainLooper()).postDelayed({ if (!DeckLauncher.activityForeground && !DeckLauncher.permissionFlowActive()) DeckLauncher.launch(this) }, 800)
         }
     }
     override fun onDestroy() { DeckLauncher.activityForeground = false; tts?.stop(); tts?.shutdown(); super.onDestroy() }
@@ -236,11 +265,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_FULLSCREEN
             or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
 
-        val perms = mutableListOf<String>()
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) perms.add(Manifest.permission.RECORD_AUDIO)
-        if (Build.VERSION.SDK_INT >= 33 && KioskPrefs.enabled(this) &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) perms.add(Manifest.permission.POST_NOTIFICATIONS)
-        if (perms.isNotEmpty()) requestPermissions(perms.toTypedArray(), 1)
+        // Sin pedir permisos al arrancar: el lote micrófono/notificaciones tapaba
+        // el diálogo de cámara. Cada permiso se pide solo, desde su botón.
 
         tts = TextToSpeech(this, this)
         web = WebView(this)
