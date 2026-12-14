@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-store"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gerry Deck v4.4 — Muse</title>
+<title>Gerry Deck v4.5 — Muse</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#17172b;--radius:20px;--text:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui;overflow:hidden;height:100vh}
@@ -114,14 +114,26 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 .museWrap.yawning video{animation:museYawn 2.6s ease-in-out}
 .museWrap{transition:transform .6s ease}
 .museWrap video{transition:filter .6s ease,outline-color .3s ease}
+
+#bambuBar{display:none;gap:8px;padding:7px 10px;background:#07130bd9;border-bottom:1px solid #22c55e66;z-index:40}
+#bambuBar.on{display:flex}
+.bambuItem{flex:1;min-width:0;background:#ffffff10;border:1px solid #22c55e55;border-radius:12px;padding:6px 10px}
+.bambuTop{display:flex;justify-content:space-between;gap:10px;font-size:13px;white-space:nowrap;overflow:hidden}
+.bambuTop b{overflow:hidden;text-overflow:ellipsis}
+.bambuBarTrack{height:8px;background:#ffffff22;border-radius:99px;overflow:hidden;margin-top:4px}
+.bambuBarTrack i{display:block;height:100%;background:linear-gradient(90deg,#16a34a,#4ade80);border-radius:99px;transition:width .8s}
+.bambuSub{font-size:11px;opacity:.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.bambuRow{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0;padding:8px;background:#ffffff08;border-radius:12px}
+.bambuRow input{padding:8px}
 </style></head><body>
 <div id="phone">
+<div id="bambuBar" aria-live="polite"></div>
 <div id="pages">
 
 <!-- HOME -->
 <section class="page" id="page-home">
  <div class="card" id="photoCard" style="grid-column:1/4;grid-row:1/7"><img id="photoImg" alt=""></div>
- <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v4.4</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
+ <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v4.5</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
  <div class="card" style="grid-column:4/8;grid-row:3/7" id="shortcutsHome"></div>
  <div class="card" style="grid-column:8/13;grid-row:1/4" id="spotifyHome"></div>
  <div class="card" style="grid-column:8/11;grid-row:4/7;text-align:center">
@@ -254,6 +266,15 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 <button onclick="checkStorageStatus(true)">Revisar disco</button>
 <button onclick="saveDeckMemory(true)">Guardar memoria y respaldo</button>
 <div class="muted">No se borra el disco. Si no está conectado, uso respaldo en la PC y te aviso aquí.</div>
+
+ <h3>Impresoras Bambu Lab</h3>
+ <div class="muted">Barra superior solo mientras imprimen. Conexión local por MQTT seguro (puerto 8883, usuario bblp). Nombre, IP, serie y código de acceso se guardan solo en la PC/disco, nunca en la configuración pública.</div>
+ <div id="bambuRows"></div>
+ <button onclick="addBambuPrinter()">Agregar impresora</button>
+ <button onclick="saveBambuConfig()">Guardar impresoras</button>
+ <button onclick="loadBambuStatus(true)">Probar conexión</button>
+ <div class="muted" id="bambuState">Bambu Lab: sin configurar.</div>
+ <div class="muted">El código de acceso y la serie están en la pantalla de la impresora, en ajustes/red. Normalmente no necesitas modo solo LAN para ver progreso; si tu modelo/firmware no deja conectar, activa modo LAN/desarrollador en la impresora. Ojo: en algunos modelos el modo solo LAN desconecta Bambu Handy/nube.</div>
 <h3>Activación por voz</h3>
 <label><input type="checkbox" id="wakeToggle" onchange="setWakeEnabled(this.checked)" style="width:auto"> Escuchar “Muse, ¿estás ahí?”</label>
 <div class="muted" id="wakeState">Escucha de activación apagada. Tócame para hablar.</div>
@@ -444,7 +465,7 @@ async function pullRemoteConfig(){
   if(r.ok)applyConfig(await r.json());}catch(e){}
 }
 setInterval(pullRemoteConfig,2000);
-const DECK_VERSION='4.4';
+const DECK_VERSION='4.5';
 function verNum(v){return String(v).split('.').map(x=>parseInt(x)||0);}
 function verNewer(a,b){let x=verNum(a),y=verNum(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
 async function checkForUpdate(manual){
@@ -955,7 +976,7 @@ async function speak(text){
  speakFallback(text);return true;
 }
 function stopVoice(silent){speechQueue=[];if(piperAudio){try{piperAudio.pause();piperAudio.currentTime=0;}catch(e){}piperAudio=null;}clearTimeout(window._ttsT);if(window.MuseTTS&&MuseTTS.stop)try{MuseTTS.stop()}catch(e){} if('speechSynthesis' in window)speechSynthesis.cancel();speaking=false;
- if(recognition){try{recognition.stop()}catch(e){} recognition=null;}
+ if(recognition){try{recognition.stop()}catch(e){} recognition=null;} if(window.MuseSpeech&&MuseSpeech.stop)try{MuseSpeech.stop()}catch(e){}
  if(!silent)setMuseState('Tócame para hablar');}
 function addMsg(text,who){let d=document.createElement('div');d.className='msg '+who;d.textContent=text;
  chatLog.appendChild(d);chatLog.scrollTop=chatLog.scrollHeight;return d;}
@@ -1897,7 +1918,45 @@ async function handleVoicePhrase(text,source){
  return cls;
 }
 function recognitionCtor(){return window.SpeechRecognition||window.webkitSpeechRecognition;}
+let nativePartialTimer=null;
+window.onNativeSpeechStatus=function(status,mode){
+ if(status==='escuchando'){setMuseAnim('listening');setMuseState(mode==='wake'?'escuchando activación…':'escuchando…');voiceLog(mode==='wake'?'Escuchando tu activación, Gerry. Di “Muse, ¿estás ahí?”.':'Te escucho, Gerry.');}
+};
+window.onNativeSpeechPermission=function(granted){
+ voiceLog(granted?'Permiso de micrófono concedido. Ya te escucho, Gerry.':'Falta permiso de micrófono. Concédelo en ajustes de Gerry Deck.');
+ if(granted&&wakeConfig().enabled&&!conversationMode&&!speaking){wakeRecognition=null;setTimeout(startWakeListening,400);}
+};
+window.onNativeSpeechError=function(error,mode){
+ if(error==='sin_permiso_microfono'){voiceLog('Falta permiso de micrófono. Toca Pedir permiso o concédelo en ajustes de Gerry Deck.');return;}
+ if(mode==='wake'&&wakeConfig().enabled&&!conversationMode){voiceLog('Escucha nativa reiniciando… di “Muse, ¿estás ahí?”.');return;}
+ if(mode==='conversation'&&conversationMode){voiceLog('No te escuché bien, Gerry. Sigo escuchando.');clearTimeout(conversationTimer);conversationTimer=setTimeout(()=>exitConversation('silencio'),15000);}
+};
+window.onNativeSpeechResult=function(text,mode,partial){
+ text=String(text||'').trim();if(!text)return;
+ if(partial){
+  voiceLog('Escuchando: '+text);
+  if(mode==='wake'&&mentionsMuse(text)&&(isWakePhrase(text)||/(te estoy hablando|te hablo|sube|baja|pon|pausa|abre|bloquea)/.test(normQ(text)))){
+   clearTimeout(nativePartialTimer);
+   if(window.MuseSpeech&&MuseSpeech.stop)try{MuseSpeech.stop()}catch(e){}
+   wakeRecognition=null;handleVoicePhrase(text,'wake');
+  }
+  return;
+ }
+ voiceLog('Escuché: '+text);
+ if(mode==='wake'){wakeRecognition=null;handleVoicePhrase(text,'wake');}
+ else{recognition=null;handleVoicePhrase(text,mode);}
+};
 function startRecognition(mode){
+ if(window.MuseSpeech&&MuseSpeech.start){
+  try{if(MuseSpeech.hasPermission&&!MuseSpeech.hasPermission())MuseSpeech.requestPermission();}catch(e){}
+  let rec={native:true,mode:mode,stop:function(){try{MuseSpeech.stop()}catch(e){}}};
+  try{
+   MuseSpeech.start(mode,mode==='wake');
+   setMuseAnim('listening');setMuseState(mode==='wake'?'escuchando activación…':'escuchando…');
+   voiceLog(mode==='wake'?'Escucha nativa encendida. Di “Muse, ¿estás ahí?”.':'Te escucho, Gerry.');
+   return rec;
+  }catch(e){voiceLog('No pude iniciar escucha nativa; pruebo respaldo del navegador.');}
+ }
  try{if(window.MuseCamera&&window.MuseCamera.requestMicPermission)window.MuseCamera.requestMicPermission();}catch(e){}
  const SR=recognitionCtor();
  if(!SR){
@@ -1906,7 +1965,7 @@ function startRecognition(mode){
   if(mode==='manual'){addMsg('Este navegador no permite reconocimiento de voz aquí. Escríbeme y te respondo en texto y voz.','muse');speak('Escríbeme y te respondo, Gerry.');}
   return null;
  }
- let rec=new SR();rec.lang='es-MX';rec.interimResults=false;rec.continuous=false;rec.maxAlternatives=3;
+ let rec=new SR();rec.lang='es-MX';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=3;
  rec.onstart=()=>{setMuseAnim('listening');setMuseState(mode==='wake'?'escuchando activación…':'escuchando…');};
  rec.onresult=e=>{
   let alts=[];try{for(let i=0;i<e.results[0].length;i++)alts.push(e.results[0][i].transcript);}catch(_){} let text=alts.find(a=>mentionsMuse(a))||alts[0]||''; voiceLog('Escuché: '+text);
@@ -1959,7 +2018,7 @@ function listenConversation(){
 }
 function setWakeEnabled(on){
  wakeConfig().enabled=!!on;saveConfig();renderWakeSettings();
- if(on){logAction('Escucha de activación encendida');startWakeListening();}
+ if(on){logAction('Escucha de activación encendida');try{if(window.MuseSpeech&&MuseSpeech.requestPermission)MuseSpeech.requestPermission();}catch(e){}startWakeListening();}
  else{stopWakeListening();exitConversation('apagado');logAction('Escucha de activación apagada');}
  return wakeConfig().enabled;
 }
@@ -2247,7 +2306,75 @@ function kioskBattery(){try{if(window.MuseKiosk&&window.MuseKiosk.requestBattery
 renderKiosk();
 
 applyTheme();applyLabels();paintVol();renderLearned();renderRoutines();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}
-window.__deck={mentionsMuse,withTimeout,resetListeningState,checkStorageStatus,saveDeckMemory,deckMemoryPayload,isWakePhrase,classifyAddressee,handleVoicePhrase,setWakeEnabled,startWakeListening,listenConversation,exitConversation,deleteAddresseePattern,learnAddresseePattern,getConversationMode:()=>conversationMode,speakPiper,checkPiperStatus,setVoiceEngine,renderVoiceEngine,speechChunks,ollamaReply,checkOllamaStatus,testOllama,setOllamaEnabled,setOllamaModel,renderOllamaSettings,isConversational,ollamaContext,getOllamaHistory:()=>ollamaHistory,gcFinance,assistantReply,deleteAutomatic,applyConfig,mergeLearned,originLabel,isCancelPhrase,cancelPending,getPendingTeach:()=>pendingTeach,getPendingQuote:()=>pendingQuote,renderKioskStatus,setKioskEnabled,kioskEnabled,renderKiosk,cameraPeerId,cameraCallAllowed,setCameraEnabled,requestCameraPermission,renderCameraPermission,cameraPermissionGranted,openCameraAppSettings,copyCameraCode,regenerateCameraCode,renderCameraSettings,getCameraEnabled:()=>camEnabled,cameraReady,startCameraPeer,startCameraFallback,stopCameraFallback,cameraFallbackKeys,museIdleTick,setMuseAnim,museWave,sendToMuse,bridgeMessage,checkForUpdate,DECK_VERSION,inferRoutineReply,spotifyEnsurePlay,spotifyEnsurePause,seedRoutines,findRoutine,executeRoutine,routineReply,runRoutineBackground,renderRoutines,saveRoutine,editRoutine,deleteRoutine,testRoutine,addRoutineAction,moveRoutineAction,removeRoutineAction,newRoutine,DEFAULT_ROUTINES,isNightHour,showScreensaver,hideScreensaver,playQueueItem,loadQueue,spotifyPlay,spotifyPause,seedDefaultCommands,DEFAULT_LEARNED,splitOrders,museReplyMulti,parseAction,executeAction,findLearned,deleteLearned,renderLearned,calcQuote,parseQuote,tryQuote,quoteFromForm,goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
+
+// ===== Bambu Lab v4.5: barra superior solo imprimiendo =====
+let bambuPrinters=[];let bambuLastStatus=[];
+function bambuActive(p){return !!p&&['RUNNING','PAUSE','PREPARE','SLICING'].includes(String(p.state||'').toUpperCase());}
+function formatBambuRemaining(min){
+ min=Math.max(0,Math.round(+min||0));if(!min)return 'calculando tiempo';
+ let h=Math.floor(min/60),m=min%60;return h?('faltan '+h+' h '+(m?m+' min':'')) : ('faltan '+m+' min');
+}
+function renderBambuStatus(data){
+ let printers=(data&&data.printers)||[];bambuLastStatus=printers;
+ let active=printers.filter(bambuActive);
+ let bar=document.getElementById('bambuBar');
+ if(bar){
+  bar.className=active.length?'on':'';
+  bar.innerHTML=active.map(p=>{
+   let pct=Math.max(0,Math.min(100,Math.round(+p.percent||0)));
+   let layer=(p.layer&&p.totalLayer)?(' · capa '+p.layer+'/'+p.totalLayer):'';
+   let file=p.file?(' · '+esc(p.file)):'';
+   let state=String(p.state||'').toUpperCase()==='PAUSE'?' · pausada':'';
+   return '<div class="bambuItem"><div class="bambuTop"><b>🖨 '+esc(p.name||'Bambu Lab')+'</b><span>'+pct+'% · '+formatBambuRemaining(p.remainingMinutes)+state+'</span></div><div class="bambuBarTrack"><i style="width:'+pct+'%"></i></div><div class="bambuSub">'+esc(layer.replace(/^ · /,''))+file+'</div></div>';
+  }).join('');
+ }
+ let st=document.getElementById('bambuState');
+ if(st){
+  if(!printers.length)st.textContent='Bambu Lab: sin configurar. Agrega nombre, IP, serie y código de acceso.';
+  else st.textContent='Bambu Lab: '+printers.map(p=>p.name+': '+(p.connected?(bambuActive(p)?Math.round(+p.percent||0)+'% imprimiendo':'conectada, sin imprimir'):'sin conexión'+(p.error?' ('+p.error+')':''))).join(' · ');
+ }
+ return active;
+}
+async function loadBambuStatus(manual){
+ try{
+  let d=await agent('/bambu/status',null,15000);
+  if(d&&d.ok){renderBambuStatus(d);if(manual)logAction('Bambu Lab revisado');return d;}
+  if(manual)logAction('No pude revisar Bambu Lab');
+ }catch(e){if(manual)logAction('No pude revisar Bambu Lab');}
+ return null;
+}
+function renderBambuRows(){
+ let el=document.getElementById('bambuRows');if(!el)return;
+ if(!bambuPrinters.length)bambuPrinters=[{name:'',ip:'',serial:'',accessCodeSet:false}];
+ el.innerHTML=bambuPrinters.map((p,i)=>'<div class="bambuRow" data-i="'+i+'">'
+  +'<label>Nombre<input data-field="name" value="'+esc(p.name||'')+'" placeholder="Ej. H1 / A1"></label>'
+  +'<label>IP local<input data-field="ip" value="'+esc(p.ip||'')+'" placeholder="192.168.1.50"></label>'
+  +'<label>Serie<input data-field="serial" value="'+esc(p.serial||'')+'" placeholder="Serie de la impresora"></label>'
+  +'<label>Código de acceso<input data-field="accessCode" type="password" value="" placeholder="'+(p.accessCodeSet?'Guardado — déjalo vacío para conservarlo':'Código de la pantalla')+'"></label>'
+  +'<button onclick="removeBambuPrinter('+i+')">Quitar</button></div>').join('');
+}
+function collectBambuRows(){
+ let rows=[...document.querySelectorAll('.bambuRow')];
+ if(!rows.length)return bambuPrinters;
+ return rows.map(r=>{let o={};r.querySelectorAll('input').forEach(inp=>o[inp.dataset.field]=inp.value.trim());return o;})
+  .filter(p=>p.name||p.ip||p.serial||p.accessCode);
+}
+function addBambuPrinter(){bambuPrinters=collectBambuRows();if(bambuPrinters.length<4)bambuPrinters.push({name:'',ip:'',serial:'',accessCodeSet:false});renderBambuRows();}
+function removeBambuPrinter(i){bambuPrinters=collectBambuRows();bambuPrinters.splice(i,1);renderBambuRows();}
+async function loadBambuConfig(){
+ try{let d=await agent('/bambu/config',null,8000);if(d&&d.ok&&Array.isArray(d.printers))bambuPrinters=d.printers;}catch(e){}
+ renderBambuRows();
+}
+async function saveBambuConfig(){
+ let printers=collectBambuRows();
+ let d=await agent('/bambu/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({printers})},10000);
+ if(d&&d.ok){bambuPrinters=d.printers||printers;renderBambuRows();logAction('Impresoras Bambu guardadas en la PC');loadBambuStatus(false);}
+ else logAction('No pude guardar impresoras Bambu'+(d&&d.error?': '+d.error:''));
+ return d;
+}
+loadBambuConfig();loadBambuStatus(false);setInterval(()=>loadBambuStatus(false),10000);
+
+window.__deck={renderBambuStatus,formatBambuRemaining,bambuActive,loadBambuStatus,saveBambuConfig,addBambuPrinter,removeBambuPrinter,getBambuPrinters:()=>bambuPrinters,mentionsMuse,withTimeout,resetListeningState,checkStorageStatus,saveDeckMemory,deckMemoryPayload,isWakePhrase,classifyAddressee,handleVoicePhrase,setWakeEnabled,startWakeListening,listenConversation,exitConversation,deleteAddresseePattern,learnAddresseePattern,getConversationMode:()=>conversationMode,speakPiper,checkPiperStatus,setVoiceEngine,renderVoiceEngine,speechChunks,ollamaReply,checkOllamaStatus,testOllama,setOllamaEnabled,setOllamaModel,renderOllamaSettings,isConversational,ollamaContext,getOllamaHistory:()=>ollamaHistory,gcFinance,assistantReply,deleteAutomatic,applyConfig,mergeLearned,originLabel,isCancelPhrase,cancelPending,getPendingTeach:()=>pendingTeach,getPendingQuote:()=>pendingQuote,renderKioskStatus,setKioskEnabled,kioskEnabled,renderKiosk,cameraPeerId,cameraCallAllowed,setCameraEnabled,requestCameraPermission,renderCameraPermission,cameraPermissionGranted,openCameraAppSettings,copyCameraCode,regenerateCameraCode,renderCameraSettings,getCameraEnabled:()=>camEnabled,cameraReady,startCameraPeer,startCameraFallback,stopCameraFallback,cameraFallbackKeys,museIdleTick,setMuseAnim,museWave,sendToMuse,bridgeMessage,checkForUpdate,DECK_VERSION,inferRoutineReply,spotifyEnsurePlay,spotifyEnsurePause,seedRoutines,findRoutine,executeRoutine,routineReply,runRoutineBackground,renderRoutines,saveRoutine,editRoutine,deleteRoutine,testRoutine,addRoutineAction,moveRoutineAction,removeRoutineAction,newRoutine,DEFAULT_ROUTINES,isNightHour,showScreensaver,hideScreensaver,playQueueItem,loadQueue,spotifyPlay,spotifyPause,seedDefaultCommands,DEFAULT_LEARNED,splitOrders,museReplyMulti,parseAction,executeAction,findLearned,deleteLearned,renderLearned,calcQuote,parseQuote,tryQuote,quoteFromForm,goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
 
 // ===== Extensible: herramientas, comandos, preferencias aprendidas, proactividad =====
 config.learned=config.learned||{frequent:{},lastPage:0,voice:true};
