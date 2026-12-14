@@ -144,6 +144,137 @@ function Ensure-SpotifyState($wantPlaying){
  return @{ok=$false;confirmed=$false;playing=$st.playing;recovered=$recovered;error='estado_no_confirmado';title=$st.title}
 }
 
+# Ollama conversacional local v4.3: solo 127.0.0.1, sin nube
+function Get-OllamaRamGB{
+ try{return [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory/1GB,1)}catch{return 0}
+}
+function Get-OllamaStatus($model){
+ if($model -notin @('qwen2.5:3b','llama3.2:3b')){$model='qwen2.5:3b'}
+ $ram=Get-OllamaRamGB
+ $recommended=if($ram -ge 8){'qwen2.5:3b'}else{'llama3.2:3b'}
+ try{
+  $tags=Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/tags' -Method Get -TimeoutSec 3
+  $models=@($tags.models | ForEach-Object {$_.name})
+  $ready=@($models | Where-Object {$_ -eq $model -or $_ -like "$model*"}).Count -gt 0
+  return @{ok=$true;installed=$true;model=$model;modelReady=$ready;models=$models;recommended=$recommended;ramGB=$ram;error=''}
+ }catch{
+  return @{ok=$false;installed=$false;model=$model;modelReady=$false;models=@();recommended=$recommended;ramGB=$ram;error='ollama_no_instalado_o_no_responde'}
+ }
+}
+function Invoke-OllamaChat($obj){
+ $model=[string]$obj.model
+ if($model -notin @('qwen2.5:3b','llama3.2:3b')){$model='qwen2.5:3b'}
+ $status=Get-OllamaStatus $model
+ if(-not $status.installed){return @{ok=$false;installed=$false;model=$model;error='ollama_no_instalado';guide='Instala Ollama y baja el modelo solo con aprobacion de Gerry.'}}
+ if(-not $status.modelReady){return @{ok=$false;installed=$true;model=$model;error='modelo_no_descargado';guide='Falta bajar el modelo con aprobacion de Gerry.'}}
+ $messages=@()
+ $context=[string]$obj.context
+ if($context){$messages+=@{role='system';content=$context}}
+ foreach($m in @($obj.messages | Select-Object -Last 12)){
+  $role=[string]$m.role;if($role -notin @('user','assistant','system')){$role='user'}
+  $content=[string]$m.content;if($content.Length -gt 4000){$content=$content.Substring(0,4000)}
+  if($content){$messages+=@{role=$role;content=$content}}
+ }
+ if($messages.Count -eq 0){return @{ok=$false;model=$model;error='sin_mensaje'}}
+ $payload=@{model=$model;messages=$messages;stream=$false;options=@{temperature=0.7;num_predict=220}} | ConvertTo-Json -Depth 8
+ try{
+  $r=Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/chat' -Method Post -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($payload)) -TimeoutSec 90
+  $reply=[string]$r.message.content
+  if(-not $reply){return @{ok=$false;model=$model;error='respuesta_vacia'}}
+  return @{ok=$true;installed=$true;model=$model;reply=$reply.Trim();error=''}
+ }catch{
+  return @{ok=$false;installed=$true;model=$model;error='ollama_timeout_o_error';detail=$_.Exception.Message}
+ }
+}
+
+
+# Piper TTS local v4.3: voz espanola en PC, fallback Android en el panel
+function Find-Piper{
+ $cands=@()
+ $cmd=Get-Command piper -ErrorAction SilentlyContinue;if($cmd){$cands+=$cmd.Source}
+ $cands+=@((Join-Path $env:LOCALAPPDATA 'GerryDeck\piper\piper.exe'),(Join-Path $env:LOCALAPPDATA 'Programs\piper\piper.exe'),'C:\Program Files\piper\piper.exe')
+ foreach($c in $cands){if($c -and (Test-Path $c)){return $c}}
+ return ''
+}
+function Find-PiperVoice{
+ $dirs=@((Join-Path $env:LOCALAPPDATA 'GerryDeck\piper\voices'),(Join-Path $env:LOCALAPPDATA 'GerryDeck\voices'),(Join-Path $env:USERPROFILE '.local\share\piper\voices'))
+ $files=@()
+ foreach($d in $dirs){if(Test-Path $d){$files+=@(Get-ChildItem $d -Filter '*.onnx' -File -ErrorAction SilentlyContinue)}}
+ if(-not $files.Count){return ''}
+ $pick=$files | Sort-Object @{Expression={if($_.Name -match 'es_MX|claude|female|mujer'){0}elseif($_.Name -match '^es_'){1}else{2}}} | Select-Object -First 1
+ return $pick.FullName
+}
+function Get-PiperStatus{
+ $exe=Find-Piper;$voice=Find-PiperVoice
+ return @{ok=[bool]($exe -and $voice);installed=[bool]$exe;voiceReady=[bool]$voice;voice=$(if($voice){[IO.Path]::GetFileNameWithoutExtension($voice)}else{''});error=$(if($exe -and $voice){''}elseif(-not $exe){'piper_no_instalado'}else{'voz_piper_no_descargada'})}
+}
+function Invoke-PiperTts($obj){
+ $status=Get-PiperStatus
+ if(-not $status.ok){return @{ok=$false;installed=$status.installed;voiceReady=$status.voiceReady;error=$status.error;guide='Piper y su voz se instalan solo con aprobacion de Gerry.'}}
+ $text=[string]$obj.text;if($text.Length -gt 600){$text=$text.Substring(0,600)}
+ if(-not $text.Trim()){return @{ok=$false;error='sin_texto'}}
+ $rate=[double]($obj.rate);if($rate -lt 0.8){$rate=0.8};if($rate -gt 1.1){$rate=1.1}
+ $lengthScale=[math]::Round(1/$rate,3)
+ $tmp=Join-Path $env:TEMP ('gerry-piper-'+[guid]::NewGuid().ToString('N')+'.wav')
+ try{
+  $exe=Find-Piper;$voice=Find-PiperVoice
+  $text | & $exe --model $voice --output_file $tmp --length_scale $lengthScale 2>$null | Out-Null
+  if(-not (Test-Path $tmp)){return @{ok=$false;error='piper_sin_audio'}}
+  $b64=[Convert]::ToBase64String([IO.File]::ReadAllBytes($tmp))
+  return @{ok=$true;installed=$true;voiceReady=$true;voice=$status.voice;audio=$b64;mime='audio/wav';error=''}
+ }catch{return @{ok=$false;error='piper_error';detail=$_.Exception.Message}}
+ finally{Remove-Item $tmp -Force -ErrorAction SilentlyContinue}
+}
+
+
+# Disco externo 1TB v4.3: GerryDeck sin borrar disco, fallback PC
+function Get-DeckStorage{
+ $localRoot=Join-Path $env:LOCALAPPDATA 'GerryDeck'
+ $chosen=''
+ if($env:GERRYDECK_STORAGE -and (Test-Path $env:GERRYDECK_STORAGE)){$chosen=$env:GERRYDECK_STORAGE}
+ if(-not $chosen){
+  $cfgPath=Join-Path $localRoot 'storage.json'
+  if(Test-Path $cfgPath){try{$cfg=Get-Content $cfgPath -Raw|ConvertFrom-Json;if($cfg.root -and (Test-Path $cfg.root)){$chosen=[string]$cfg.root}}catch{}}
+ }
+ $detected=@()
+ try{
+  $detected=@(Get-CimInstance Win32_LogicalDisk -Filter "DriveType=2" | ForEach-Object {
+   @{drive=$_.DeviceID;label=[string]$_.VolumeName;sizeGB=[math]::Round($_.Size/1GB,0);freeGB=[math]::Round($_.FreeSpace/1GB,0)}
+  })
+ }catch{}
+ if(-not $chosen){
+  $disk=$detected | Where-Object {$_.sizeGB -ge 700 -and $_.sizeGB -le 1300} | Select-Object -First 1
+  if($disk){$chosen=Join-Path ($disk.drive+'\') 'GerryDeck'}
+ }
+ $connected=[bool]$chosen
+ $root=if($connected){$chosen}else{Join-Path $localRoot 'memoria-local'}
+ foreach($sub in @('','ollama-models','piper','piper\voices','memoria','respaldo','conversaciones')){
+  $dir=if($sub){Join-Path $root $sub}else{$root}
+  New-Item -ItemType Directory -Force $dir | Out-Null
+ }
+ $env:OLLAMA_MODELS=Join-Path $root 'ollama-models'
+ return @{ok=$true;connected=$connected;root=$root;fallback=(-not $connected);detected=$detected;ollamaModels=$env:OLLAMA_MODELS;
+  aviso=$(if($connected){'Disco externo conectado: memoria y modelos en '+$root}else{'Disco externo no conectado: uso respaldo en la PC y aviso en el deck.'})}
+}
+function Save-DeckMemory($obj){
+ $st=Get-DeckStorage;$mem=Join-Path $st.root 'memoria';$backup=Join-Path $st.root 'respaldo'
+ $stamp=Get-Date -Format 'yyyyMMdd-HHmmss'
+ $files=@{
+  'memoria.md'=[string]$obj.memoria;
+  'personalidad.md'=[string]$obj.personalidad;
+  'alma.md'=[string]$obj.alma;
+  'rutinas.json'=($obj.rutinas|ConvertTo-Json -Depth 8);
+  'comandos.json'=($obj.comandos|ConvertTo-Json -Depth 8);
+  'conversaciones-resumen.json'=($obj.conversaciones|ConvertTo-Json -Depth 8)
+ }
+ foreach($name in $files.Keys){
+  $path=Join-Path $mem $name
+  if(Test-Path $path){Copy-Item $path (Join-Path $backup ($stamp+'-'+$name)) -Force}
+  $files[$name] | Out-File $path -Encoding utf8
+ }
+ return @{ok=$true;connected=$st.connected;fallback=$st.fallback;root=$st.root;aviso=$st.aviso;savedAt=(Get-Date).ToString('o')}
+}
+
 $listener=[Net.HttpListener]::new();$listener.Prefixes.Add('http://127.0.0.1:8766/');$listener.Start()
 Write-Host 'Gerry Deck en http://127.0.0.1:8766/'
 function Send($res,$bytes,$type){$res.ContentType=$type;$res.Headers.Add('Cache-Control','no-store');$res.OutputStream.Write($bytes,0,$bytes.Length);$res.Close()}
@@ -303,6 +434,12 @@ $f.Close()
      elseif(Test-Path $inboxPath){Send $res ([IO.File]::ReadAllBytes($inboxPath)) 'application/json'}else{Json $res @{messages=@()}}}
    '/camera-id' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json;$id=[string]$obj.id}catch{$id=''};if($id -match '^gerry-deck-cam-[0-9a-f]{32}$'){$id|Out-File $cameraIdPath -Encoding ascii -NoNewline;Json $res @{ok=$true;id=$id}}else{Json $res @{ok=$false}}}
      elseif(Test-Path $cameraIdPath){$id=(Get-Content $cameraIdPath -Raw).Trim();Json $res @{id=$id}}else{Json $res @{id=''}}}
+   '/ollama/status' {$model=$req.QueryString['model'];Json $res (Get-OllamaStatus $model)}
+   '/ollama/chat' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Invoke-OllamaChat $obj)}else{Json $res @{ok=$false;error='usa_post'}}}
+   '/tts/status' {Json $res (Get-PiperStatus)}
+   '/tts' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Invoke-PiperTts $obj)}else{Json $res @{ok=$false;error='usa_post'}}}
+   '/storage/status' {Json $res (Get-DeckStorage)}
+   '/storage/save-memory' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Save-DeckMemory $obj)}else{Json $res @{ok=$false;error='usa_post'}}}
    '/config' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();
       try{$obj=$body|ConvertFrom-Json;if(-not $obj.version){$obj|Add-Member -NotePropertyName version -NotePropertyValue ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) -Force}
       $obj|Add-Member -NotePropertyName updatedAt -NotePropertyValue (Get-Date).ToString('o') -Force
