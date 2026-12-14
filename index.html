@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-store"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gerry Deck v5.1 — Muse</title>
+<title>Gerry Deck v5.2 — Muse</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#17172b;--radius:20px;--text:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui;overflow:hidden;height:100vh}
@@ -138,7 +138,7 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 <!-- HOME -->
 <section class="page" id="page-home">
  <div class="card" id="photoCard" style="grid-column:1/4;grid-row:1/7"><img id="photoImg" alt=""></div>
- <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v5.1</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
+ <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v5.2</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
  <div class="card" style="grid-column:4/8;grid-row:3/7" id="shortcutsHome"></div>
  <div class="card" style="grid-column:8/13;grid-row:1/4" id="spotifyHome"></div>
  <div class="card" style="grid-column:8/11;grid-row:4/7;text-align:center">
@@ -280,10 +280,9 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
  <button onclick="testAllBambuPrinters()">Probar conexión</button>
  <div class="muted" id="bambuState">Bambu Lab: sin configurar.</div>
  <div class="muted">El código de acceso y la serie están en la pantalla de la impresora, en ajustes/red. Normalmente no necesitas modo solo LAN para ver progreso; si tu modelo/firmware no deja conectar, activa modo LAN/desarrollador en la impresora. Ojo: en algunos modelos el modo solo LAN desconecta Bambu Handy/nube.</div>
-<h3>Activación por voz</h3>
-<label><input type="checkbox" id="wakeToggle" onchange="setWakeEnabled(this.checked)" style="width:auto"> Escuchar “Muse, ¿estás ahí?”</label>
-<button onclick="stopVoice()">Detener voz</button> <span class="muted" id="voicePerf"></span><div class="muted" id="wakeState">Escucha de activación apagada. Tócame para hablar.</div>
-<div class="muted">Privacidad: apagado por defecto. Si lo enciendes, el teléfono escucha buscando solo tu frase de activación y Muse se ve escuchando. Ignora conversaciones con otra persona o llamadas; si es ambiguo pregunta breve. Di “ya duérmete” o “cancela” para salir del modo conversación.</div>
+<h3>Voz al tocarme</h3>
+<button onclick="stopVoice()">Detener voz</button> <span class="muted" id="voicePerf"></span><div class="muted" id="wakeState">Sin escucha continua. Tócame para hablar.</div>
+<div class="muted">Muse solo escucha cuando la tocas. Después del toque sigue la conversación con Ollama y la voz; di “ya duérmete” o “cancela” para salir. No hay palabras de activación ni escucha continua.</div>
 <h4>Patrones que aprendí de ti</h4>
 <div id="addresseePatterns" class="muted">Todavía ningún patrón aprendido.</div>
 <h3>Ollama conversacional</h3>
@@ -382,7 +381,7 @@ config.deletedCommands=Array.isArray(config.deletedCommands)?config.deletedComma
 config.deletedDefaults=Array.isArray(config.deletedDefaults)?config.deletedDefaults:[];
 config.inbox=Array.isArray(config.inbox)?config.inbox:[];
 config.ollama=Object.assign({enabled:true,model:'qwen2.5:3b'},config.ollama||{});
-config.voiceEngine=config.voiceEngine||'piper';config.wakeWord=Object.assign({enabled:false},config.wakeWord||{});config.addresseePatterns=Array.isArray(config.addresseePatterns)?config.addresseePatterns:[];config.voiceRate=config.voiceRate||0.96;config.voicePitch=config.voicePitch||1.03;config.voiceVolume=(config.voiceVolume==null?0.8:config.voiceVolume);
+config.voiceEngine=config.voiceEngine||'piper';config.wakeWord={enabled:false};config.addresseePatterns=Array.isArray(config.addresseePatterns)?config.addresseePatterns:[];config.voiceRate=config.voiceRate||0.96;config.voicePitch=config.voicePitch||1.03;config.voiceVolume=(config.voiceVolume==null?0.8:config.voiceVolume);
 function saveConfig(){localStorage.setItem('gerryDeckConfig',JSON.stringify(config));}
 async function saveAndSync(){
  config.version=Date.now(); config.updatedAt=new Date().toISOString(); saveConfig();
@@ -470,7 +469,7 @@ async function pullRemoteConfig(){
   if(r.ok)applyConfig(await r.json());}catch(e){}
 }
 setInterval(pullRemoteConfig,2000);
-const DECK_VERSION='5.0';
+const DECK_VERSION='5.2';
 function verNum(v){return String(v).split('.').map(x=>parseInt(x)||0);}
 function verNewer(a,b){let x=verNum(a),y=verNum(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
 async function checkForUpdate(manual){
@@ -927,7 +926,6 @@ function endTts(){
  echoResumeTimer=setTimeout(()=>{
   if(ttsActive||speaking)return;
   if(typeof conversationMode!=='undefined'&&conversationMode){setMuseAnim('listening');setMuseState('escuchando…');voiceLog('Te escucho, Gerry.');if(typeof listenConversation==='function')listenConversation();}
-  else if(typeof wakeConfig==='function'&&wakeConfig().enabled){setMuseState('escuchando activación…');voiceLog('Escuchando tu activación, Gerry.');if(typeof startWakeListening==='function')startWakeListening();}
   else setMuseState('Tócame para hablar');
  },1000);
 }
@@ -1060,7 +1058,7 @@ function stopSpeaking(){speechQueue=[];if(piperAudio){try{piperAudio.pause();pip
 function stopVoice(silent){speakGen++;ttsActive=false;echoMuteUntil=Date.now()+1000;clearTimeout(echoResumeTimer);stopSpeaking();pendingAsk=null;voiceBusy=false;clearTimeout(partialTimer);
  if(recognition){try{recognition.stop()}catch(e){} recognition=null;} if(window.MuseSpeech&&MuseSpeech.stop)try{MuseSpeech.stop()}catch(e){}
  if(!silent){setMuseState('Tócame para hablar');voiceLog('Voz detenida, Gerry.');perfLog('detener voz');}
- clearTimeout(echoResumeTimer);echoResumeTimer=setTimeout(()=>{if(ttsActive||speaking)return;if(typeof conversationMode!=='undefined'&&conversationMode&&typeof listenConversation==='function')listenConversation();else if(typeof wakeConfig==='function'&&wakeConfig().enabled&&typeof startWakeListening==='function')startWakeListening();},1050);}
+ clearTimeout(echoResumeTimer);echoResumeTimer=setTimeout(()=>{if(ttsActive||speaking)return;if(typeof conversationMode!=='undefined'&&conversationMode&&typeof listenConversation==='function')listenConversation();},1050);}
 function addMsg(text,who){let d=document.createElement('div');d.className='msg '+who;d.textContent=text;
  chatLog.appendChild(d);while(chatLog.children&&chatLog.children.length>40)chatLog.removeChild(chatLog.children[0]);
  clearTimeout(window._chatScrollT);window._chatScrollT=setTimeout(()=>{chatLog.scrollTop=chatLog.scrollHeight;},80);return d;}
@@ -1493,7 +1491,7 @@ async function sendToMuse(raw){
  let item={id:'inbox-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),text:msg,raw:raw,createdAt:new Date().toISOString(),source:'deck',processed:false};
  config.inbox=Array.isArray(config.inbox)?config.inbox:[];
 config.ollama=Object.assign({enabled:true,model:'qwen2.5:3b'},config.ollama||{});
-config.voiceEngine=config.voiceEngine||'piper';config.wakeWord=Object.assign({enabled:false},config.wakeWord||{});config.addresseePatterns=Array.isArray(config.addresseePatterns)?config.addresseePatterns:[];config.voiceRate=config.voiceRate||0.96;config.voicePitch=config.voicePitch||1.03;config.voiceVolume=(config.voiceVolume==null?0.8:config.voiceVolume);
+config.voiceEngine=config.voiceEngine||'piper';config.wakeWord={enabled:false};config.addresseePatterns=Array.isArray(config.addresseePatterns)?config.addresseePatterns:[];config.voiceRate=config.voiceRate||0.96;config.voicePitch=config.voicePitch||1.03;config.voiceVolume=(config.voiceVolume==null?0.8:config.voiceVolume);
  if(!config.inbox.some(x=>x.id===item.id))config.inbox.push(item);
  config.inbox=config.inbox.slice(-50); saveConfig();
  window.__lastInbox=item;
@@ -1629,7 +1627,7 @@ let ollamaHistory=[];
 try{ollamaHistory=JSON.parse(localStorage.getItem('gerryDeckOllamaHistory')||'[]');if(!Array.isArray(ollamaHistory))ollamaHistory=[];}catch(e){ollamaHistory=[];}
 let ollamaStatusCache=null;
 function ollamaConfig(){config.ollama=Object.assign({enabled:true,model:'qwen2.5:3b'},config.ollama||{});
-config.voiceEngine=config.voiceEngine||'piper';config.wakeWord=Object.assign({enabled:false},config.wakeWord||{});config.addresseePatterns=Array.isArray(config.addresseePatterns)?config.addresseePatterns:[];config.voiceRate=config.voiceRate||0.96;config.voicePitch=config.voicePitch||1.03;config.voiceVolume=(config.voiceVolume==null?0.8:config.voiceVolume);return config.ollama;}
+config.voiceEngine=config.voiceEngine||'piper';config.wakeWord={enabled:false};config.addresseePatterns=Array.isArray(config.addresseePatterns)?config.addresseePatterns:[];config.voiceRate=config.voiceRate||0.96;config.voicePitch=config.voicePitch||1.03;config.voiceVolume=(config.voiceVolume==null?0.8:config.voiceVolume);return config.ollama;}
 function renderOllamaSettings(){
  let c=ollamaConfig();let t=document.getElementById('ollamaToggle');if(t)t.checked=c.enabled!==false;
  let m=document.getElementById('ollamaModel');if(m)m.value=c.model||'qwen2.5:3b';
@@ -1875,15 +1873,14 @@ function sendChat(){let v=chatInput.value.trim();if(!v)return;chatInput.value=''
 // ===== Activación por voz + destinatario v4.4 =====
 let wakeRecognition=null,conversationMode=false,conversationTimer=null,pendingAddressee=null,wakeRestartTimer=null;
 function wakeConfig(){
- config.wakeWord=Object.assign({enabled:false},config.wakeWord||{});
+ config.wakeWord={enabled:false};
  config.addresseePatterns=Array.isArray(config.addresseePatterns)?config.addresseePatterns:[];
  return config.wakeWord;
 }
 function renderWakeSettings(){
  wakeConfig();
- let t=document.getElementById('wakeToggle');if(t)t.checked=!!config.wakeWord.enabled;
  let el=document.getElementById('wakeState');
- if(el&&!conversationMode)el.textContent=config.wakeWord.enabled?'Escucha de activación encendida: di “Muse, ¿estás ahí?” o “oye Muse”. Solo busco tu frase de activación; no respondo a conversaciones ajenas.':'Escucha de activación apagada. Tócame para hablar.';
+ if(el&&!conversationMode)el.textContent='Sin escucha continua. Tócame para hablar.';
  renderAddresseePatterns();
 }
 function renderAddresseePatterns(){
@@ -1950,20 +1947,20 @@ function setConversationMode(on,quiet){
   if(el)el.textContent='Modo conversación: te escucho. Di “ya duérmete” o “cancela” para salir.';
   conversationTimer=setTimeout(()=>{exitConversation('silencio');},45000);
  }else if(el&&!quiet){
-  el.textContent=wakeConfig().enabled?'Escucha de activación encendida: di “Muse, ¿estás ahí?”':'Escucha de activación apagada.';
+  el.textContent='Sin escucha continua. Tócame para hablar.';
  }
  return conversationMode;
 }
 function exitConversation(reason){
  setConversationMode(false,true);pendingAddressee=null;
  let el=document.getElementById('wakeState');
- if(el)el.textContent=wakeConfig().enabled?'Ya me dormí. Di “Muse, ¿estás ahí?” para despertarme.':'Escucha de activación apagada.';
+ if(el)el.textContent='Sin escucha continua. Tócame para hablar.';
  setMuseAnim('sitting');if(!speaking)setMuseState('Tócame para hablar');
- if(wakeConfig().enabled)startWakeListening();
  return reason||'salir';
 }
 async function handleVoicePhrase(text,source){
  let clean=String(text||'').trim();if(!clean)return null;
+ if(source==='wake'){voiceLog('Sin escucha continua: tócame para hablar.');return null;}
  if(isEchoTranscript(clean)){perfLog('eco ignorado',clean);voiceLog('Eco ignorado: era mi propia voz, Gerry.');return 'eco-ignorado';}
  let vkey=normQ(clean).replace(/[^a-z0-9 ]/g,'').trim(),now=Date.now();
  if(vkey&&vkey===lastVoiceKey&&now-lastVoiceAt<4000){perfLog('dedupe voz',clean);return 'duplicado';}
@@ -2001,7 +1998,6 @@ async function handleVoicePhrase(text,source){
    addMsg(reply,'muse');await speak(reply);listenConversation();return reply;
   }
   voiceLog('Ignorado: '+cls.reason);
-  if(source==='wake')startWakeListening();
   return null;
  }
  setConversationMode(true);
@@ -2013,15 +2009,14 @@ async function handleVoicePhrase(text,source){
 function recognitionCtor(){return window.SpeechRecognition||window.webkitSpeechRecognition;}
 let nativePartialTimer=null;
 window.onNativeSpeechStatus=function(status,mode){
- if(status==='escuchando'){setMuseAnim('listening');setMuseState(mode==='wake'?'escuchando activación…':'escuchando…');voiceLog(mode==='wake'?'Escuchando tu activación, Gerry. Di “Muse, ¿estás ahí?”.':'Te escucho, Gerry.');}
+ if(status==='escuchando'&&mode!=='wake'){setMuseAnim('listening');setMuseState('escuchando…');voiceLog('Te escucho, Gerry.');}
 };
 window.onNativeSpeechPermission=function(granted){
  voiceLog(granted?'Permiso de micrófono concedido. Ya te escucho, Gerry.':'Falta permiso de micrófono. Concédelo en ajustes de Gerry Deck.');
- if(granted&&wakeConfig().enabled&&!conversationMode&&!speaking){wakeRecognition=null;setTimeout(startWakeListening,400);}
 };
 window.onNativeSpeechError=function(error,mode){
  if(error==='sin_permiso_microfono'){voiceLog('Falta permiso de micrófono. Toca Pedir permiso o concédelo en ajustes de Gerry Deck.');return;}
- if(mode==='wake'&&wakeConfig().enabled&&!conversationMode){voiceLog('Escucha nativa reiniciando… di “Muse, ¿estás ahí?”.');return;}
+ if(mode==='wake')return;
  if(mode==='conversation'&&conversationMode){voiceLog('No te escuché bien, Gerry. Sigo escuchando.');clearTimeout(conversationTimer);conversationTimer=setTimeout(()=>exitConversation('silencio'),15000);}
 };
 window.onNativeSpeechResult=function(text,mode,partial){
@@ -2029,25 +2024,22 @@ window.onNativeSpeechResult=function(text,mode,partial){
  let key=mode+':'+normQ(text);
  if(partial){
   if(key===lastPartialKey)return;lastPartialKey=key;
-  if(mode==='wake'&&mentionsMuse(text)&&(isWakePhrase(text)||/(te estoy hablando|te hablo|sube|baja|pon|pausa|abre|bloquea)/.test(normQ(text)))){
-   clearTimeout(partialTimer);
-   partialTimer=setTimeout(()=>{if(window.MuseSpeech&&MuseSpeech.stop)try{MuseSpeech.stop()}catch(e){}wakeRecognition=null;lastPartialKey='';handleVoicePhrase(text,'wake');},450);
-  }
   return;
  }
  clearTimeout(partialTimer);lastPartialKey='';
- if(mode==='wake'){wakeRecognition=null;handleVoicePhrase(text,'wake');}
- else{recognition=null;handleVoicePhrase(text,mode);}
+ if(mode==='wake'){wakeRecognition=null;return;}
+ recognition=null;handleVoicePhrase(text,mode);
 };
 function startRecognition(mode){
+ if(mode==='wake')return null;
  if(ttsActive||speaking||Date.now()<echoMuteUntil){voiceLog('Hablando, Gerry. Pauso la escucha para no oírme sola.');return null;}
  if(window.MuseSpeech&&MuseSpeech.start){
   try{if(MuseSpeech.hasPermission&&!MuseSpeech.hasPermission())MuseSpeech.requestPermission();}catch(e){}
   let rec={native:true,mode:mode,stop:function(){try{MuseSpeech.stop()}catch(e){}}};
   try{
-   MuseSpeech.start(mode,mode==='wake');
-   setMuseAnim('listening');setMuseState(mode==='wake'?'escuchando activación…':'escuchando…');
-   voiceLog(mode==='wake'?'Escucha nativa encendida. Di “Muse, ¿estás ahí?”.':'Te escucho, Gerry.');
+   MuseSpeech.start(mode,false);
+   setMuseAnim('listening');setMuseState('escuchando…');
+   voiceLog('Te escucho, Gerry.');
    return rec;
   }catch(e){voiceLog('No pude iniciar escucha nativa; pruebo respaldo del navegador.');}
  }
@@ -2060,32 +2052,19 @@ function startRecognition(mode){
   return null;
  }
  let rec=new SR();rec.lang='es-MX';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=3;
- rec.onstart=()=>{setMuseAnim('listening');setMuseState(mode==='wake'?'escuchando activación…':'escuchando…');};
+ rec.onstart=()=>{setMuseAnim('listening');setMuseState('escuchando…');};
  rec.onresult=e=>{
   let alts=[];try{for(let i=0;i<e.results[0].length;i++)alts.push(e.results[0][i].transcript);}catch(_){} let text=alts.find(a=>mentionsMuse(a))||alts[0]||''; if(isEchoTranscript(text)){perfLog('eco ignorado',text);return;} voiceLog('Escuché: '+text);
-  if(mode==='wake'){wakeRecognition=null;handleVoicePhrase(text,'wake');}
-  else{recognition=null;handleVoicePhrase(text,mode);}
+  recognition=null;handleVoicePhrase(text,mode);
  };
  rec.onerror=e=>{
-  if(mode==='wake'){
-   wakeRecognition=null;
-   if(wakeConfig().enabled&&!conversationMode&&!speaking){
-    clearTimeout(wakeRestartTimer);wakeRestartTimer=setTimeout(startWakeListening,2500);
-   }
-  }else{
    recognition=null;
    if(mode==='conversation'&&conversationMode){
     conversationTimer=setTimeout(()=>exitConversation('silencio'),12000);
    }else if(!speaking)setMuseState('Tócame para hablar');
-  }
  };
  rec.onend=()=>{
-  if(mode==='wake'){
-   if(wakeRecognition===rec)wakeRecognition=null;
-   if(wakeConfig().enabled&&!conversationMode&&!speaking&&!recognition){
-    clearTimeout(wakeRestartTimer);wakeRestartTimer=setTimeout(startWakeListening,1200);
-   }
-  }else if(recognition===rec){
+  if(recognition===rec){
    recognition=null;
    if(mode==='conversation'&&conversationMode&&!speaking){
     clearTimeout(conversationTimer);conversationTimer=setTimeout(()=>exitConversation('silencio'),15000);
@@ -2096,10 +2075,7 @@ function startRecognition(mode){
  return rec;
 }
 function startWakeListening(){
- if(!wakeConfig().enabled||conversationMode||speaking||ttsActive||Date.now()<echoMuteUntil||recognition||wakeRecognition)return null;
- wakeRecognition=startRecognition('wake');
- renderWakeSettings();
- return wakeRecognition;
+ stopWakeListening();renderWakeSettings();return null;
 }
 function stopWakeListening(){
  clearTimeout(wakeRestartTimer);
@@ -2111,10 +2087,8 @@ function listenConversation(){
  return recognition;
 }
 function setWakeEnabled(on){
- wakeConfig().enabled=!!on;saveConfig();renderWakeSettings();
- if(on){logAction('Escucha de activación encendida');try{if(window.MuseSpeech&&MuseSpeech.requestPermission)MuseSpeech.requestPermission();}catch(e){}startWakeListening();}
- else{stopWakeListening();exitConversation('apagado');logAction('Escucha de activación apagada');}
- return wakeConfig().enabled;
+ wakeConfig().enabled=false;stopWakeListening();saveConfig();renderWakeSettings();
+ return false;
 }
 function listen(){
  stopWakeListening();setConversationMode(true);
@@ -2126,7 +2100,6 @@ function museTap(){
  goPage(3);listen();
 }
 renderWakeSettings();
-if(wakeConfig().enabled)setTimeout(startWakeListening,1500);
 setTimeout(()=>{checkStorageStatus(false);if(!SIM&&voiceEngine()==='piper')agent('/tts/prewarm',null,30000).then(r=>{let el=document.getElementById('piperState');if(el&&r)el.textContent=r.ok?'Piper precalentado y frases comunes en caché.':'Piper no precalentó: '+((r.status&&r.status.error)||'revisa E:\\GerryDeck\\piper');});},2500);
 setInterval(()=>checkStorageStatus(false),60000);
 addMsg('Hola, Gerry. Tócame o dime: cotiza llavero 40 gramos 1 hora, pedidos, ventas o pon Queen.','muse');
