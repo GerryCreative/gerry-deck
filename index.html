@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-store"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gerry Deck v4.2 — Muse</title>
+<title>Gerry Deck v4.3 — Muse</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#17172b;--radius:20px;--text:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui;overflow:hidden;height:100vh}
@@ -121,7 +121,7 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 <!-- HOME -->
 <section class="page" id="page-home">
  <div class="card" id="photoCard" style="grid-column:1/4;grid-row:1/7"><img id="photoImg" alt=""></div>
- <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v4.2</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
+ <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v4.3</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
  <div class="card" style="grid-column:4/8;grid-row:3/7" id="shortcutsHome"></div>
  <div class="card" style="grid-column:8/13;grid-row:1/4" id="spotifyHome"></div>
  <div class="card" style="grid-column:8/11;grid-row:4/7;text-align:center">
@@ -236,12 +236,43 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
  <label>Radio de tarjetas <span id="radiusLabel">20</span>px</label>
  <input type="range" min="0" max="36" value="20" oninput="setRadius(this.value)">
  <h3>Voz de Muse</h3>
- <label>Voz femenina</label><select id="voiceSelect" onchange="setVoice(this.value)"></select>
+ <label>Motor de voz fluida</label>
+<select id="voiceEngine" onchange="setVoiceEngine(this.value)">
+ <option value="piper">Piper en la PC — español femenina, natural</option>
+ <option value="android">Android — voz femenina del teléfono</option>
+ <option value="browser">Navegador / PC — respaldo</option>
+</select>
+<div class="muted" id="piperState">Piper: sin revisar. Si no está listo, uso voz Android femenina.</div>
+<button onclick="checkPiperStatus(true)">Revisar Piper</button>
+<label>Voz femenina</label><select id="voiceSelect" onchange="setVoice(this.value)"></select>
  <label>Velocidad <span id="voiceRateLabel">0.96</span></label>
  <input type="range" id="voiceRate" min="0.80" max="1.10" step="0.02" value="0.96" oninput="setVoiceRate(this.value)">
  <label>Tono <span id="voicePitchLabel">1.03</span></label><input type="range" id="voicePitch" min="0.85" max="1.25" step="0.01" value="1.03" oninput="setVoicePitch(this.value)"><button onclick="testVoice()">Probar voz</button><button onclick="fillVoiceSelect();testVoice()">Actualizar voces</button>
  <div class="muted">La calidad depende de las voces instaladas en el cel/PC. Recomendada: voz femenina de Google/Android en español si está disponible.</div>
- <h3>Todo lo que he aprendido</h3><div class="muted">Aquí ves todas las rutinas y comandos: por defecto, manuales y automáticos que voy creando cuando me enseñas. Borra los que no quieras; no vuelven al sincronizar.</div><button onclick="deleteAutomatic()">Borrar todas las automáticas</button><div class="muted" id="learnedSummary"></div><h3>Comandos aprendidos</h3><div id="learnedList" class="muted">Todavía ninguno.</div>
+ <h3>Disco externo y memoria</h3>
+<div class="muted" id="storageState">Disco externo: sin revisar. Modelos, voz, memoria y respaldo van en GerryDeck si está conectado.</div>
+<button onclick="checkStorageStatus(true)">Revisar disco</button>
+<button onclick="saveDeckMemory(true)">Guardar memoria y respaldo</button>
+<div class="muted">No se borra el disco. Si no está conectado, uso respaldo en la PC y te aviso aquí.</div>
+<h3>Activación por voz</h3>
+<label><input type="checkbox" id="wakeToggle" onchange="setWakeEnabled(this.checked)" style="width:auto"> Escuchar “Muse, ¿estás ahí?”</label>
+<div class="muted" id="wakeState">Escucha de activación apagada. Tócame para hablar.</div>
+<div class="muted">Privacidad: apagado por defecto. Si lo enciendes, el teléfono escucha buscando solo tu frase de activación y Muse se ve escuchando. Ignora conversaciones con otra persona o llamadas; si es ambiguo pregunta breve. Di “ya duérmete” o “cancela” para salir del modo conversación.</div>
+<h4>Patrones que aprendí de ti</h4>
+<div id="addresseePatterns" class="muted">Todavía ningún patrón aprendido.</div>
+<h3>Ollama conversacional</h3>
+<label><input type="checkbox" id="ollamaToggle" checked onchange="setOllamaEnabled(this.checked)" style="width:auto"> Conversación fluida con Ollama en la PC</label>
+<div class="muted">Comandos locales primero. Ollama responde preguntas y conversación con contexto de Gerry Creative, sin salir de tu PC.</div>
+<label>Modelo ligero en español</label>
+<select id="ollamaModel" onchange="setOllamaModel(this.value)">
+ <option value="qwen2.5:3b">qwen2.5:3b — recomendado, español y ligero</option>
+ <option value="llama3.2:3b">llama3.2:3b — alternativa ligera</option>
+</select>
+<div class="muted" id="ollamaState">Ollama: sin revisar. Si no está instalado, te sigo respondiendo con comandos locales.</div>
+<button onclick="checkOllamaStatus(true)">Revisar Ollama</button>
+<button onclick="testOllama()">Probar conversación</button>
+<div class="muted">Instalar Ollama y bajar el modelo se hace solo con tu aprobación, porque descarga varios GB.</div>
+<h3>Todo lo que he aprendido</h3><div class="muted">Aquí ves todas las rutinas y comandos: por defecto, manuales y automáticos que voy creando cuando me enseñas. Borra los que no quieras; no vuelven al sincronizar.</div><button onclick="deleteAutomatic()">Borrar todas las automáticas</button><div class="muted" id="learnedSummary"></div><h3>Comandos aprendidos</h3><div id="learnedList" class="muted">Todavía ninguno.</div>
  <h3>Rutinas</h3><div class="muted">Como Alexa o Google: di la frase y hago todas las acciones en orden. Créalas aquí desde la computadora y toca Guardar para sincronizar al teléfono.</div>
  <div id="routinesList"></div>
  <h4 id="routineFormTitle">Nueva rutina</h4>
@@ -324,6 +355,8 @@ config.deletedRoutines=Array.isArray(config.deletedRoutines)?config.deletedRouti
 config.deletedCommands=Array.isArray(config.deletedCommands)?config.deletedCommands:[];
 config.deletedDefaults=Array.isArray(config.deletedDefaults)?config.deletedDefaults:[];
 config.inbox=Array.isArray(config.inbox)?config.inbox:[];
+config.ollama=Object.assign({enabled:true,model:'qwen2.5:3b'},config.ollama||{});
+config.voiceEngine=config.voiceEngine||'piper';config.wakeWord=Object.assign({enabled:false},config.wakeWord||{});config.addresseePatterns=Array.isArray(config.addresseePatterns)?config.addresseePatterns:[];config.voiceRate=config.voiceRate||0.96;config.voicePitch=config.voicePitch||1.03;
 function saveConfig(){localStorage.setItem('gerryDeckConfig',JSON.stringify(config));}
 async function saveAndSync(){
  config.version=Date.now(); config.updatedAt=new Date().toISOString(); saveConfig();
@@ -382,9 +415,10 @@ function applyConfig(incoming){
  config.deletedRoutines=deadR;config.deletedCommands=deadC;config.deletedDefaults=deadD;
  config.routines=mergedRoutines;config.learnedCommands=mergedLearned;
  config.theme=Object.assign({accent:'#1E5BFF',deep:'#120178',bg:'#050510',radius:20},incoming.theme||{});
+ config.ollama=Object.assign({enabled:true,model:'qwen2.5:3b'},config.ollama||{},incoming.ollama||{});
  config.widgets=Object.assign({photo:true,clock:true,spotify:true,muse:true,control:true},incoming.widgets||{});
  saveConfig();
- applyTheme(); applyLabels(); renderShortcuts(); renderWidgetToggles(); if(typeof seedDefaultCommands==='function')seedDefaultCommands(); if(typeof renderLearned==='function')renderLearned(); if(typeof renderRoutines==='function')renderRoutines();
+ applyTheme(); applyLabels(); renderShortcuts(); renderWidgetToggles(); if(typeof seedDefaultCommands==='function')seedDefaultCommands(); if(typeof renderLearned==='function')renderLearned(); if(typeof renderRoutines==='function')renderRoutines(); if(typeof renderOllamaSettings==='function')renderOllamaSettings(); if(typeof renderVoiceEngine==='function')renderVoiceEngine(); if(typeof renderWakeSettings==='function')renderWakeSettings();
  Object.keys(config.widgets).forEach(k=>{let map={photo:0,clock:1,spotify:3,muse:4,control:5};
   let cards=document.querySelectorAll('#page-home .card');
   if(cards[map[k]])cards[map[k]].style.opacity=config.widgets[k]?'1':'.25';});
@@ -410,7 +444,7 @@ async function pullRemoteConfig(){
   if(r.ok)applyConfig(await r.json());}catch(e){}
 }
 setInterval(pullRemoteConfig,2000);
-const DECK_VERSION='4.2';
+const DECK_VERSION='4.3';
 function verNum(v){return String(v).split('.').map(x=>parseInt(x)||0);}
 function verNewer(a,b){let x=verNum(a),y=verNum(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
 async function checkForUpdate(manual){
@@ -814,7 +848,72 @@ function cleanForSpeech(text){
  return t;
 }
 let speechQueue=[];
-function speak(text){
+
+let piperAudio=null,piperUnavailableUntil=0,piperStatusCache=null;
+function voiceEngine(){return config.voiceEngine||'piper';}
+function renderVoiceEngine(){
+ let sel=document.getElementById('voiceEngine');if(sel)sel.value=voiceEngine();
+ let el=document.getElementById('piperState');
+ if(el&&piperStatusCache)el.textContent=piperStatusCache.ok?('Piper listo en la PC · voz '+piperStatusCache.voice):'Piper no listo en la PC; uso voz Android femenina.';
+}
+function setVoiceEngine(v){
+ if(!['piper','android','browser'].includes(v))v='piper';
+ config.voiceEngine=v;saveConfig();renderVoiceEngine();testVoice();return v;
+}
+async function checkPiperStatus(manual){
+ let el=document.getElementById('piperState');
+ if(SIM){
+  piperStatusCache=window.__piperMockStatus||{ok:true,installed:true,voiceReady:true,voice:'es_MX-claude-high'};
+ }else{
+  piperStatusCache=await agent('/tts/status',null,5000);
+ }
+ if(el)el.textContent=piperStatusCache&&piperStatusCache.ok?('Piper listo en la PC · voz '+piperStatusCache.voice+' · frases cortas, sin robot'):'Piper no listo en la PC; uso voz Android femenina. Instalarlo requiere tu aprobación.';
+ if(manual)logAction(el?el.textContent:'Piper revisado');
+ return piperStatusCache;
+}
+function speechChunks(text){
+ let clean=cleanForSpeech(text);
+ let parts=clean.match(/[^.!?…]+[.!?…]*/g)||[clean];
+ let chunks=[];
+ parts.map(x=>x.trim()).filter(Boolean).forEach(part=>{
+  if(part.length<=180){chunks.push(part);return;}
+  part.split(/,\s+/).forEach(bit=>{if(bit.trim())chunks.push(bit.trim());});
+ });
+ return chunks.length?chunks:[clean];
+}
+async function speakPiper(text){
+ if(SIM){
+  if(typeof window.__piperMock!=='function')return false;
+  let chunks=speechChunks(text);speaking=true;setMuseState('hablando…');
+  for(let chunk of chunks){
+   let r=await window.__piperMock({text:chunk,rate:config.voiceRate||0.96,pitch:config.voicePitch||1.03});
+   if(!r||!r.ok){speaking=false;return false;}
+   await new Promise(res=>setTimeout(res,30));
+  }
+  speaking=false;setMuseState('Tócame para hablar');return true;
+ }
+ if(Date.now()<piperUnavailableUntil)return false;
+ let chunks=speechChunks(text);speaking=true;setMuseState('hablando…');
+ for(let chunk of chunks){
+  if(!speaking)return true;
+  let r=await agent('/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:chunk,rate:config.voiceRate||0.96,pitch:config.voicePitch||1.03})},30000);
+  if(!r||!r.ok||!r.audio){
+   piperUnavailableUntil=Date.now()+10*60*1000;piperStatusCache=r||{ok:false};
+   let el=document.getElementById('piperState');if(el)el.textContent='Piper no listo en la PC; uso voz Android femenina.';
+   speaking=false;return false;
+  }
+  await new Promise(resolve=>{
+   piperAudio=new Audio('data:'+(r.mime||'audio/wav')+';base64,'+r.audio);
+   piperAudio.playbackRate=Math.max(0.95,Math.min(1.08,config.voicePitch||1.03));
+   try{piperAudio.preservesPitch=false;}catch(e){}
+   piperAudio.onended=()=>setTimeout(resolve,260);
+   piperAudio.onerror=()=>resolve();
+   piperAudio.play().catch(()=>resolve());
+  });
+ }
+ speaking=false;setMuseState('Tócame para hablar');return true;
+}
+function speakFallback(text){
  stopVoice(true);
  let cleanNative=cleanForSpeech(text);
  if(window.MuseTTS&&MuseTTS.speak){speaking=true;setMuseState('hablando…');
@@ -837,7 +936,20 @@ function speak(text){
  };
  next();
 }
-function stopVoice(silent){speechQueue=[];clearTimeout(window._ttsT);if(window.MuseTTS&&MuseTTS.stop)try{MuseTTS.stop()}catch(e){} if('speechSynthesis' in window)speechSynthesis.cancel();speaking=false;
+
+async function speak(text){
+ stopVoice(true);
+ if(voiceEngine()==='piper'){
+  let ok=await speakPiper(text);
+  if(ok)return true;
+ }
+ if(voiceEngine()==='browser'&&window.MuseTTS){
+  let saved=window.MuseTTS;try{delete window.MuseTTS;}catch(e){window.MuseTTS=null;}
+  speakFallback(text);window.MuseTTS=saved;return true;
+ }
+ speakFallback(text);return true;
+}
+function stopVoice(silent){speechQueue=[];if(piperAudio){try{piperAudio.pause();piperAudio.currentTime=0;}catch(e){}piperAudio=null;}clearTimeout(window._ttsT);if(window.MuseTTS&&MuseTTS.stop)try{MuseTTS.stop()}catch(e){} if('speechSynthesis' in window)speechSynthesis.cancel();speaking=false;
  if(recognition){try{recognition.stop()}catch(e){} recognition=null;}
  if(!silent)setMuseState('Tócame para hablar');}
 function addMsg(text,who){let d=document.createElement('div');d.className='msg '+who;d.textContent=text;
@@ -1270,6 +1382,8 @@ async function sendToMuse(raw){
  let msg=bridgeMessage(raw); if(msg===null)return null;
  let item={id:'inbox-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),text:msg,raw:raw,createdAt:new Date().toISOString(),source:'deck',processed:false};
  config.inbox=Array.isArray(config.inbox)?config.inbox:[];
+config.ollama=Object.assign({enabled:true,model:'qwen2.5:3b'},config.ollama||{});
+config.voiceEngine=config.voiceEngine||'piper';config.wakeWord=Object.assign({enabled:false},config.wakeWord||{});config.addresseePatterns=Array.isArray(config.addresseePatterns)?config.addresseePatterns:[];config.voiceRate=config.voiceRate||0.96;config.voicePitch=config.voicePitch||1.03;
  if(!config.inbox.some(x=>x.id===item.id))config.inbox.push(item);
  config.inbox=config.inbox.slice(-50); saveConfig();
  window.__lastInbox=item;
@@ -1365,6 +1479,139 @@ async function assistantReply(raw){
  if(/que sabes de mi/.test(q))return 'Sé que Gerry Creative es impresión 3D, llaveros gancho para negocios, esferas con luz a $70, reparto 20/18/22/40 y que no quieres publicidad pagada.';
  return null;
 }
+
+
+// ===== Disco externo / memoria v4.3 =====
+async function checkStorageStatus(manual){
+ let el=document.getElementById('storageState');
+ let r=SIM?(window.__storageMock||{ok:true,connected:true,root:'E:\\GerryDeck',fallback:false,ollamaModels:'E:\\GerryDeck\\ollama-models',aviso:'Disco externo conectado'}):await agent('/storage/status',null,5000);
+ if(el)el.textContent=r&&r.connected?('Disco externo conectado · '+r.root+' · modelos en '+r.ollamaModels):'Disco externo no conectado: uso respaldo en la PC. Conéctalo y toca Revisar disco.';
+ if(manual)logAction(el?el.textContent:'Disco revisado');
+ return r;
+}
+function deckMemoryPayload(){
+ seedRoutines();seedDefaultCommands();
+ let resumen=ollamaHistory.slice(-12).map(m=>({role:m.role,content:String(m.content||'').slice(0,500)}));
+ return {
+  memoria:'Gerry Creative, impresión 3D, llaveros gancho, esferas con luz $70, reparto 20/18/22/40, fondo material recuperado.',
+  personalidad:'Muse mujer, risueña, carismática, proactiva, práctica y directa, español de tú, sin sarcasmo.',
+  alma:'Mascota viva del deck: sentada jugando, saluda, baila con audífonos si hay música, duerme de noche, responde corto en rutinas.',
+  rutinas:config.routines||[],
+  comandos:config.learnedCommands||[],
+  conversaciones:resumen
+ };
+}
+async function saveDeckMemory(manual){
+ let el=document.getElementById('storageState');
+ if(SIM){
+  let r=window.__storageMock||{ok:true,connected:true,root:'E:\\GerryDeck',fallback:false};
+  if(el)el.textContent='Memoria guardada en disco externo · '+r.root;
+  return r;
+ }
+ let r=await agent('/storage/save-memory',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(deckMemoryPayload())},15000);
+ if(el)el.textContent=r&&r.ok?(r.connected?('Memoria y respaldo guardados en disco externo · '+r.root):'Disco no conectado: memoria guardada en respaldo de la PC.'):'No pude guardar memoria en disco ni PC.';
+ if(manual)logAction(el?el.textContent:'Memoria guardada');
+ return r;
+}
+
+// ===== Ollama conversacional v4.3 =====
+let ollamaHistory=[];
+try{ollamaHistory=JSON.parse(localStorage.getItem('gerryDeckOllamaHistory')||'[]');if(!Array.isArray(ollamaHistory))ollamaHistory=[];}catch(e){ollamaHistory=[];}
+let ollamaStatusCache=null;
+function ollamaConfig(){config.ollama=Object.assign({enabled:true,model:'qwen2.5:3b'},config.ollama||{});
+config.voiceEngine=config.voiceEngine||'piper';config.wakeWord=Object.assign({enabled:false},config.wakeWord||{});config.addresseePatterns=Array.isArray(config.addresseePatterns)?config.addresseePatterns:[];config.voiceRate=config.voiceRate||0.96;config.voicePitch=config.voicePitch||1.03;return config.ollama;}
+function renderOllamaSettings(){
+ let c=ollamaConfig();let t=document.getElementById('ollamaToggle');if(t)t.checked=c.enabled!==false;
+ let m=document.getElementById('ollamaModel');if(m)m.value=c.model||'qwen2.5:3b';
+}
+function setOllamaEnabled(on){ollamaConfig().enabled=!!on;saveConfig();renderOllamaSettings();
+ let el=document.getElementById('ollamaState');
+ if(el)el.textContent=on?'Ollama conversacional activado. Toca Revisar Ollama.':'Ollama conversacional desactivado. Solo comandos locales.';
+ logAction(on?'Ollama conversacional activado':'Ollama conversacional desactivado');return ollamaConfig().enabled;}
+function setOllamaModel(model){
+ if(!['qwen2.5:3b','llama3.2:3b'].includes(model))model='qwen2.5:3b';
+ ollamaConfig().model=model;saveConfig();renderOllamaSettings();ollamaStatusCache=null;
+ let el=document.getElementById('ollamaState');if(el)el.textContent='Modelo elegido: '+model+'. Toca Revisar Ollama.';
+ return model;}
+function ollamaGuide(){
+ return 'Todavía no tengo Ollama listo en tu PC, Gerry. Te sigo ayudando con comandos locales. Para conversación fluida hay que instalar Ollama y bajar '+ollamaConfig().model+', solo con tu aprobación porque descarga varios GB.';}
+async function checkOllamaStatus(manual){
+ let el=document.getElementById('ollamaState');
+ if(SIM){
+  let mock=window.__ollamaMockStatus||{ok:true,installed:true,models:['qwen2.5:3b'],recommended:'qwen2.5:3b',ramGB:16};
+  ollamaStatusCache=mock;
+  if(el)el.textContent=mock.installed?('Ollama listo en la PC · modelo '+ollamaConfig().model+' · RAM '+mock.ramGB+' GB'):'Ollama no instalado en la PC.';
+  return mock;
+ }
+ let r=await agent('/ollama/status',null,5000);ollamaStatusCache=r;
+ if(el){
+  if(r&&r.installed&&r.modelReady)el.textContent='Ollama listo en la PC · '+r.model+' · RAM '+(r.ramGB||'?')+' GB';
+  else if(r&&r.installed)el.textContent='Ollama instalado, falta bajar el modelo '+(r.model||ollamaConfig().model)+'. Se baja solo con tu aprobación.';
+  else el.textContent='Ollama no está instalado o no responde en la PC. Comandos locales siguen funcionando.';
+ }
+ if(manual)logAction(el?el.textContent:'Ollama revisado');
+ return r;
+}
+async function ollamaContext(){
+ let f=null;try{f=await ensureGC();}catch(e){}
+ let lines=[
+  'Eres Muse, asistente mujer de Gerry en su deck. Risueña, carismática, proactiva, práctica y directa. Habla en español, de tú, sin sarcasmo.',
+  'Gerry Creative: impresión 3D en Chimalhuacán. Llaveros gancho para negocios locales, esferas con luz $70, mayoreo interno 10-19 5%, 20-49 8%, 50+ 13% sin anunciar porcentajes al cliente.',
+  'Precios sin IVA. Cotizar: costo material+tiempo+insumos, calculadora costo por 1.7, sugerido calculadora más $5 a $20, anticipo 50%. PLA $400/kg, silk $450/kg, $3.10 por hora, llavero más $2 de arillo.',
+  'Reparto sobre cobrado: sueldo 20%, servicios 18%, reinversión 22%, ganancia 40%. El costo de material recuperado de cada venta se guarda para comprar más material.',
+  'No inventes números, pedidos ni estados. Si falta un dato, dilo y pregunta. Respuestas cortas para voz, normalmente 1 a 3 frases.',
+  'Comandos de PC, música, rutinas y cotizaciones los ejecuta el deck localmente; tú conversa, explica, opina y ayuda a pensar. No digas que ejecutaste una acción si solo conversaste.'
+ ];
+ if(f){
+  lines.push('Datos vivos: ventas '+money(f.ing)+', costo producción '+money(f.costo)+', fondo material '+money(f.costo)+', caja '+money(f.caja)+', por pagar '+money(f.porPagar)+', libre '+money(f.libre)+', por cobrar '+money(f.porCobrar)+'.');
+  lines.push('Pedidos activos: '+f.activos.map(r=>r[3]+' '+r[4]+' x'+r[5]+' estado '+r[10]+' saldo '+money(+r[8]||0)).join('; ')+'.');
+  lines.push('Filamento bajo: '+f.bajo.map(x=>x[0]+' '+Math.round(x[1])+' g').join(', ')+'.');
+ }
+ seedRoutines();
+ lines.push('Rutinas: '+config.routines.map(r=>r.name).join(', ')+'.');
+ lines.push('Fecha y hora local: '+new Date().toLocaleString('es-MX')+'.');
+ return lines.join(String.fromCharCode(10));
+}
+function isConversational(raw){
+ let q=normQ(raw||'').trim();if(!q)return false;
+ if(/^(conversa conmigo|modo conversacion|quiero conversar|platica conmigo|hablemos)$/.test(q))return true;
+ if(String(raw||'').includes('?')||String(raw||'').includes('¿'))return true;
+ if(/^(que|como|cuando|donde|cual|cuales|quien|por que|para que|cuanto|cuanta|cuantos|cuantas)\b/.test(q))return true;
+ if(/(cuentame|explicame|opina|que opinas|crees que|deberia|me recomiendas|ayudame a pensar|que harias|como ves|platica|conversa|hablemos|tengo una duda|una pregunta)/.test(q))return true;
+ return q.split(/\s+/).length>=8;
+}
+async function ollamaReply(raw){
+ if(ollamaConfig().enabled===false)return null;
+ let model=ollamaConfig().model||'qwen2.5:3b';
+ let context=await ollamaContext();
+ let messages=ollamaHistory.slice(-8).concat([{role:'user',content:String(raw||'')}]);
+ let r=null;
+ if(SIM){
+  if(typeof window.__ollamaMock==='function')r=await window.__ollamaMock({model:model,messages:messages,context:context});
+  else r={ok:true,model:model,reply:'Claro, Gerry. Con Ollama en tu PC te converso fluido y con tus datos de Gerry Creative.'};
+ }else{
+  r=await agent('/ollama/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:model,messages:messages,context:context})},90000);
+ }
+ if(!r||!r.ok||!r.reply){
+  let el=document.getElementById('ollamaState');
+  if(el)el.textContent='Ollama no respondió: '+((r&&r.error)||'sin respuesta')+'. Comandos locales siguen funcionando.';
+  return null;
+ }
+ let reply=String(r.reply).trim();
+ ollamaHistory.push({role:'user',content:String(raw||'')},{role:'assistant',content:reply});
+ ollamaHistory=ollamaHistory.slice(-12);
+ try{localStorage.setItem('gerryDeckOllamaHistory',JSON.stringify(ollamaHistory));}catch(e){}
+ let el=document.getElementById('ollamaState');if(el)el.textContent='Ollama listo en la PC · '+model+' · conversación activa';
+ return reply;
+}
+async function testOllama(){
+ let el=document.getElementById('ollamaState');if(el)el.textContent='Probando Ollama en la PC…';
+ let reply=await ollamaReply('Hola, preséntate en una frase corta y dime en qué me puedes ayudar.');
+ if(!reply){reply=ollamaGuide();if(el)el.textContent=reply;}
+ addMsg(reply,'muse');speak(reply);return reply;
+}
+renderOllamaSettings();
+
 async function museReply(raw){
  // Cancelar enseñanza/cotización pendiente manda sobre todo lo demás:
  // limpia el pendiente y la siguiente orden se ejecuta normal, sin aprenderla.
@@ -1384,6 +1631,10 @@ async function museReply(raw){
  let directAction=parseAction(raw);
  if(directAction&&directAction.type!=='muse')return await executeAction(directAction);
  let quote=tryQuote(raw);if(quote)return quote;
+ if(isConversational(raw)&&!/^(hola|buenas|como estas|que tal|gracias|quien eres|que hora|hora es|que dia|fecha|clima)/.test(normQ(raw||'').trim())){
+  let ollama=await ollamaReply(raw);if(ollama)return ollama;
+  return ollamaGuide();
+ }
  let q=normQ(raw||'');let t=window.__gcTotals||{};
  const has=(...ws)=>ws.some(w=>q.includes(w));
  if(has('hola','buenas'))return 'Hola, Gerry. Aquí estoy contigo. ¿Qué hacemos hoy?';
@@ -1428,6 +1679,10 @@ async function museReply(raw){
  if(math){let a=+math[1],b=+math[3],op=math[2];let r=op==='+'?a+b:op==='-'?a-b:(op==='/'?(b?a/b:NaN):a*b);return 'Eso da '+r+'.';}
  if(has('cansado','estres','triste'))return 'Ánimo, Gerry. Vamos paso a paso, yo te ayudo a ordenar lo pendiente.';
  if(has('adios','bye','nos vemos'))return 'Nos vemos, Gerry. Aquí sigo en tu deck.';
+ if(isConversational(raw)){
+  let ollama=await ollamaReply(raw);if(ollama)return ollama;
+  return ollamaGuide();
+ }
  pendingTeach={phrase:raw}; return 'No sé qué es eso todavía. ¿Qué quieres que haga cuando me digas “'+raw+'”? Enséñame, por ejemplo: sube el volumen al 80, abre MakerWorld, pon Queen o di hola.';}
 async function museReplyKnown(raw){
  let saved=pendingTeach; pendingTeach=null;
@@ -1493,25 +1748,211 @@ async function askMuse(text){
  let reply=await museReplyMulti(text);museContext.last=reply;if(/pedido|karla|lupe|geraldine/.test(normQ(text)))museContext.topic='tus pedidos';else if(/material|comprar|disponible/.test(normQ(text)))museContext.topic='comprar material';else if(/venta|finanza|dinero/.test(normQ(text)))museContext.topic='tus ventas';else if(/musica|queen|spotify/.test(normQ(text)))museContext.topic='la música';else if(/cotiz/.test(normQ(text)))museContext.topic='la cotización';addMsg(reply,'muse');progressCards();speak(reply);
  if(!speaking)setMuseState('Tócame para hablar');}
 function sendChat(){let v=chatInput.value.trim();if(!v)return;chatInput.value='';askMuse(v);}
-function listen(){
+// ===== Activación por voz + destinatario v4.3 =====
+let wakeRecognition=null,conversationMode=false,conversationTimer=null,pendingAddressee=null,wakeRestartTimer=null;
+function wakeConfig(){
+ config.wakeWord=Object.assign({enabled:false},config.wakeWord||{});
+ config.addresseePatterns=Array.isArray(config.addresseePatterns)?config.addresseePatterns:[];
+ return config.wakeWord;
+}
+function renderWakeSettings(){
+ wakeConfig();
+ let t=document.getElementById('wakeToggle');if(t)t.checked=!!config.wakeWord.enabled;
+ let el=document.getElementById('wakeState');
+ if(el&&!conversationMode)el.textContent=config.wakeWord.enabled?'Escucha de activación encendida: di “Muse, ¿estás ahí?” o “oye Muse”. Solo busco tu frase de activación; no respondo a conversaciones ajenas.':'Escucha de activación apagada. Tócame para hablar.';
+ renderAddresseePatterns();
+}
+function renderAddresseePatterns(){
+ wakeConfig();let el=document.getElementById('addresseePatterns');if(!el)return;
+ el.innerHTML=config.addresseePatterns.length?config.addresseePatterns.map((p,i)=>
+  '<div class="item">“'+esc(p.phrase)+'” → sí es para Muse<div class="muted">Aprendido: '+esc(p.createdAt?new Date(p.createdAt).toLocaleString('es-MX'):'sin fecha')+'</div><button onclick="deleteAddresseePattern('+i+')">Borrar</button></div>').join('')
+  :'Todavía ningún patrón aprendido. Si algo es ambiguo, te pregunto breve.';
+}
+function deleteAddresseePattern(i,force){
+ wakeConfig();let p=config.addresseePatterns[i];if(!p)return;
+ if(!force&&typeof confirm==='function'&&!confirm('¿Borrar el patrón “'+p.phrase+'”?'))return;
+ config.addresseePatterns.splice(i,1);saveConfig();renderAddresseePatterns();logAction('Patrón de destinatario borrado');
+}
+function learnAddresseePattern(phrase){
+ wakeConfig();let clean=String(phrase||'').trim();if(!clean)return;
+ if(!config.addresseePatterns.some(p=>normQ(p.phrase)===normQ(clean))){
+  config.addresseePatterns.push({phrase:clean,createdAt:new Date().toISOString(),origin:'automática'});
+  saveConfig();renderAddresseePatterns();
+ }
+}
+function isWakePhrase(raw){
+ let q=normQ(raw||'').replace(/[¿?¡!.,;:]+/g,' ').replace(/\s+/g,' ').trim();
+ return /(^|\b)(oye muse|muse estas ahi|muse estas despierta|muse despierta|muse me escuchas|muse hola)(\b|$)/.test(q);
+}
+function stripWake(raw){
+ return String(raw||'').replace(/^\s*(oye\s+)?muse\b[\s,;:¿?]*/i,'').trim();
+}
+function isExitConversation(raw){
+ let q=normQ(raw||'').replace(/[¿?¡!.,;:]+/g,' ').replace(/\s+/g,' ').trim();
+ return /^(silencio|cancela|cancelalo|ya duermete|duermete|ya vete a dormir|hasta luego muse|adios muse|eso es todo|ya gracias muse)$/.test(q);
+}
+function classifyAddressee(raw,opts){
+ opts=opts||{};let text=String(raw||'').trim();let q=normQ(text).trim();
+ if(!q)return {respond:false,confidence:0,reason:'silencio'};
+ if(isWakePhrase(text))return {respond:true,confidence:1,reason:'activación',command:stripWake(text)};
+ if(/^(oye\s+)?muse\b/.test(q))return {respond:true,confidence:0.98,reason:'dice Muse',command:stripWake(text)};
+ wakeConfig();
+ if(config.addresseePatterns.some(p=>q===normQ(p.phrase)||(' '+q+' ').includes(' '+normQ(p.phrase)+' ')))
+  return {respond:true,confidence:0.92,reason:'patrón aprendido de Gerry'};
+ if(/(estoy en llamada|en llamada|te llamo luego|hablando por telefono|con mi esposa|con mi novia|con geraldine|oye amor|amor escucha|oye mama|oye papa|oye karla|oye lupe)/.test(q))
+  return {respond:false,confidence:0.9,reason:'conversación con otra persona'};
+ if(opts.conversationMode)return {respond:true,confidence:0.9,reason:'pregunta directa tras activación'};
+ let clear=false;
+ try{clear=!!(findRoutine(text)||findLearned(text)||parseAction(text)||isKnownOrder(text));}catch(e){}
+ if(clear)return {respond:true,confidence:0.88,reason:'comando claro al deck'};
+ if(/^(pedidos|ventas|filamento|cotiza|pon|pausa|apaga|enciende|sube|baja|abre|bloquea|dile a muse|recuerdame)\b/.test(q))
+  return {respond:true,confidence:0.82,reason:'orden al deck'};
+ if(isConversational(text))return {respond:false,confidence:0.45,reason:'ambiguo',ambiguous:true};
+ return {respond:false,confidence:0.75,reason:'sin destinatario'};
+}
+function setConversationMode(on,quiet){
+ conversationMode=!!on;clearTimeout(conversationTimer);
+ let el=document.getElementById('wakeState');
+ if(conversationMode){
+  setMuseAnim('listening');setMuseState('escuchando…');
+  if(el)el.textContent='Modo conversación: te escucho. Di “ya duérmete” o “cancela” para salir.';
+  conversationTimer=setTimeout(()=>{exitConversation('silencio');},45000);
+ }else if(el&&!quiet){
+  el.textContent=wakeConfig().enabled?'Escucha de activación encendida: di “Muse, ¿estás ahí?”':'Escucha de activación apagada.';
+ }
+ return conversationMode;
+}
+function exitConversation(reason){
+ setConversationMode(false,true);pendingAddressee=null;
+ let el=document.getElementById('wakeState');
+ if(el)el.textContent=wakeConfig().enabled?'Ya me dormí. Di “Muse, ¿estás ahí?” para despertarme.':'Escucha de activación apagada.';
+ setMuseAnim('sitting');if(!speaking)setMuseState('Tócame para hablar');
+ if(wakeConfig().enabled)startWakeListening();
+ return reason||'salir';
+}
+async function handleVoicePhrase(text,source){
+ let clean=String(text||'').trim();if(!clean)return null;
+ if(pendingAddressee){
+  let q=normQ(clean);
+  if(/^(si|sí|si a ti|a ti|contigo|es para ti|te hablo a ti)\b/.test(q)){
+   let phrase=pendingAddressee;pendingAddressee=null;learnAddresseePattern(phrase);
+   setConversationMode(true);await askMuse(phrase);return 'aprendido';
+  }
+  if(/^(no|no a ti|no es para ti|con otra persona)\b/.test(q)){
+   pendingAddressee=null;exitConversation('no-era-para-mi');return 'ignorado';
+  }
+ }
+ if(conversationMode&&isExitConversation(clean)){
+  addMsg(clean,'me');let reply='Va, me duermo. Aquí sigo, Gerry.';
+  addMsg(reply,'muse');await speak(reply);exitConversation('orden');return reply;
+ }
+ if(isWakePhrase(clean)){
+  let command=stripWake(clean);
+  command=command.replace(/^(estas ahi|estás ahí|estas despierta|estás despierta|despierta|me escuchas|hola)[\s,;:¿?]*/i,'').trim();
+  setConversationMode(true);museWave();
+  let reply='Aquí estoy, Gerry.';
+  addMsg(clean,'me');addMsg(reply,'muse');await speak(reply);
+  if(command&&normQ(command)!==normQ(clean))await askMuse(command);
+  else listenConversation();
+  return reply;
+ }
+ let cls=classifyAddressee(clean,{conversationMode:conversationMode&&source==='conversation',source:source});
+ if(!cls.respond){
+  if(cls.ambiguous&&source!=='wake'){
+   pendingAddressee=clean;setConversationMode(true);
+   let reply='¿Me hablas a mí, Gerry?';
+   addMsg(reply,'muse');await speak(reply);listenConversation();return reply;
+  }
+  logAction('Ignorado: '+cls.reason);
+  if(source==='wake')startWakeListening();
+  return null;
+ }
+ setConversationMode(true);
+ await askMuse(cls.command||clean);
+ if(conversationMode)listenConversation();
+ return cls;
+}
+function recognitionCtor(){return window.SpeechRecognition||window.webkitSpeechRecognition;}
+function startRecognition(mode){
  try{if(window.MuseCamera&&window.MuseCamera.requestMicPermission)window.MuseCamera.requestMicPermission();}catch(e){}
- const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SR){addMsg('Este navegador no permite reconocimiento de voz aquí. Escríbeme y te respondo en texto y voz.','muse');
-  speak('Escríbeme y te respondo, Gerry.');return;}
- recognition=new SR();recognition.lang='es-MX';recognition.interimResults=false;
- recognition.onstart=()=>setMuseState('escuchando…');
- recognition.onresult=e=>{let text=e.results[0][0].transcript;askMuse(text);};
- recognition.onerror=()=>{setMuseState('Tócame para hablar');addMsg('No te escuché bien, inténtalo otra vez o escríbeme.','muse');};
- recognition.onend=()=>{recognition=null;if(!speaking)setMuseState('Tócame para hablar');};
- recognition.start();}
-function museTap(){if(typeof museWave==='function')museWave();
- if(speaking||recognition){stopVoice();logAction('Voz interrumpida');return;}
- goPage(3);listen();}
+ const SR=recognitionCtor();
+ if(!SR){
+  let el=document.getElementById('wakeState');
+  if(el)el.textContent='Este teléfono no permite escucha por voz aquí. Tócame o escríbeme.';
+  if(mode==='manual'){addMsg('Este navegador no permite reconocimiento de voz aquí. Escríbeme y te respondo en texto y voz.','muse');speak('Escríbeme y te respondo, Gerry.');}
+  return null;
+ }
+ let rec=new SR();rec.lang='es-MX';rec.interimResults=false;rec.continuous=false;rec.maxAlternatives=1;
+ rec.onstart=()=>{setMuseAnim('listening');setMuseState(mode==='wake'?'escuchando activación…':'escuchando…');};
+ rec.onresult=e=>{
+  let text=e.results[0][0].transcript;
+  if(mode==='wake'){wakeRecognition=null;handleVoicePhrase(text,'wake');}
+  else{recognition=null;handleVoicePhrase(text,mode);}
+ };
+ rec.onerror=e=>{
+  if(mode==='wake'){
+   wakeRecognition=null;
+   if(wakeConfig().enabled&&!conversationMode&&!speaking){
+    clearTimeout(wakeRestartTimer);wakeRestartTimer=setTimeout(startWakeListening,2500);
+   }
+  }else{
+   recognition=null;
+   if(mode==='conversation'&&conversationMode){
+    conversationTimer=setTimeout(()=>exitConversation('silencio'),12000);
+   }else if(!speaking)setMuseState('Tócame para hablar');
+  }
+ };
+ rec.onend=()=>{
+  if(mode==='wake'){
+   if(wakeRecognition===rec)wakeRecognition=null;
+   if(wakeConfig().enabled&&!conversationMode&&!speaking&&!recognition){
+    clearTimeout(wakeRestartTimer);wakeRestartTimer=setTimeout(startWakeListening,1200);
+   }
+  }else if(recognition===rec){
+   recognition=null;
+   if(mode==='conversation'&&conversationMode&&!speaking){
+    clearTimeout(conversationTimer);conversationTimer=setTimeout(()=>exitConversation('silencio'),15000);
+   }
+  }
+ };
+ try{rec.start();}catch(e){return null;}
+ return rec;
+}
+function startWakeListening(){
+ if(!wakeConfig().enabled||conversationMode||speaking||recognition||wakeRecognition)return null;
+ wakeRecognition=startRecognition('wake');
+ renderWakeSettings();
+ return wakeRecognition;
+}
+function stopWakeListening(){
+ clearTimeout(wakeRestartTimer);
+ if(wakeRecognition){try{wakeRecognition.stop();}catch(e){}wakeRecognition=null;}
+}
+function listenConversation(){
+ if(!conversationMode||speaking||recognition)return null;
+ recognition=startRecognition('conversation');
+ return recognition;
+}
+function setWakeEnabled(on){
+ wakeConfig().enabled=!!on;saveConfig();renderWakeSettings();
+ if(on){logAction('Escucha de activación encendida');startWakeListening();}
+ else{stopWakeListening();exitConversation('apagado');logAction('Escucha de activación apagada');}
+ return wakeConfig().enabled;
+}
+function listen(){
+ stopWakeListening();setConversationMode(true);
+ recognition=startRecognition('manual');
+}
+function museTap(){
+ if(typeof museWave==='function')museWave();
+ if(speaking||recognition){stopVoice();exitConversation('toque');logAction('Voz interrumpida');return;}
+ goPage(3);listen();
+}
+renderWakeSettings();
+if(wakeConfig().enabled)setTimeout(startWakeListening,1500);
 addMsg('Hola, Gerry. Tócame o dime: cotiza llavero 40 gramos 1 hora, pedidos, ventas o pon Queen.','muse');
 
 // ===== Cámara frontal remota v3.2 (sin imagen en el deck) =====
-// El ID secreto y el interruptor viven en claves locales separadas, nunca en config
-// (config se sincroniza y puede publicarse como config.json; la cámara no).
 const CAMERA_ID_KEY='gerryDeckCameraPeerId';
 const CAMERA_ON_KEY='gerryDeckCameraEnabled';
 let camEnabled=false;
@@ -1782,7 +2223,7 @@ function kioskBattery(){try{if(window.MuseKiosk&&window.MuseKiosk.requestBattery
 renderKiosk();
 
 applyTheme();applyLabels();paintVol();renderLearned();renderRoutines();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}
-window.__deck={gcFinance,assistantReply,deleteAutomatic,applyConfig,mergeLearned,originLabel,isCancelPhrase,cancelPending,getPendingTeach:()=>pendingTeach,getPendingQuote:()=>pendingQuote,renderKioskStatus,setKioskEnabled,kioskEnabled,renderKiosk,cameraPeerId,cameraCallAllowed,setCameraEnabled,requestCameraPermission,renderCameraPermission,cameraPermissionGranted,openCameraAppSettings,copyCameraCode,regenerateCameraCode,renderCameraSettings,getCameraEnabled:()=>camEnabled,cameraReady,startCameraPeer,startCameraFallback,stopCameraFallback,cameraFallbackKeys,museIdleTick,setMuseAnim,museWave,sendToMuse,bridgeMessage,checkForUpdate,DECK_VERSION,inferRoutineReply,spotifyEnsurePlay,spotifyEnsurePause,seedRoutines,findRoutine,executeRoutine,routineReply,runRoutineBackground,renderRoutines,saveRoutine,editRoutine,deleteRoutine,testRoutine,addRoutineAction,moveRoutineAction,removeRoutineAction,newRoutine,DEFAULT_ROUTINES,isNightHour,showScreensaver,hideScreensaver,playQueueItem,loadQueue,spotifyPlay,spotifyPause,seedDefaultCommands,DEFAULT_LEARNED,splitOrders,museReplyMulti,parseAction,executeAction,findLearned,deleteLearned,renderLearned,calcQuote,parseQuote,tryQuote,quoteFromForm,goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
+window.__deck={checkStorageStatus,saveDeckMemory,deckMemoryPayload,isWakePhrase,classifyAddressee,handleVoicePhrase,setWakeEnabled,startWakeListening,listenConversation,exitConversation,deleteAddresseePattern,learnAddresseePattern,getConversationMode:()=>conversationMode,speakPiper,checkPiperStatus,setVoiceEngine,renderVoiceEngine,speechChunks,ollamaReply,checkOllamaStatus,testOllama,setOllamaEnabled,setOllamaModel,renderOllamaSettings,isConversational,ollamaContext,getOllamaHistory:()=>ollamaHistory,gcFinance,assistantReply,deleteAutomatic,applyConfig,mergeLearned,originLabel,isCancelPhrase,cancelPending,getPendingTeach:()=>pendingTeach,getPendingQuote:()=>pendingQuote,renderKioskStatus,setKioskEnabled,kioskEnabled,renderKiosk,cameraPeerId,cameraCallAllowed,setCameraEnabled,requestCameraPermission,renderCameraPermission,cameraPermissionGranted,openCameraAppSettings,copyCameraCode,regenerateCameraCode,renderCameraSettings,getCameraEnabled:()=>camEnabled,cameraReady,startCameraPeer,startCameraFallback,stopCameraFallback,cameraFallbackKeys,museIdleTick,setMuseAnim,museWave,sendToMuse,bridgeMessage,checkForUpdate,DECK_VERSION,inferRoutineReply,spotifyEnsurePlay,spotifyEnsurePause,seedRoutines,findRoutine,executeRoutine,routineReply,runRoutineBackground,renderRoutines,saveRoutine,editRoutine,deleteRoutine,testRoutine,addRoutineAction,moveRoutineAction,removeRoutineAction,newRoutine,DEFAULT_ROUTINES,isNightHour,showScreensaver,hideScreensaver,playQueueItem,loadQueue,spotifyPlay,spotifyPause,seedDefaultCommands,DEFAULT_LEARNED,splitOrders,museReplyMulti,parseAction,executeAction,findLearned,deleteLearned,renderLearned,calcQuote,parseQuote,tryQuote,quoteFromForm,goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
 
 // ===== Extensible: herramientas, comandos, preferencias aprendidas, proactividad =====
 config.learned=config.learned||{frequent:{},lastPage:0,voice:true};
