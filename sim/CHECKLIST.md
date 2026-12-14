@@ -107,3 +107,9 @@ Simulación test_deck.js: 49/49 PASS. Pausa+bloquea, Queen+volumen80+MakerWorld,
 - [x] Sin palabras de activación ni escucha continua wake.
 - [x] Muse solo escucha tras toque; conversación Ollama/voz/destinatario se mantiene tras toque.
 - [x] Frases/parciales wake sin toque se ignoran.
+
+## v5.3 voz al tocar sin quedarse escuchando
+- [x] Toque manual siempre es destinatario, también en frases ambiguas.
+- [x] Parcial nativo/web + 1.2 s de silencio se toma como final, detiene escucha y procesa.
+- [x] “¿Me escuchas bien?” responde local “Aquí estoy, Gerry. Te escucho, dime.”
+- [x] Watchdog/logs si no llega final o no hay frase.
