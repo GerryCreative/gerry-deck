@@ -30,6 +30,7 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import java.util.Locale
 
@@ -37,15 +38,19 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     inner class MuseTTS {
-        @JavascriptInterface fun speak(text: String, rate: Double, pitch: Double) {
+        @JavascriptInterface fun speak(text: String, rate: Double, pitch: Double) { speak(text, rate, pitch, 0.8) }
+        @JavascriptInterface fun speak(text: String, rate: Double, pitch: Double, volume: Double) {
             runOnUiThread {
-                val engine = tts ?: return@runOnUiThread
+                pauseNativeSpeechForTts()
+                val engine = tts ?: run { notifySpeech("window.onNativeTtsDone && window.onNativeTtsDone()"); return@runOnUiThread }
                 engine.setSpeechRate(rate.toFloat().coerceIn(0.7f, 1.3f))
                 engine.setPitch(pitch.toFloat().coerceIn(0.8f, 1.4f))
-                engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "muse")
+                val params = android.os.Bundle()
+                params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume.toFloat().coerceIn(0.3f, 1.0f))
+                engine.speak(text, TextToSpeech.QUEUE_FLUSH, params, "muse")
             }
         }
-        @JavascriptInterface fun stop() { runOnUiThread { tts?.stop() } }
+        @JavascriptInterface fun stop() { runOnUiThread { tts?.stop(); notifySpeech("window.onNativeTtsDone && window.onNativeTtsDone()") } }
         @JavascriptInterface fun ready(): Boolean = ttsReady
     }
 
@@ -103,6 +108,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var speechMode: String = "wake"
     private var speechContinuous: Boolean = false
     private var speechWanted: Boolean = false
+    private var speechPausedForTts: Boolean = false
     private var speechRestart: Runnable? = null
     private val speechHandler = Handler(Looper.getMainLooper())
     private var lastPartialText: String = ""
@@ -120,7 +126,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             return true
         }
         @JavascriptInterface fun stop() { runOnUiThread { stopNativeSpeech() } }
-        @JavascriptInterface fun version(): String = "4.6"
+        @JavascriptInterface fun pauseForTts() { runOnUiThread { pauseNativeSpeechForTts() } }
+        @JavascriptInterface fun resumeAfterTts() { runOnUiThread { speechPausedForTts = false; if (speechWanted) scheduleSpeechRestart(1000) } }
+        @JavascriptInterface fun version(): String = "4.7"
     }
 
     private fun jsQuote(v: String): String = JSONObject.quote(v)
@@ -144,10 +152,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
         }
     }
+    private fun pauseNativeSpeechForTts() {
+        speechPausedForTts = true
+        speechRestart?.let { speechHandler.removeCallbacks(it) }
+        try { speechRecognizer?.cancel() } catch (e: Exception) { }
+        try { speechRecognizer?.destroy() } catch (e: Exception) { }
+        speechRecognizer = null
+    }
     private fun scheduleSpeechRestart(delayMs: Long) {
         speechRestart?.let { speechHandler.removeCallbacks(it) }
-        if (!speechWanted || !speechContinuous) return
-        val r = Runnable { if (speechWanted && speechContinuous) startNativeSpeech(speechMode, true) }
+        if (!speechWanted || !speechContinuous || speechPausedForTts) return
+        val r = Runnable { if (speechWanted && speechContinuous && !speechPausedForTts) startNativeSpeech(speechMode, true) }
         speechRestart = r
         speechHandler.postDelayed(r, delayMs)
     }
@@ -160,6 +175,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         speechRecognizer = null
     }
     private fun startNativeSpeech(mode: String, continuous: Boolean) {
+        if (speechPausedForTts) return
         speechMode = mode
         speechContinuous = continuous
         speechWanted = true
@@ -364,6 +380,18 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 }?.firstOrNull()
             if (voice != null) engine.voice = voice
         } catch (e: Exception) { }
+        engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) { pauseNativeSpeechForTts() }
+            override fun onDone(utteranceId: String?) {
+                speechHandler.postDelayed({ speechPausedForTts = false }, 1000)
+                notifySpeech("window.onNativeTtsDone && window.onNativeTtsDone()")
+            }
+            @Deprecated("deprecated")
+            override fun onError(utteranceId: String?) {
+                speechHandler.postDelayed({ speechPausedForTts = false }, 1000)
+                notifySpeech("window.onNativeTtsDone && window.onNativeTtsDone()")
+            }
+        })
         ttsReady = true
     }
     override fun onResume() {
