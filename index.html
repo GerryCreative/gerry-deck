@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-store"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gerry Deck v6.0 — Muse</title>
+<title>Gerry Deck v6.1</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#17172b;--radius:20px;--text:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui;overflow:hidden;height:100vh}
@@ -14,16 +14,12 @@ button:active{background:var(--accent)}
 .big{font-size:44px;font-weight:800}.muted{opacity:.75;font-size:13px}
 #photoCard{padding:0!important;overflow:hidden!important;position:relative}
 #photoImg{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;border-radius:inherit}
-#avatar{width:112px;height:112px;object-fit:cover;border-radius:50%;box-shadow:0 0 40px var(--accent);cursor:pointer}
-#avatar.listening{outline:4px solid #22c55e}#avatar.thinking{outline:4px solid #f59e0b}#avatar.speaking{outline:4px solid var(--accent)}
 #tabs{display:flex;gap:8px;justify-content:center;padding:8px;background:#0d0d1d}
 #tabs button.on{background:var(--accent)}
 .bar{height:10px;background:#ffffff22;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--deep),var(--accent))}
 .bar i.red{background:linear-gradient(90deg,#7f1d1d,#ef4444)}.bar i.amber{background:linear-gradient(90deg,#92400e,#f59e0b)}.bar i.green{background:linear-gradient(90deg,#14532d,#22c55e)}
 .item{background:#ffffff10;border-radius:12px;padding:8px;margin:6px 0}
 input,select{background:#0d0d1d;color:#fff;border:1px solid #ffffff33;border-radius:10px;padding:9px;width:100%}
-#chatLog{height:52%;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
-.msg{max-width:85%;padding:10px 12px;border-radius:16px}.msg.me{align-self:flex-end;background:var(--accent)}.msg.muse{align-self:flex-start;background:#ffffff18}
 #log{position:fixed;right:12px;top:12px;background:#000c;border:1px solid var(--accent);border-radius:14px;padding:10px;max-width:340px;font-size:13px;display:none;z-index:50}
 .gridBtns{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .queueItem{padding:8px;border-radius:10px;cursor:pointer}.queueItem.on{background:var(--accent)}
@@ -56,13 +52,6 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 .spControls button{font-size:22px;padding:12px 18px;border-radius:99px}
 .progress{height:7px;background:#ffffff2a;border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;background:#1DB954;transition:width 1s linear}
 
-#chatLog{height:40%}
-.quoteGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;text-align:left}
-.quoteGrid label{font-size:12px}
-.quoteGrid input{padding:7px}
-.quoteGrid .chk{display:flex;align-items:center;gap:6px;font-size:13px}
-.quoteGrid .chk input{width:auto}
-#quoteCard .item{border:1px solid color-mix(in srgb,var(--accent) 55%,transparent)}
 .spWidget{position:relative;border-radius:18px;padding:10px;overflow:hidden;background:linear-gradient(135deg,#1a2b1f,#0d0d1d)}
 .spWidget .spBg{position:absolute;inset:0;background-size:cover;background-position:center;filter:blur(22px) brightness(.45);transform:scale(1.2)}
 .spRow{position:relative;display:flex;gap:12px;align-items:center;text-align:left}
@@ -81,39 +70,8 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 #ssClock{font-size:19vw;font-weight:200;color:#3a4a7a;letter-spacing:2px;line-height:1}
 #ssDate{font-size:3.2vw;color:#26335c;margin-top:8px;text-transform:capitalize}
 
-.museWrap{position:relative;display:inline-block;line-height:0}
-.museFx{position:absolute;inset:-8% -8% auto -8%;height:55%;pointer-events:none;opacity:0;transition:opacity .3s;z-index:3}
-.museWrap.dancing .museFx,.museWrap.waving .museFx,.museWrap.sleeping .museFx{opacity:1}
-.museFx svg{width:100%;height:100%;overflow:visible}
-.museNote{position:absolute;font-size:26px;color:var(--accent);opacity:0;pointer-events:none;z-index:4}
-.museWrap.dancing .museNote{animation:noteFloat 1.6s ease-in-out infinite}
-.museWrap.dancing .n2{animation-delay:.5s}.museWrap.dancing .n3{animation-delay:1s}
 @keyframes noteFloat{0%{transform:translateY(8px);opacity:0}35%{opacity:1}100%{transform:translateY(-28px);opacity:0}}
-@keyframes museDance{0%,100%{transform:rotate(-3deg) translateY(0)}50%{transform:rotate(3deg) translateY(-8px)}}
-@keyframes museWave{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg) scale(1.04)}75%{transform:rotate(6deg) scale(1.04)}}
-@keyframes museBreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
-@keyframes museThink{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
-.museWrap.sitting video{animation:museBreathe 3.2s ease-in-out infinite}
-.museWrap.dancing video{animation:museDance .62s ease-in-out infinite}
-.museWrap.waving video{animation:museWave .55s ease-in-out 4}
-.museWrap.listening video{outline:5px solid #22c55e;animation:museBreathe 1.2s ease-in-out infinite}
-.museWrap.thinking video{outline:5px solid #f59e0b;animation:museThink 1s ease-in-out infinite}
-.museWrap.speaking video{outline:5px solid var(--accent);animation:museBreathe .8s ease-in-out infinite}
-.museWrap.sleeping video{filter:brightness(.55) saturate(.7);animation:museBreathe 4.5s ease-in-out infinite}
-#avatar{width:min(24vh,170px);height:min(24vh,170px)}
-#avatar2{width:min(38vh,240px)!important;height:min(38vh,240px)!important}
-#ssMuse{width:92px;height:92px;object-fit:cover;border-radius:50%;opacity:.55;filter:brightness(.7)}
 
-@keyframes museLook{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-6px) rotate(-2deg)}75%{transform:translateX(6px) rotate(2deg)}}
-@keyframes musePlay{0%,100%{transform:translateY(0) rotate(-2deg)}30%{transform:translateY(-6px) rotate(2deg)}60%{transform:translateY(2px) scale(.98)}}
-@keyframes museBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.92)}}
-@keyframes museYawn{0%,100%{transform:scale(1)}45%{transform:scale(1.06) rotate(-2deg)}}
-.museWrap.looking video{animation:museLook 2.8s ease-in-out}
-.museWrap.playing-idle video{animation:musePlay 2.4s ease-in-out}
-.museWrap.blinking video{animation:museBlink 1.1s ease-in-out}
-.museWrap.yawning video{animation:museYawn 2.6s ease-in-out}
-.museWrap{transition:transform .6s ease}
-.museWrap video{transition:filter .6s ease,outline-color .3s ease}
 
 .homePrintGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.homePrinter{grid-column:1/-1;background:#052e16;border:1px solid #22c55e88;border-radius:14px;padding:10px}.homePrinter .bambuBarTrack{height:14px}.printerCard{background:#ffffff08;border:1px solid #ffffff22;border-radius:14px;padding:12px;margin:8px 0}
 .bambuIdle{flex:1;font-size:13px;padding:3px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -138,13 +96,10 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 <!-- HOME -->
 <section class="page" id="page-home">
  <div class="card" id="photoCard" style="grid-column:1/4;grid-row:1/7"><img id="photoImg" alt=""></div>
- <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v6.0</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
+ <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted">DESKTOP-JJ54JI3 · Chimalhuacán · <b>Gerry Deck v6.1</b></div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div></div>
  <div class="card" style="grid-column:4/8;grid-row:3/7" id="shortcutsHome"></div>
  <div class="card" style="grid-column:8/13;grid-row:1/4" id="spotifyHome"></div>
- <div class="card" style="grid-column:8/11;grid-row:4/7;text-align:center">
-   <span class="museWrap sitting" id="museWrapHome"><video id="avatar" src="avatar.mp4" autoplay muted loop playsinline onclick="museTap()"></video><span class="museFx"><svg viewBox="0 0 200 110"><path d="M25 95 V55 a75 55 0 0 1 150 0 V95" fill="none" stroke="#1E5BFF" stroke-width="13" stroke-linecap="round"/><rect x="8" y="72" width="34" height="48" rx="14" fill="#120178"/><rect x="158" y="72" width="34" height="48" rx="14" fill="#120178"/></svg></span><span class="museNote n1" style="right:2%;top:8%">♪</span><span class="museNote n2" style="left:0;top:18%">♫</span><span class="museNote n3" style="right:14%;top:-4%">♪</span></span>
-   <div><b>Muse</b> · <span id="museState">Tócame para hablar</span></div>
- </div>
+ <div style="grid-column:8/11;grid-row:4/7" aria-hidden="true"></div>
  <div class="card" style="grid-column:11/13;grid-row:4/7">
    <button onclick="control('lock')">Bloquear</button><br><br>
    <button onclick="control('screen_off')">Apagar pantalla</button><br><br>
@@ -166,34 +121,6 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
  <div class="card" style="grid-column:8/13;grid-row:1/7;overflow-y:auto"><h3>Cola de reproducción</h3><div id="queue"></div>
  <h3>Poner en la laptop</h3>
  <button onclick="playArtist('Queen')">Queen</button> <button onclick="playArtist('Polymarchs')">Polymarchs</button> <button onclick="playArtist('Michael Jackson')">Michael Jackson</button>
- </div>
-</section>
-
-<!-- MUSE CHAT -->
-<section class="page" id="page-muse">
- <div class="card" style="grid-column:1/4;grid-row:1/7;text-align:center">
-   <span class="museWrap sitting" id="museWrapChat"><video id="avatar2" src="avatar.mp4" autoplay muted loop playsinline style="object-fit:cover;border-radius:50%;box-shadow:0 0 40px var(--accent)" onclick="museTap()"></video><span class="museFx"><svg viewBox="0 0 200 110"><path d="M25 95 V55 a75 55 0 0 1 150 0 V95" fill="none" stroke="#1E5BFF" stroke-width="13" stroke-linecap="round"/><rect x="8" y="72" width="34" height="48" rx="14" fill="#120178"/><rect x="158" y="72" width="34" height="48" rx="14" fill="#120178"/></svg></span><span class="museNote n1" style="right:2%;top:8%">♪</span><span class="museNote n2" style="left:0;top:18%">♫</span><span class="museNote n3" style="right:14%;top:-4%">♪</span></span>
-   <div><b>Muse</b></div><div class="muted" id="voiceState">Lista</div>
-   <br><button id="micBtn" onclick="listen()">🎙 Hablar</button>
-   <button onclick="stopVoice()">Parar voz</button>
-   <div class="muted" id="voiceInfo"></div>
-   <h3 style="margin:8px 0 0">Cotizador</h3>
-   <div class="quoteGrid">
-    <label>Gramos totales<input id="qGrams" type="number" min="0" step="0.01" placeholder="40"></label>
-    <label>Cantidad piezas<input id="qQty" type="number" min="1" step="1" value="1"></label>
-    <label>Horas<input id="qHours" type="number" min="0" step="0.01" placeholder="1"></label>
-    <label>Minutos<input id="qMins" type="number" min="0" step="1" placeholder="0"></label>
-    <label class="chk"><input id="qKey" type="checkbox"> Es llavero (+$2)</label>
-    <label class="chk"><input id="qSilk" type="checkbox"> Silk</label>
-   </div>
-   <button onclick="quoteFromForm()" style="width:100%;margin-top:8px;background:var(--accent)">Cotizar</button>
-   <div class="muted">Gramos ya con soportes y torre. Sin IVA.</div>
-
- </div>
- <div class="card" style="grid-column:4/13;grid-row:1/7">
-   <h3>Conversación</h3><div id="chatLog"></div>
-   <div style="display:flex;gap:8px;margin-top:10px"><input id="chatInput" placeholder="Dime: cotiza llavero 40 gramos 1 hora…" onkeydown="if(event.key==='Enter')sendChat()"><button onclick="sendChat()">Enviar</button></div>
-   <div id="quoteCard"></div><div id="progressCards"></div>
  </div>
 </section>
 
@@ -220,7 +147,7 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
  <div class="card" style="grid-column:1/7;grid-row:1/7;overflow-y:auto"><h3>Personalizar</h3>
  <button id="saveBtn" onclick="saveAndSync()" style="width:100%;padding:16px;font-size:18px;background:var(--accent)">Guardar</button>
  <button onclick="pullConfig(true)" style="width:100%;padding:12px;margin-top:8px">Actualizar desde la PC</button>
- <button onclick="checkForUpdate(true)" style="width:100%;padding:12px;margin-top:8px">Buscar actualización</button><div class="muted" id="updateState">El deck se actualiza solo: revisa cada minuto y conserva tus rutinas y ajustes. Solo se reinstala si cambia la app mayor.</div>
+ <button onclick="checkForUpdate(true)" style="width:100%;padding:12px;margin-top:8px">Buscar actualización</button><div class="muted" id="updateState">El deck se actualiza solo: revisa cada minuto y conserva tus ajustes. Solo se reinstala si cambia la app mayor.</div>
  <div class="muted" id="saveState">Los cambios se ven aquí al momento. Al guardar, el teléfono se actualiza solo en unos segundos.</div>
  <label><input type="checkbox" id="labelsToggle" checked onchange="setShowLabels(this.checked)" style="width:auto"> Mostrar etiquetas</label>
  <h3>Cámara remota</h3>
@@ -252,26 +179,6 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
  <br><br><label>Acento</label><input type="color" id="accentPick" value="#1E5BFF" onchange="setTheme(this.value)">
  <label>Radio de tarjetas <span id="radiusLabel">20</span>px</label>
  <input type="range" min="0" max="36" value="20" oninput="setRadius(this.value)">
- <h3>Voz de Muse</h3>
- <label>Motor de voz fluida</label>
-<select id="voiceEngine" onchange="setVoiceEngine(this.value)">
- <option value="kokoro">Kokoro en la PC — ef_dora, español femenina</option>
- <option value="android">Android — voz femenina del teléfono</option>
- <option value="browser">Navegador / PC — respaldo</option>
-</select>
-<div class="muted" id="kokoroState">Kokoro ef_dora: sin revisar. Si no está listo, uso voz Android femenina.</div><div class="muted" id="voiceDiag">Diagnóstico de voz: toca Probar voz. Reviso Kokoro, Android, volumen media y autoplay.</div>
-<button onclick="checkKokoroStatus(true)">Revisar Kokoro</button>
-<label>Voz femenina</label><select id="voiceSelect" onchange="setVoice(this.value)"></select>
- <label>Velocidad <span id="voiceRateLabel">0.96</span></label>
- <input type="range" id="voiceRate" min="0.80" max="1.10" step="0.02" value="0.96" oninput="setVoiceRate(this.value)">
- <label>Tono <span id="voicePitchLabel">1.03</span></label><input type="range" id="voicePitch" min="0.85" max="1.25" step="0.01" value="1.03" oninput="setVoicePitch(this.value)"><label>Volumen de mi voz <span id="voiceVolumeLabel">80%</span></label><input type="range" id="voiceVolume" min="0.30" max="1" step="0.05" value="0.80" oninput="setVoiceVolume(this.value)"><button onclick="testVoice()">Probar voz</button><button onclick="fillVoiceSelect();testVoice()">Actualizar voces</button>
- <div class="muted">La calidad depende de las voces instaladas en el cel/PC. Recomendada: voz femenina de Google/Android en español si está disponible.</div>
- <h3>Disco externo y memoria</h3>
-<div class="muted" id="storageState">Disco externo: sin revisar. Modelos, voz, memoria y respaldo van en GerryDeck si está conectado.</div>
-<button onclick="checkStorageStatus(true)">Revisar disco</button>
-<button onclick="saveDeckMemory(true)">Guardar memoria y respaldo</button>
-<div class="muted">No se borra el disco. Si no está conectado, uso respaldo en la PC y te aviso aquí.</div>
-
  <h3>Impresoras Bambu Lab</h3>
  <div class="muted">Barra superior solo mientras imprimen. Conexión local por MQTT seguro (puerto 8883, usuario bblp). Nombre, IP, serie y código de acceso se guardan solo en la PC/disco, nunca en la configuración pública.</div>
  <div id="bambuSavedList" class="bambuDiag" style="margin:8px 0">Impresoras guardadas: cargando…</div><div id="bambuRows"></div>
@@ -280,59 +187,7 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
  <button onclick="testAllBambuPrinters()">Probar conexión</button>
  <div class="muted" id="bambuState">Bambu Lab: sin configurar.</div>
  <div class="muted">El código de acceso y la serie están en la pantalla de la impresora, en ajustes/red. Normalmente no necesitas modo solo LAN para ver progreso; si tu modelo/firmware no deja conectar, activa modo LAN/desarrollador en la impresora. Ojo: en algunos modelos el modo solo LAN desconecta Bambu Handy/nube.</div>
-<h3>Voz al tocarme</h3>
-<button onclick="stopVoice()">Detener voz</button> <span class="muted" id="voicePerf"></span><div class="muted" id="wakeState">Sin escucha continua. Tócame para hablar.</div>
-<div class="muted">Muse solo escucha cuando la tocas. Después del toque sigue la conversación con Ollama y la voz; di “ya duérmete” o “cancela” para salir. No hay palabras de activación ni escucha continua.</div>
-<h4>Patrones que aprendí de ti</h4>
-<div id="addresseePatterns" class="muted">Todavía ningún patrón aprendido.</div>
-<h3>Ollama conversacional</h3>
-<label><input type="checkbox" id="ollamaToggle" checked onchange="setOllamaEnabled(this.checked)" style="width:auto"> Conversación fluida con Ollama en la PC</label>
-<div class="muted">Comandos locales primero. Ollama responde preguntas y conversación con contexto de Gerry Creative, sin salir de tu PC.</div>
-<label>Modelo ligero en español</label>
-<select id="ollamaModel" onchange="setOllamaModel(this.value)">
- <option value="qwen2.5:3b">qwen2.5:3b — recomendado, español y ligero</option>
- <option value="llama3.2:3b">llama3.2:3b — alternativa ligera</option>
-</select>
-<div class="muted" id="ollamaState">Ollama: sin revisar. Si no está instalado, te sigo respondiendo con comandos locales.</div>
-<button onclick="checkOllamaStatus(true)">Revisar Ollama</button>
-<button onclick="testOllama()">Probar conversación</button>
-<div class="muted">Instalar Ollama y bajar el modelo se hace solo con tu aprobación, porque descarga varios GB.</div>
-<h3>Todo lo que he aprendido</h3><div class="muted">Aquí ves todas las rutinas y comandos: por defecto, manuales y automáticos que voy creando cuando me enseñas. Borra los que no quieras; no vuelven al sincronizar.</div><button onclick="deleteAutomatic()">Borrar todas las automáticas</button><div class="muted" id="learnedSummary"></div><h3>Comandos aprendidos</h3><div id="learnedList" class="muted">Todavía ninguno.</div>
- <h3>Rutinas</h3><div class="muted">Como Alexa o Google: di la frase y hago todas las acciones en orden. Créalas aquí desde la computadora y toca Guardar para sincronizar al teléfono.</div>
- <div id="routinesList"></div>
- <h4 id="routineFormTitle">Nueva rutina</h4>
- <label>Nombre</label><input id="rName" placeholder="Ej. Ya me voy">
- <label>Frases de activación (una por línea o separadas por coma)</label><textarea id="rTriggers" rows="2" placeholder="ya me voy, me voy"></textarea>
- <label>Respuesta corta de Muse</label><input id="rReply" placeholder="Ej. Vale, cuídate.">
-<label>Descripción: qué va a hacer</label><textarea id="rDesc" rows="2" placeholder="Bloquea la PC, apaga la pantalla y silencia"></textarea>
- <label>Agregar acción</label>
- <select id="rActionType">
-  <option value="lock">Bloquear computadora</option>
-  <option value="screen_off">Apagar pantalla</option>
-  <option value="screen_on">Prender / despertar pantalla</option>
-  <option value="mute">Silenciar (mute)</option>
-  <option value="unmute">Quitar silencio</option>
-  <option value="volume_set">Volumen a porcentaje</option>
-  <option value="play">Play música</option>
-  <option value="pause">Pausar música</option>
-  <option value="next">Siguiente canción</option>
-  <option value="prev">Canción anterior</option>
-  <option value="artist">Poner artista en Spotify</option>
-  <option value="open_shortcut">Abrir acceso</option>
-  <option value="open_url">Abrir URL en PC</option>
-  <option value="open_name">Abrir app / buscar</option>
-  <option value="page">Ir a ventana</option>
-  <option value="say">Decir una frase</option>
-  <option value="muse">Pedidos / ventas / filamento / cotizar</option>
-  <option value="wait">Esperar segundos</option>
- </select>
- <input id="rActionValue" placeholder="Valor: 30, Queen, MakerWorld, https://…, música, frase, 3">
- <button onclick="addRoutineAction()">Agregar acción</button>
- <div id="rDraftActions" class="muted">Sin acciones todavía.</div>
- <button onclick="saveRoutine()" style="background:var(--accent)">Guardar rutina</button>
- <button onclick="newRoutine()">Nueva / limpiar</button>
- <div class="muted" id="routineMsg"></div>
- <h3>Widgets en Home</h3><div id="widgetToggles"></div>
+<h3>Widgets en Home</h3><div id="widgetToggles"></div>
  <h3>Porta retrato</h3>
  <button onclick="chooseFolder()">Elegir carpeta en la PC</button>
  <div class="muted" id="folderLabel">Documents\phone box</div>
@@ -350,13 +205,12 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
  <button class="on" onclick="goPage(0,this)" aria-label="Home" title="Home"></button>
  <button onclick="goPage(1,this)" aria-label="Gerry Creative" title="Gerry Creative"></button>
  <button onclick="goPage(2,this)" aria-label="Música" title="Música"></button>
- <button onclick="goPage(3,this)" aria-label="Muse" title="Muse"></button>
- <button onclick="goPage(4,this)" aria-label="Shortcuts" title="Shortcuts"></button>
- <button onclick="goPage(5,this)" aria-label="Personalizar" title="Personalizar"></button>
+ <button onclick="goPage(3,this)" aria-label="Shortcuts" title="Shortcuts"></button>
+ <button onclick="goPage(4,this)" aria-label="Personalizar" title="Personalizar"></button>
 </nav>
 </div>
 <div id="log"></div>
-<div id="screensaver" aria-label="Salvapantallas nocturno"><span class="museWrap sleeping"><video id="ssMuse" src="avatar.mp4" autoplay muted loop playsinline></video></span><div id="ssClock">--:--</div><div id="ssDate"></div><div class="muted">Muse durmiendo · toca para despertar</div></div>
+<div id="screensaver" aria-label="Salvapantallas nocturno"><div id="ssClock">--:--</div><div id="ssDate"></div><div class="muted">toca para despertar</div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -369,19 +223,11 @@ config.shortcuts=config.shortcuts||[
  {name:'MakerWorld',url:'https://makerworld.com/'},
  {name:'Catálogo GC',url:'https://gerrycreative.github.io/catalogo-gerry-creative/'},
  {name:'Files',app:'Files'},{name:'Calculator',app:'Calculator'},
- {name:'Spotify',url:'https://open.spotify.com/'},{name:'Muse',url:'https://muse.ai/'}
+ {name:'Spotify',url:'https://open.spotify.com/'}
 ];
-config.widgets=config.widgets||{photo:true,clock:true,spotify:true,muse:true,control:true};
+config.widgets=config.widgets||{photo:true,clock:true,spotify:true,control:true};
 config.note=config.note||''; config.checklist=config.checklist||['Revisar pedidos','Imprimir ejemplo'];
 config.version=config.version||0; if(config.showLabels===undefined)config.showLabels=true;
-config.learnedCommands=Array.isArray(config.learnedCommands)?config.learnedCommands:[];
-config.routines=Array.isArray(config.routines)?config.routines:null;
-config.deletedRoutines=Array.isArray(config.deletedRoutines)?config.deletedRoutines:[];
-config.deletedCommands=Array.isArray(config.deletedCommands)?config.deletedCommands:[];
-config.deletedDefaults=Array.isArray(config.deletedDefaults)?config.deletedDefaults:[];
-config.inbox=Array.isArray(config.inbox)?config.inbox:[];
-config.ollama=Object.assign({enabled:true,model:'qwen2.5:3b'},config.ollama||{});
-config.voiceEngine=(!config.voiceEngine||config.voiceEngine==='piper')?'kokoro':config.voiceEngine;config.wakeWord={enabled:false};config.addresseePatterns=Array.isArray(config.addresseePatterns)?config.addresseePatterns:[];config.voiceRate=config.voiceRate||0.96;config.voicePitch=config.voicePitch||1.03;config.voiceVolume=Math.max(0.3,Math.min(1,+config.voiceVolume||0.8));
 function saveConfig(){localStorage.setItem('gerryDeckConfig',JSON.stringify(config));}
 async function saveAndSync(){
  config.version=Date.now(); config.updatedAt=new Date().toISOString(); saveConfig();
@@ -398,58 +244,22 @@ async function saveAndSync(){
  }
 }
 
-function mergeRoutines(local,incoming){
- let byId={};let dead=new Set(config.deletedRoutines||[]);
- (Array.isArray(local)?local:[]).forEach(r=>{if(r&&r.id&&!dead.has(r.id))byId[r.id]=JSON.parse(JSON.stringify(r));});
- (Array.isArray(incoming)?incoming:[]).forEach(r=>{if(!r||!r.id||dead.has(r.id))return;
-  if(byId[r.id]){let cur=byId[r.id];let trig=new Set([...(cur.triggers||[]),...(r.triggers||[])]);
-   byId[r.id]=Object.assign({},cur,r,{triggers:[...trig]});}
-  else byId[r.id]=JSON.parse(JSON.stringify(r));});
- // defaults nunca se pierden salvo borrados explícitos
- if(typeof DEFAULT_ROUTINES!=='undefined')DEFAULT_ROUTINES.forEach(d=>{
-  if((config.deletedRoutines||[]).includes(d.id))return;
-  if(byId[d.id]){let trig=new Set([...(byId[d.id].triggers||[]),...(d.triggers||[])]);byId[d.id].triggers=[...trig];if(!byId[d.id].reply)byId[d.id].reply=d.reply;
-   if(d.id==='ya-me-voy'&&!(byId[d.id].actions||[]).some(a=>a.type==='pause'))byId[d.id].actions=[{type:'pause',label:'pausar la música'},...(byId[d.id].actions||[])];}
-  else byId[d.id]=JSON.parse(JSON.stringify(d));});
- return Object.values(byId);
-}
-
-function mergeLearned(local,incoming){
- let dead=new Set([...(config.deletedCommands||[]),...(config.deletedDefaults||[])].map(x=>normQ(x)));
- let byPhrase={};
- [...(Array.isArray(local)?local:[]),...(Array.isArray(incoming)?incoming:[])].forEach(c=>{
-  if(!c||!c.phrase||dead.has(normQ(c.phrase)))return;
-  byPhrase[normQ(c.phrase)]=JSON.parse(JSON.stringify(c));});
- return Object.values(byPhrase);
-}
-function originOf(x){return x&&x.origin?x.origin:(x&&x.default?'por defecto':(x&&x.learnedAt&&x.learnedAt!=='por-defecto'?'automática':'manual'));}
-function originLabel(x){let o=originOf(x);return o==='default'||o==='por defecto'?'Por defecto':(o==='manual'?'Manual':'Automática');}
-function fmtDate(x){let d=x&&(x.createdAt||x.learnedAt);if(!d||d==='por-defecto')return 'sin fecha';let t=new Date(d);return isNaN(t)?String(d):t.toLocaleString('es-MX');}
 function applyConfig(incoming){
  if(!incoming||typeof incoming!=='object')return false;
  if((incoming.version||0)<=(config.version||0))return false;
  let page=curPage;
  delete incoming.cameraPeerId; delete incoming.cameraCode; delete incoming.cameraEnabled;
- config.deletedRoutines=[...new Set([...(config.deletedRoutines||[]),...(incoming.deletedRoutines||[])])];
- config.deletedCommands=[...new Set([...(config.deletedCommands||[]),...(incoming.deletedCommands||[])])];
- config.deletedDefaults=[...new Set([...(config.deletedDefaults||[]),...(incoming.deletedDefaults||[])])];
- let mergedRoutines=mergeRoutines(config.routines,incoming.routines);
- let mergedLearned=mergeLearned(config.learnedCommands,incoming.learnedCommands);
- let deadR=config.deletedRoutines,deadC=config.deletedCommands,deadD=config.deletedDefaults;
  config=Object.assign({},config,incoming);
- config.deletedRoutines=deadR;config.deletedCommands=deadC;config.deletedDefaults=deadD;
- config.routines=mergedRoutines;config.learnedCommands=mergedLearned;
  config.theme=Object.assign({accent:'#1E5BFF',deep:'#120178',bg:'#050510',radius:20},incoming.theme||{});
- config.ollama=Object.assign({enabled:true,model:'qwen2.5:3b'},config.ollama||{},incoming.ollama||{});
- config.widgets=Object.assign({photo:true,clock:true,spotify:true,muse:true,control:true},incoming.widgets||{});
+ config.widgets=Object.assign({photo:true,clock:true,spotify:true,control:true},incoming.widgets||{});
+ delete config.widgets.muse;
  saveConfig();
- applyTheme(); applyLabels(); renderShortcuts(); renderWidgetToggles(); if(typeof seedDefaultCommands==='function')seedDefaultCommands(); if(typeof renderLearned==='function')renderLearned(); if(typeof renderRoutines==='function')renderRoutines(); if(typeof renderOllamaSettings==='function')renderOllamaSettings(); if(typeof renderVoiceEngine==='function')renderVoiceEngine(); if(typeof renderWakeSettings==='function')renderWakeSettings();
- Object.keys(config.widgets).forEach(k=>{let map={photo:0,clock:1,spotify:3,muse:4,control:5};
+ applyTheme(); applyLabels(); renderShortcuts(); renderWidgetToggles();
+ Object.keys(config.widgets).forEach(k=>{let map={photo:0,clock:1,spotify:3,control:4};
   let cards=document.querySelectorAll('#page-home .card');
   if(cards[map[k]])cards[map[k]].style.opacity=config.widgets[k]?'1':'.25';});
  if(typeof noteInput!=='undefined')noteInput.value=config.note||'';
  if(typeof renderCheck==='function')renderCheck();
- if(typeof pickVoice==='function')pickVoice();
  goPage(page);
  logAction('✓ Actualizado desde Ajustes — sin recargar');
  return true;
@@ -469,7 +279,7 @@ async function pullRemoteConfig(){
   if(r.ok)applyConfig(await r.json());}catch(e){}
 }
 setInterval(pullRemoteConfig,20000);
-const DECK_VERSION='6.0';
+const DECK_VERSION='6.1';
 function verNum(v){return String(v).split('.').map(x=>parseInt(x)||0);}
 function verNewer(a,b){let x=verNum(a),y=verNum(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
 async function checkForUpdate(manual){
@@ -500,9 +310,6 @@ function recordDeckError(type,detail,solution){
    fetch('/deck-error',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type,detail:String(detail||'').slice(0,200),solution:solution||'',version:DECK_VERSION})}).catch(()=>{});}
  }catch(e){}
 }
-try{if(!localStorage.getItem('gerryDeckErroresSeed59')){localStorage.setItem('gerryDeckErroresSeed59','1');recordDeckError('congelamiento-agente','pensando trabado, Spotify sin reproduccion, fotos pausadas, widget Spotify barra moviendose','Agente PC concurrente con pool de runspaces: Ollama/Kokoro/Bambu ya no bloquean Spotify ni fotos; timeouts cortos; fondo espaciado y con cache; Spotify conserva ultimo estado y progreso real sin envolver; fotos precargadas independientes.');}}catch(e){}
-try{if(!localStorage.getItem('gerryDeckErroresSeed60')){localStorage.setItem('gerryDeckErroresSeed60','1');recordDeckError('fluidez-pensar','piensa demasiado, se traba, dice que tardo o que se escucha y no responde lo preguntado','Local instantaneo primero; Ollama con contexto corto, historial 4, num_predict 80, keep_alive caliente y timeout corto con respuesta util; sin mensajes de estado en pantalla; una frase por toque.');}}catch(e){}
-try{if(!localStorage.getItem('gerryDeckErroresSeed58')){localStorage.setItem('gerryDeckErroresSeed58','1');recordDeckError('loop-voz-musica','pausa/reanuda música, tardó responder, Bambu Config, escuchando en loop','Una respuesta por toque sin re-escuchar sola; consultas Bambu/now-playing sin encimar, silenciosas y espaciadas; toggle Spotify con anti-rebote.');}}catch(e){}
 function logAction(t){let now=Date.now();if(t===__lastLogMsg&&now-__lastLogAt<6000)return;__lastLogMsg=t;__lastLogAt=now;let el=document.getElementById('log');el.style.display='block';el.textContent=t;
  clearTimeout(window._logT);window._logT=setTimeout(()=>el.style.display='none',4000); window.__lastAction=t;}
 async function agent(path,opts,timeoutMs){ if(SIM){logAction('SIMULADO en PC: '+path); return {ok:true,sim:true,confirmed:true};}
@@ -513,7 +320,7 @@ async function agent(path,opts,timeoutMs){ if(SIM){logAction('SIMULADO en PC: '+
   if((!r.ok||d.ok===false)&&path.startsWith('/')&&location.hostname!=='127.0.0.1'){try{let r2=await fetch('http://127.0.0.1:8766'+path,o);let d2=await r2.json().catch(()=>null);if(r2.ok&&d2)return d2;}catch(_){}}
   return d;}
  catch(e){let msg=e&&e.name==='AbortError'?'Sin respuesta de la PC':'Agente no responde';
-  let quiet=/^\/(bambu\/|now-playing|storage\/status|tts\/status|tts\/prewarm|ollama\/status|ollama\/chat|ollama\/warm|config|photos\.json|deck-error)/.test(path);
+  let quiet=/^\/(bambu\/|now-playing|config|photos\.json|deck-error)/.test(path);
   recordDeckError('agente',msg+': '+path,'Consultas de fondo silenciosas, sin encimar y con timeout corto; no repetir aviso en pantalla.');
   if(!quiet)logAction(msg);return{ok:false,error:msg,timeout:!!(e&&e.name==='AbortError')}}
  finally{if(timer)clearTimeout(timer);}}
@@ -537,10 +344,10 @@ function tickScreensaver(){let d=new Date();let c=document.getElementById('ssClo
  if(c)c.textContent=d.toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit',hour12:true});
  if(f)f.textContent=d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'});}
 setInterval(()=>{tickScreensaver();
- if(isNight()&&!screensaverOn&&Date.now()-lastActivity>=20000&&!recognition&&!speaking)showScreensaver();
+ if(isNight()&&!screensaverOn&&Date.now()-lastActivity>=20000)showScreensaver();
  if(!isNight()&&screensaverOn)hideScreensaver();},1000);
 const AUTO_HOME_MS=20000;
-function idlePaused(){return recognition||speaking||voiceBusy;}
+function idlePaused(){return false;}
 function resetIdle(){lastActivity=Date.now();clearTimeout(idleTimer);idleTimer=setTimeout(()=>{
  if(idlePaused()){resetIdle();return;}
  if(isNight())showScreensaver();
@@ -548,12 +355,12 @@ function resetIdle(){lastActivity=Date.now();clearTimeout(idleTimer);idleTimer=s
 ['pointerdown','pointermove','mousemove','click','touchstart','touchmove','keydown','keyup','input','change','focusin','wheel','scroll'].forEach(ev=>document.addEventListener(ev,e=>{
  if(screensaverOn){hideScreensaver();e.preventDefault();e.stopPropagation();}
  resetIdle();},true));
-function goPage(n,btn){curPage=((n%6)+6)%6;document.getElementById('pages').scrollTo({left:curPage*innerWidth,behavior:'smooth'});
+function goPage(n,btn){curPage=((n%5)+5)%5;document.getElementById('pages').scrollTo({left:curPage*innerWidth,behavior:'smooth'});
  document.querySelectorAll('#tabs button').forEach((b,i)=>b.classList.toggle('on',i===curPage));resetIdle();}
 let touchX=null;
 document.getElementById('pages').addEventListener('touchstart',e=>{touchX=e.target.closest('#shortcutsHome,input[type=range],select,input,button')?null:e.touches[0].clientX;},{passive:true});
 document.getElementById('pages').addEventListener('touchend',e=>{if(touchX===null)return;let dx=e.changedTouches[0].clientX-touchX;
- if(curPage===5&&dx<-60)goPage(0); if(curPage===0&&dx>60)goPage(5); touchX=null;},{passive:true});
+ if(curPage===4&&dx<-60)goPage(0); if(curPage===0&&dx>60)goPage(4); touchX=null;},{passive:true});
 document.getElementById('pages').addEventListener('scroll',e=>{
  let n=Math.round(e.target.scrollLeft/innerWidth);
  if(n!==curPage){curPage=n;document.querySelectorAll('#tabs button').forEach((b,i)=>b.classList.toggle('on',i===n));}});
@@ -564,8 +371,8 @@ function applyTheme(){let t=config.theme;document.documentElement.style.setPrope
  document.documentElement.style.setProperty('--radius',t.radius+'px');radiusLabel.textContent=t.radius;}
 function applyLabels(){document.body.classList.toggle('no-labels',config.showLabels===false);let t=document.getElementById('labelsToggle');if(t)t.checked=config.showLabels!==false;}
 function setShowLabels(on){config.showLabels=!!on;applyLabels();saveConfig();logAction(on?'Etiquetas visibles':'Etiquetas ocultas');}
-function setTheme(accent,deep,bg){config.theme.accent=accent;if(deep)config.theme.deep=deep;if(bg)config.theme.bg=bg;applyTheme();applyLabels();paintVol();renderLearned();renderRoutines();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}saveConfig();logAction('Tema aplicado: '+accent);}
-function setRadius(v){config.theme.radius=+v;applyTheme();applyLabels();paintVol();renderLearned();renderRoutines();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}saveConfig();}
+function setTheme(accent,deep,bg){config.theme.accent=accent;if(deep)config.theme.deep=deep;if(bg)config.theme.bg=bg;applyTheme();applyLabels();paintVol();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}saveConfig();logAction('Tema aplicado: '+accent);}
+function setRadius(v){config.theme.radius=+v;applyTheme();applyLabels();paintVol();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}saveConfig();}
 
 // Porta retrato
 let photos=[],photoIdx=0;
@@ -592,8 +399,7 @@ function iconFor(sc){
  if(n.includes('youtube')||u.includes('youtube'))return 'https://cdn.simpleicons.org/youtube/FF0000';
  if(n.includes('makerworld')||u.includes('makerworld'))return 'https://www.google.com/s2/favicons?domain=makerworld.com&sz=128';
  if(n.includes('catalogo')||n.includes('catálogo')||u.includes('catalogo-gerry'))return 'https://gerrycreative.github.io/phonebox-muse/icon.png';
- if(n.includes('muse')||u.includes('muse'))return 'https://www.google.com/s2/favicons?domain=muse.ai&sz=128';
- if(sc.url){try{return 'https://www.google.com/s2/favicons?domain='+new URL(sc.url).hostname+'&sz=128';}catch(e){}}
+  if(sc.url){try{return 'https://www.google.com/s2/favicons?domain='+new URL(sc.url).hostname+'&sz=128';}catch(e){}}
  return 'https://gerrycreative.github.io/phonebox-muse/icon.png';
 }
 function esc(x){return String(x||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -694,7 +500,6 @@ function renderSpotify(){
  else{let q=window.__queue||[];
   queue.innerHTML=`<div class="item"><b>Ahora suena</b><div>${real?esc(real.title)+' — '+esc(real.artist):'Sin reproducción en la PC'}</div></div>`
    +'<h3>Siguientes</h3>'+(q.length?q.map((x,i)=>`<div class="queueItem" onclick="playQueueItem(${i})">${i+1}. ${esc(x.name||'')} — ${esc(x.artist||'')}</div>`).join(''):'<div class="muted">Cargando lista…</div>');}}
-setInterval(()=>{if(typeof setMuseAnim==='function'&&!speaking&&!recognition&&museAnim!=='waving')setMuseAnim(playing?'dancing':'sitting');},1500);
 setInterval(()=>{if(playing&&window.__npDur>0){let pos=(window.__npPos||0)+(Date.now()-(window.__npAt||Date.now()))/1000;spProgress=Math.max(0,Math.min(100,Math.round(100*pos/window.__npDur)));document.querySelectorAll('.progress i').forEach(e=>e.style.width=spProgress+'%');}},1000);
 let spBusy=false;
 function setSpBusy(on,label){spBusy=!!on;window.__spBusy=spBusy;renderSpotify();if(label)logAction(label);}
@@ -813,10 +618,10 @@ loadGC();setInterval(loadGC,120000);
 
 // Editor widgets
 function renderWidgetToggles(){
- widgetToggles.innerHTML=Object.keys(config.widgets).map(k=>
+ widgetToggles.innerHTML=Object.keys(config.widgets).filter(k=>k!=='muse').map(k=>
  `<label><input type="checkbox" ${config.widgets[k]?'checked':''} onchange="toggleWidget('${k}',this.checked)" style="width:auto"> ${k}</label><br>`).join('');}
 function toggleWidget(k,on){config.widgets[k]=on;saveConfig();
- let map={photo:0,clock:1,spotify:3,muse:4,control:5};
+ let map={photo:0,clock:1,spotify:3,control:4};
  let cards=document.querySelectorAll('#page-home .card');if(cards[map[k]])cards[map[k]].style.opacity=on?'1':'.25';
  logAction('Widget '+k+(on?' activado':' desactivado'));}
 renderWidgetToggles();
@@ -827,1424 +632,7 @@ function addCheck(){if(checkInput.value.trim()){config.checklist.push(checkInput
 renderCheck();
 systemInfo.innerHTML=`CPU simulada 23%<div class="bar"><i style="width:23%"></i></div>RAM 46%<div class="bar"><i style="width:46%"></i></div>Red LAN · Agente local 127.0.0.1<br><span class="muted">En PC real: LibreHardwareMonitor/RTSS para temperaturas y FPS.</span>`;
 
-// Muse voz + chat dentro del deck
-let speaking=false,recognition=null;
-let museAnim='sitting';
-function setMuseAnim(state){
- museAnim=state||'sitting';window.__museAnim=museAnim;
- document.querySelectorAll('.museWrap').forEach(w=>{if(w.querySelector('#ssMuse'))return;w.className='museWrap '+museAnim;});
-}
-function museWave(){setMuseAnim('waving');setTimeout(()=>setMuseAnim(typeof playing!=='undefined'&&playing?'dancing':'sitting'),2400);}
-function setMuseState(s){museState.textContent=s;voiceState.textContent=s;
- let cls=s.includes('escuch')?'listening':s.includes('pens')?'thinking':s.includes('habl')?'speaking':(typeof playing!=='undefined'&&playing?'dancing':'sitting');
- avatar.className=cls;setMuseAnim(cls);}
-const FEMALE_VOICES=['paulina','sabina','helena','laura','monica','mónica','lucia','lucía','aria','jenny','sofia','sofía','elena','carmen','isabel','female','mujer'];
-function voiceScore(v){
- let n=(v.name||'').toLowerCase(),score=0;
- if(/^es[-_]mx/i.test(v.lang))score+=60; else if(/^es[-_]es/i.test(v.lang))score+=50; else if(/^es/i.test(v.lang))score+=40;
- if(FEMALE_VOICES.some(f=>n.includes(f)))score+=45;
- if(n.includes('google'))score+=25;
- if(n.includes('microsoft'))score+=18;
- if(/natural|neural|online|premium|enhanced/.test(n))score+=22;
- if(/male|hombre|jorge|diego|carlos|pablo|raul|raúl/.test(n))score-=60;
- if(v.localService)score+=4;
- return score;
-}
-function sortedVoices(){
- let voices=('speechSynthesis' in window)?speechSynthesis.getVoices():[];
- return voices.filter(v=>/^es/i.test(v.lang)).sort((a,b)=>voiceScore(b)-voiceScore(a));
-}
-function fillVoiceSelect(){
- let sel=document.getElementById('voiceSelect'); if(!sel)return;
- let list=sortedVoices();if(!list.length&&'speechSynthesis' in window)list=speechSynthesis.getVoices();
- sel.innerHTML=list.map(v=>`<option value="${v.name}">${v.name} (${v.lang})</option>`).join('')||'<option value="">Sin voz en español</option>';
- if(config.voiceName&&list.some(v=>v.name===config.voiceName))sel.value=config.voiceName;
- let rate=document.getElementById('voiceRate');
- if(rate){rate.value=config.voiceRate||0.96;voiceRateLabel.textContent=(+rate.value).toFixed(2);}
-}
-function pickVoice(){
- let list=sortedVoices();
- let pick=list.find(v=>v.name===config.voiceName)||list[0]||(('speechSynthesis' in window)?speechSynthesis.getVoices()[0]:null);
- voiceInfo.textContent=window.MuseTTS?'Voz nativa Android es-MX femenina':pick?('Voz: '+pick.name+' ('+pick.lang+')'):'Voz por la PC si el agente responde, texto siempre';
- fillVoiceSelect();
- return pick;
-}
-function setVoice(name){config.voiceName=name;saveConfig();pickVoice();testVoice();}
-function setVoiceRate(v){config.voiceRate=+v;voiceRateLabel.textContent=(+v).toFixed(2);saveConfig();}
-function setVoicePitch(v){config.voicePitch=+v;voicePitchLabel.textContent=(+v).toFixed(2);saveConfig();}
-async function playTestTone(){try{let ok=await unlockAudio();let ctx=window.__deckAudioCtx;if(!ok||!ctx){setVoiceDiag('tono de prueba no sonó: audio bloqueado en el teléfono');return false;}let o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=880;g.gain.value=ensureVoiceVolume(0.8)*0.5;o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.4);await new Promise(r=>setTimeout(r,500));return true;}catch(e){setVoiceDiag('tono de prueba falló: '+String(e&&e.message||e));return false;}}
-function voiceRouteText(st){return (st&&st.route)?st.route:(st&&st.bluetooth?'Bluetooth':(st&&st.wiredHeadset?'audífonos con cable':'altavoz del teléfono'));}
-function voiceDiagDetails(st){st=st||nativeTtsStatus();return 'ruta '+voiceRouteText(st)+' · volumen voz '+Math.round(ensureVoiceVolume(0.8)*100)+'%'+(st.mediaMax!=null?' · volumen media '+st.mediaVolume+'/'+st.mediaMax:' · volumen media no reportado')+(st.muted?' · media en silencio':'');}
-async function testVoice(){
- stopVoice(true);exitConversation('probar voz');
- ensureVoiceVolume(0.8);await unlockAudio();
- try{if(window.MuseTTS&&MuseTTS.ensureVolume)MuseTTS.ensureVolume();}catch(e){}
- let st=nativeTtsStatus();
- setVoiceDiag('probando voz en el teléfono · motor pedido '+voiceEngine()+' · '+voiceDiagDetails(st)+' · esperando inicio real de audio, no solo texto');
- let toneOk=await playTestTone();
- let result=await speak('Hola, Gerry. Soy Muse. Así te voy a hablar, con calma y clarito.');
- let st2=nativeTtsStatus();
- if(result&&result.ok&&result.started){
-  setVoiceDiag('✓ Voz sonó en el teléfono · motor '+(result.engine||voiceEngine())+' · '+voiceDiagDetails(st2)+' · inicio confirmado · '+(result.ended?'fin confirmado':'fin no confirmado')+(toneOk?' · tono sonó':' · tono no confirmado'));
- }else{
-  setVoiceDiag('✗ No sonó en el teléfono · motor pedido '+voiceEngine()+' · '+voiceDiagDetails(st2)+' · error exacto: '+((result&&result.error)||st2.kokoroError||st2.error||'sin inicio de audio')+' · no doy la prueba por buena');
- }
- return result;
-}
-if('speechSynthesis' in window){speechSynthesis.onvoiceschanged=pickVoice;pickVoice();}
-const NUM_WORDS=['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte'];
-function numToWords(n){
- n=Math.round(Math.abs(n));
- if(n<=20)return NUM_WORDS[n];
- if(n<100){let d=Math.floor(n/10),u=n%10;let tens=['','','veinti','treinta','cuarenta','cincuenta','sesenta','setenta','ochenta','noventa'];
-   if(d===2)return u?'veinti'+NUM_WORDS[u]:'veinte';
-   return tens[d]+(u?' y '+NUM_WORDS[u]:'');}
- if(n<1000){let c=Math.floor(n/100),r=n%100;let hundreds=['','ciento','doscientos','trescientos','cuatrocientos','quinientos','seiscientos','setecientos','ochocientos','novecientos'];
-   if(n===100)return 'cien'; return hundreds[c]+(r?' '+numToWords(r):'');}
- if(n<10000){let m=Math.floor(n/1000),r=n%1000;return (m===1?'mil':numToWords(m)+' mil')+(r?' '+numToWords(r):'');}
- return String(n);
-}
-function cleanForSpeech(text){
- let t=String(text||'');
- t=t.replace(/https?:\/\/\S+/gi,' el enlace ');
- t=t.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu,' ');
- t=t.replace(/\$\s?(-?\d[\d,]*)(?:\.(\d{1,2}))?/g,(m,whole,cents)=>{
-   let neg=m.includes('-');let w=numToWords(+whole.replace(/,/g,''));
-   let c=cents&&+cents?(' con '+numToWords(+cents)+' centavos'):'';
-   return (neg?'menos ':'')+w+' pesos'+c;});
- t=t.replace(/(-?\d+(?:\.\d+)?)\s*%/g,(m,n)=>numToWords(+n)+' por ciento');
- t=t.replace(/\b(\d{1,4})\s*g\b/g,(m,n)=>numToWords(+n)+' gramos');
- t=t.replace(/[#*_`>|~^=+\[\]{}()]/g,' ');
- t=t.replace(/\s+/g,' ').trim();
- return t;
-}
-let speechQueue=[];
-let echoMuteUntil=0,lastMuseSpoken=[],echoResumeTimer=null,ttsActive=false;
-function echoNorm(t){return normQ(cleanForSpeech(String(t||''))).replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();}
-function echoTokens(t){return echoNorm(t).split(' ').filter(w=>w.length>2&&!['que','con','para','por','los','las','una','uno','del','gerry','muse'].includes(w));}
-function isEchoTranscript(text){
- let q=echoNorm(text);if(!q)return false;
- let qt=echoTokens(text);
- let similar=qt.length&&lastMuseSpoken.some(row=>{
-  if(Date.now()-row.at>20000)return false;
-  if(row.text&&q.length>=8&&(row.text.includes(q)||q.includes(row.text)))return true;
-  let st=new Set(echoTokens(row.text));if(!st.size)return false;
-  let hit=qt.filter(w=>st.has(w)).length;
-  return hit>=Math.min(3,qt.length)&&hit/qt.length>=0.6;
- });
- if(similar)return true;
- if(ttsActive||speaking)return true;
- if(Date.now()<echoMuteUntil){
-  // Tras terminar de hablar, una activación clara de Gerry sí entra; el eco similar ya quedó filtrado arriba.
-  if(typeof isWakePhrase==='function'&&isWakePhrase(text))return false;
-  if(typeof conversationMode!=='undefined'&&conversationMode)return false;
-  return true;
- }
- return false;
-}
-function pauseRecognitionForTts(){
- clearPendingPartial();clearTimeout(echoResumeTimer);
- try{if(recognition){recognition.stop();recognition=null;}}catch(e){}listeningSince=0;listeningDeadline=0;
- try{if(typeof wakeRecognition!=='undefined'&&wakeRecognition){wakeRecognition.stop();wakeRecognition=null;}}catch(e){}
- try{if(window.MuseSpeech&&MuseSpeech.pauseForTts)MuseSpeech.pauseForTts();else if(window.MuseSpeech&&MuseSpeech.stop)MuseSpeech.stop();}catch(e){}
-}
-function beginTts(text){
- ttsActive=true;speaking=true;window._speakSince=Date.now();
- let clean=echoNorm(text);
- if(clean){lastMuseSpoken.push({text:clean,at:Date.now()});lastMuseSpoken=lastMuseSpoken.slice(-4);}
- pauseRecognitionForTts();
- setMuseAnim('speaking');setMuseState('hablando…');
- voiceLog('Hablando, Gerry. Pauso la escucha para no oírme sola.');
- perfLog('eco pausa escucha');
-}
-function endTts(){
- ttsActive=false;speaking=false;window._speakSince=0;
- echoMuteUntil=Date.now()+1000;
- lastMuseSpoken.forEach(r=>r.at=Date.now());
- setMuseState('espera un segundo…');
- voiceLog('Terminé de hablar, Gerry. Tócame cuando quieras.');
- clearTimeout(echoResumeTimer);
- echoResumeTimer=setTimeout(()=>{
-  if(ttsActive||speaking)return;
-  if(hardCapStop){hardCapStop=false;if(typeof exitConversation==='function')exitConversation('máximo 8s');setMuseAnim('sitting');setMuseState('Tócame para hablar');voiceLog('Dejé de escuchar, Gerry. Tócame cuando quieras.');return;}
-  if(typeof exitConversation==='function')exitConversation('respuesta terminada');
-  setMuseAnim('sitting');setMuseState('Tócame para hablar');
- },1000);
-}
-function setVoiceVolume(v){config.voiceVolume=Math.max(0.3,Math.min(1,+v||0.8));let el=document.getElementById('voiceVolumeLabel');if(el)el.textContent=Math.round(config.voiceVolume*100)+'%';saveConfig();return config.voiceVolume;}
-let voiceDiagMsg='';
-function setVoiceDiag(msg){voiceDiagMsg=String(msg||'');let el=document.getElementById('voiceDiag');if(el)el.textContent='Diagnóstico de voz: '+voiceDiagMsg;let vs=document.getElementById('voiceState');if(vs&&/fall|error|silencio|volumen|no listo/i.test(voiceDiagMsg))vs.textContent=voiceDiagMsg;perfLog('diagnóstico voz',voiceDiagMsg);}
-function nativeTtsStatus(){try{if(window.MuseTTS&&MuseTTS.status)return JSON.parse(MuseTTS.status());}catch(e){return {ready:false,error:String(e&&e.message||e)};}return {ready:!!(window.MuseTTS&&MuseTTS.ready&&MuseTTS.ready()),legacy:!window.MuseTTS};}
-function ensureVoiceVolume(min){let m=min==null?0.3:min;config.voiceVolume=Math.max(m,Math.min(1,+config.voiceVolume||0.8));let el=document.getElementById('voiceVolume');if(el)el.value=config.voiceVolume;let lab=document.getElementById('voiceVolumeLabel');if(lab)lab.textContent=Math.round(config.voiceVolume*100)+'%';return config.voiceVolume;}
-async function unlockAudio(){try{let AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;window.__deckAudioCtx=window.__deckAudioCtx||new AC();if(window.__deckAudioCtx.state==='suspended')await window.__deckAudioCtx.resume();return window.__deckAudioCtx.state==='running';}catch(e){setVoiceDiag('autoplay bloqueado: '+String(e&&e.message||e));return false;}}
-
-
-let voiceBusy=false,voiceBusySince=0,pendingAsk=null,speakGen=0,lastVoiceKey='',lastVoiceAt=0,lastPartialKey='',partialTimer=null,lastPartialText='',lastPartialMode='',lastPartialAt=0,listeningSince=0,listeningDeadline=0,hardCapStop=false,lastVoiceActivityAt=0,lastUiLogAt=0,lastUiLogMsg='',voicePerfLog=[];
-const LISTEN_MAX_MS=8000,LISTEN_SILENCE_MS=5000;
-function clearPendingPartial(){clearTimeout(partialTimer);partialTimer=null;lastPartialKey='';lastPartialText='';lastPartialMode='';lastPartialAt=0;}
-function noteListeningActivity(){let now=Date.now();if(!listeningSince){listeningSince=now;listeningDeadline=now+LISTEN_MAX_MS;}lastVoiceActivityAt=now;}
-function stopRecognitionOnly(){let rec=recognition;recognition=null;listeningSince=0;listeningDeadline=0;try{if(rec&&rec.stop)rec.stop();}catch(e){}try{if(window.MuseSpeech&&MuseSpeech.stop)MuseSpeech.stop();}catch(e){}}
-function finalizePartial(reason){let text=String(lastPartialText||'').trim(),mode=lastPartialMode||'manual';if(!text)return false;if(String(reason||'').includes('máximo 8s'))hardCapStop=true;clearPendingPartial();stopRecognitionOnly();perfLog('parcial final por silencio',reason||mode);voiceLog(text);handleVoicePhrase(text,mode);return true;}
-function realWords(text){return normQ(String(text||'')).replace(/[^a-zñ ]/g,' ').split(/\s+/).filter(w=>w.length>=2&&!['eh','ah','mm','uh','hm','aja'].includes(w));}
-function schedulePartialFinalize(text,mode){text=String(text||'').trim();if(!text)return;let words=realWords(text);if(!words.length){perfLog('parcial sin palabras no reinicia',text);return;}noteListeningActivity();let prevWords=realWords(lastPartialText);let newWords=words.filter(w=>!prevWords.includes(w));let changed=!lastPartialText||newWords.length>0;lastPartialText=text;lastPartialMode=mode||'manual';lastPartialKey=lastPartialMode+':'+normQ(text);voiceLog(text);if(!changed){perfLog('parcial repetido no reinicia silencio',text);return;}lastPartialAt=Date.now();clearTimeout(partialTimer);let wait=listeningDeadline?Math.min(LISTEN_SILENCE_MS,Math.max(0,listeningDeadline-Date.now())):LISTEN_SILENCE_MS;partialTimer=setTimeout(()=>finalizePartial(wait<LISTEN_SILENCE_MS?'máximo 8s':'silencio 5s'),wait);}
-function perfLog(ev,detail){let row={t:Date.now(),ev,detail:String(detail||'').slice(0,120)};voicePerfLog.push(row);if(voicePerfLog.length>40)voicePerfLog.shift();window.__voicePerfLog=voicePerfLog;let el=document.getElementById('voicePerf');if(el)el.textContent='Voz: '+ev+(detail?' · '+row.detail:'');}
-function uiLogThrottled(msg,force){let now=Date.now();if(!force&&msg===lastUiLogMsg&&now-lastUiLogAt<800)return;if(!force&&now-lastUiLogAt<250&&/^Escuchando:/.test(msg))return;lastUiLogAt=now;lastUiLogMsg=msg;try{logAction(msg);}catch(e){}let el=document.getElementById('wakeState');if(el)el.textContent=msg;window.__voiceState=msg;}
-setInterval(()=>{let now=Date.now();if(recognition&&listeningDeadline&&now>=listeningDeadline){perfLog('watchdog escucha','máximo 8s aunque haya ruido');if(lastPartialText)finalizePartial('máximo 8s');else{stopRecognitionOnly();if(typeof conversationMode!=='undefined'&&conversationMode&&typeof exitConversation==='function')exitConversation('máximo 8s');resetListeningState('');}}else if(recognition&&lastPartialText&&now-lastPartialAt>5500){perfLog('watchdog escucha','parcial sin final');finalizePartial('watchdog');}else if(recognition&&listeningSince&&now-listeningSince>5000&&!lastPartialText){perfLog('watchdog escucha','sin frase 5s');stopRecognitionOnly();if(typeof conversationMode!=='undefined'&&conversationMode&&typeof exitConversation==='function')exitConversation('silencio');resetListeningState('');}if(voiceBusy&&now-voiceBusySince>18000){perfLog('watchdog','respuesta reiniciada');voiceBusy=false;pendingAsk=null;stopSpeaking();resetListeningState('Listo, Gerry.');}if(speaking&&window._speakSince&&now-window._speakSince>25000){perfLog('watchdog','voz detenida');stopSpeaking();resetListeningState('Detuve la voz, Gerry.');}},250);
-
-function withTimeout(promise,ms,fallback){return Promise.race([Promise.resolve(promise),new Promise(resolve=>setTimeout(()=>resolve(fallback),ms))]);}
-function voiceLog(msg){uiLogThrottled(msg);}
-function resetListeningState(msg){if(ttsActive||Date.now()<echoMuteUntil){if(msg)voiceLog(msg);return;}speaking=false;clearTimeout(window._ttsT);setMuseAnim('sitting');setMuseState('Tócame para hablar');if(msg)voiceLog(msg);}
-
-let kokoroAudio=null,kokoroUnavailableUntil=0,kokoroStatusCache=null;
-function voiceEngine(){return (!config.voiceEngine||config.voiceEngine==='piper')?'kokoro':config.voiceEngine;}
-function renderVoiceEngine(){
- let sel=document.getElementById('voiceEngine');if(sel)sel.value=voiceEngine();
- let el=document.getElementById('kokoroState');
- if(el&&kokoroStatusCache)el.textContent=kokoroStatusCache.ok?('Kokoro listo en la PC · voz '+kokoroStatusCache.voice):'Kokoro no listo en la PC; uso voz Android femenina.';
-}
-function setVoiceEngine(v){
- if(!['kokoro','android','browser'].includes(v))v='kokoro';
- config.voiceEngine=v;saveConfig();renderVoiceEngine();testVoice();return v;
-}
-async function checkKokoroStatus(manual){
- let el=document.getElementById('kokoroState');
- if(SIM){
-  kokoroStatusCache=window.__kokoroMockStatus||{ok:true,installed:true,voiceReady:true,voice:'ef_dora',engine:'kokoro'};
- }else{
-  kokoroStatusCache=await agent('/tts/status',null,65000);
- }
- if(el)el.textContent=kokoroStatusCache&&kokoroStatusCache.ok?('Kokoro listo en la PC · voz '+kokoroStatusCache.voice+' · frases cortas, sin robot'):'Kokoro no listo en la PC; uso voz Android femenina. Revisa E:\\GerryDeck\\kokoro.';
- if(manual)logAction(el?el.textContent:'Kokoro revisado');
- return kokoroStatusCache;
-}
-function speechChunks(text){
- let clean=cleanForSpeech(text);
- let parts=(clean.match(/[^.!?…]+[.!?…]*/g)||[clean]).map(x=>x.trim()).filter(Boolean);
- let chunks=[],cur='';
- for(let part of parts){
-  if(part.length>240){if(cur){chunks.push(cur);cur='';}for(let i=0;i<part.length;i+=240)chunks.push(part.slice(i,i+240));continue;}
-  if(cur&&(cur+' '+part).length>240){chunks.push(cur);cur=part;}else cur=cur?cur+' '+part:part;
- }
- if(cur)chunks.push(cur);
- return chunks.length?chunks.slice(0,4):[clean];
-}
-let kokoroPlaybackWaiter=null;
-window.onKokoroAudioStarted=function(){if(kokoroPlaybackWaiter)kokoroPlaybackWaiter.started();};
-window.onKokoroAudioDone=function(){if(kokoroPlaybackWaiter)kokoroPlaybackWaiter.done();};
-window.onKokoroAudioError=function(msg){if(kokoroPlaybackWaiter)kokoroPlaybackWaiter.error(String(msg||'error Kokoro en el teléfono'));};
-function playKokoroNative(r){
- return new Promise(resolve=>{
-  if(!window.MuseTTS||!MuseTTS.playWavBase64){resolve({ok:false,started:false,ended:false,engine:'kokoro-nativo',error:'puente nativo sin reproductor Kokoro'});return;}
-  let started=false,finished=false;
-  let finish=(result)=>{if(finished)return;finished=true;clearTimeout(startTimer);clearTimeout(doneTimer);kokoroPlaybackWaiter=null;resolve(result);};
-  let startTimer=setTimeout(()=>finish({ok:false,started:false,ended:false,engine:'kokoro-nativo',error:'Kokoro no arrancó sonido en el teléfono en 2.5s'}),2500);
-  let doneTimer=null;
-  kokoroPlaybackWaiter={
-   started:()=>{started=true;clearTimeout(startTimer);setVoiceDiag('Kokoro sonando en el teléfono · '+voiceDiagDetails());doneTimer=setTimeout(()=>finish({ok:true,started:true,ended:false,engine:'kokoro-nativo',error:'sonó pero no confirmó el fin'}),20000);},
-   done:()=>finish({ok:true,started:true,ended:true,engine:'kokoro-nativo',error:''}),
-   error:(msg)=>finish({ok:false,started,ended:false,engine:'kokoro-nativo',error:msg})
-  };
-  try{
-   if(MuseTTS.ensureVolume)MuseTTS.ensureVolume();
-   MuseTTS.playWavBase64(r.audio,ensureVoiceVolume(0.8));
-  }catch(e){finish({ok:false,started:false,ended:false,engine:'kokoro-nativo',error:String(e&&e.message||e)});}
- });
-}
-async function playKokoroWebAudio(r){
- try{
-  let ok=await unlockAudio();let ctx=window.__deckAudioCtx;
-  if(!ok||!ctx)return {ok:false,started:false,ended:false,engine:'kokoro-webaudio',error:'AudioContext bloqueado en el teléfono'};
-  let bin=atob(r.audio),bytes=new Uint8Array(bin.length);
-  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
-  let buffer=await ctx.decodeAudioData(bytes.buffer.slice(0));
-  return await new Promise(resolve=>{
-   let source=ctx.createBufferSource(),gain=ctx.createGain(),started=false,finished=false;
-   source.buffer=buffer;gain.gain.value=ensureVoiceVolume(0.8);source.connect(gain);gain.connect(ctx.destination);
-   let finish=(result)=>{if(finished)return;finished=true;clearTimeout(timer);resolve(result);};
-   let timer=setTimeout(()=>finish({ok:started,started,ended:false,engine:'kokoro-webaudio',error:started?'sonó pero no confirmó el fin':'WebAudio no arrancó'}),Math.max(3000,(buffer.duration+3)*1000));
-   source.onended=()=>finish({ok:true,started:true,ended:true,engine:'kokoro-webaudio',error:''});
-   try{source.start();started=ctx.state==='running';if(started)setVoiceDiag('Kokoro sonando por WebAudio en el teléfono · '+voiceDiagDetails());}
-   catch(e){finish({ok:false,started:false,ended:false,engine:'kokoro-webaudio',error:String(e&&e.message||e)});}
-  });
- }catch(e){return {ok:false,started:false,ended:false,engine:'kokoro-webaudio',error:String(e&&e.message||e)};}
-}
-async function playKokoroAudio(r){
- let native=await playKokoroNative(r);
- if(native.ok&&native.started)return native;
- let web=await playKokoroWebAudio(r);
- if(web.ok&&web.started)return web;
- return {ok:false,started:false,ended:false,engine:'kokoro',error:(native.error||'nativo sin sonido')+' · '+(web.error||'WebAudio sin sonido')};
-}
-async function speakKokoro(text){
- if(SIM){
-  if(typeof window.__kokoroMock!=='function')return {ok:false,started:false,ended:false,engine:'kokoro',error:'sin mock Kokoro'};
-  let chunks=speechChunks(text);speaking=true;setMuseState('hablando…');
-  for(let chunk of chunks){
-   let r=await withTimeout(window.__kokoroMock({text:chunk,rate:config.voiceRate||0.96,voice:'ef_dora',lang:'es'}),1000,{ok:false,error:'kokoro_timeout'});
-   if(!r||!r.ok){speaking=false;return {ok:false,started:false,ended:false,engine:'kokoro',error:(r&&r.error)||'kokoro_fallo'};}
-   await new Promise(res=>setTimeout(res,30));
-  }
-  speaking=false;setMuseState('Tócame para hablar');return {ok:true,started:true,ended:true,engine:'kokoro',error:''};
- }
- if(Date.now()<kokoroUnavailableUntil)return {ok:false,started:false,ended:false,engine:'kokoro',error:'Kokoro en pausa tras un fallo reciente'};
- let chunks=speechChunks(text);speaking=true;setMuseState('hablando…');
- for(let chunk of chunks){
-  if(!speaking)return {ok:true,started:true,ended:false,engine:'kokoro',error:'interrumpido'};
-  let r=await agent('/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:chunk,rate:config.voiceRate||0.96,voice:'ef_dora',lang:'es'})},15000);
-  if(!r||!r.ok||!r.audio){
-   kokoroUnavailableUntil=Date.now()+60*1000;kokoroStatusCache=r||{ok:false};
-   let el=document.getElementById('kokoroState');if(el)el.textContent='Kokoro falló: '+((r&&r.error)||'sin respuesta')+((r&&r.detail)?' · '+r.detail:'')+' · uso voz Android femenina.';perfLog('kokoro error',(r&&r.error)||'sin respuesta');
-   speaking=false;return {ok:false,started:false,ended:false,engine:'kokoro',error:((r&&r.error)||'sin respuesta')+((r&&r.detail)?' · '+r.detail:'')};
-  }
-  let played=await playKokoroAudio(r);
-  if(!played.ok||!played.started){
-   kokoroUnavailableUntil=Date.now()+60*1000;speaking=false;
-   setVoiceDiag('Kokoro generó audio pero no sonó en el teléfono: '+played.error+' · '+voiceDiagDetails()+' · uso Android de inmediato.');
-   return played;
-  }
- }
- speaking=false;setMuseState('Tócame para hablar');return {ok:true,started:true,ended:true,engine:'kokoro-nativo',error:''};
-}
-function speakBrowser(text,onDone){
- if(!('speechSynthesis' in window)){let result={ok:false,started:false,ended:false,engine:'navegador',error:'sin TTS Android ni navegador'};setVoiceDiag(result.error+'; revisa motor de voz del teléfono.');if(onDone)onDone(result);return;}
- let clean=cleanForSpeech(text);let sentences=clean.match(/[^.!?…]+[.!?…]*/g)||[clean];
- speechQueue=sentences.map(x=>x.trim()).filter(Boolean);speaking=true;setMuseState('hablando…');
- let started=false;
- const next=()=>{
-  if(!speechQueue.length){if(onDone)onDone({ok:started,started,ended:started,engine:'navegador',error:started?'':'voz navegador no arrancó'});return;}
-  let chunk=speechQueue.shift();let u=new SpeechSynthesisUtterance(chunk);let v=pickVoice();if(v){u.voice=v;u.lang=v.lang;}else u.lang='es-MX';u.rate=config.voiceRate||0.96;u.pitch=config.voicePitch||1.03;u.volume=ensureVoiceVolume(0.8);
-  u.onstart=()=>{started=true;setVoiceDiag('voz navegador sonando en el teléfono · '+voiceDiagDetails());};
-  u.onend=()=>setTimeout(next,320);
-  u.onerror=e=>{setVoiceDiag('voz navegador falló: '+String(e&&e.error||'error'));if(onDone)onDone({ok:false,started,ended:false,engine:'navegador',error:String(e&&e.error||'error')});};
-  speechSynthesis.speak(u);
- };
- next();
- setTimeout(()=>{if(!started&&onDone)onDone({ok:false,started:false,ended:false,engine:'navegador',error:'voz navegador no arrancó sonido en 2.5s'});},2500);
-}
-function speakFallback(text,onDone){
- stopSpeaking();let cleanNative=cleanForSpeech(text);let st=nativeTtsStatus();
- if(window.MuseTTS&&MuseTTS.speak&&st.ready){
-  speaking=true;setMuseState('hablando…');
-  let finished=false;
-  let finish=(result)=>{if(finished)return;finished=true;clearTimeout(window._ttsT);if(onDone)onDone(result);};
-  window.__nativeFallback={text,onDone:finish,used:false,started:false};
-  try{
-   if(MuseTTS.ensureVolume)MuseTTS.ensureVolume();
-   MuseTTS.speak(cleanNative,config.voiceRate||0.96,config.voicePitch||1.03,ensureVoiceVolume(0.8));
-   setVoiceDiag('esperando que Android suene en el teléfono · '+voiceDiagDetails());
-  }catch(e){
-   setVoiceDiag('Android TTS falló al iniciar: '+String(e&&e.message||e)+' · uso navegador.');
-   speakBrowser(text,finish);return;
-  }
-  window._ttsT=setTimeout(()=>{
-   let f=window.__nativeFallback;
-   finish(f&&f.started?{ok:true,started:true,ended:false,engine:'android',error:'sonó pero no confirmó el fin'}:{ok:false,started:false,ended:false,engine:'android',error:'Android no confirmó inicio ni fin'});
-  },Math.max(5000,cleanNative.length*140));
-  setTimeout(()=>{
-   let f=window.__nativeFallback;
-   if(f&&!f.used&&!f.started){f.used=true;setVoiceDiag('Android TTS aceptó pero no arrancó sonido en 2.5s · uso navegador de inmediato.');speakBrowser(f.text,finish);}
-  },2500);
-  return;
- }
- if(window.MuseTTS)setVoiceDiag('Android TTS no listo'+(st.error?' ('+st.error+')':'')+' · uso navegador de inmediato.');
- speakBrowser(text,onDone);
-}
-window.onNativeTtsError=function(msg){
- setVoiceDiag('Android TTS error: '+String(msg||'sin detalle')+' · uso navegador de inmediato.');
- let f=window.__nativeFallback;
- if(f&&!f.used){f.used=true;speakBrowser(f.text,f.onDone);}
-};
-window.onNativeTtsStarted=function(){
- if(window.__nativeFallback)window.__nativeFallback.started=true;
- setVoiceDiag('Android TTS sonando en el teléfono · '+voiceDiagDetails());
-};
-window.onNativeTtsDone=function(){
- let f=window.__nativeFallback;
- if(f&&f.onDone)f.onDone({ok:true,started:true,ended:true,engine:'android',error:''});
- else if(window.__ttsDone)window.__ttsDone({ok:true,started:true,ended:true,engine:'android',error:''});
-};
-
-async function speak(text){
- let gen=++speakGen;stopSpeaking();beginTts(text);
- try{
-  if(voiceEngine()==='kokoro'){
-   let result=await withTimeout(speakKokoro(text),SIM?3000:20000,{ok:false,started:false,ended:false,engine:'kokoro',error:'kokoro_timeout'});
-   if(gen!==speakGen)return {ok:false,started:false,ended:false,engine:'kokoro',error:'interrumpido'};
-   if(result&&result.ok&&result.started)return result;
-   let kokoroError=(result&&result.error)||'sin inicio de audio';
-   voiceLog('Kokoro no sonó en el teléfono; respondo con voz local.');
-   setVoiceDiag('Kokoro no sonó en el teléfono: '+kokoroError+' · '+voiceDiagDetails()+' · fallback Android/navegador inmediato.');
-   stopSpeaking();beginTts(text);
-   let fallback=await speakFallbackAsync(text);
-   if(fallback&&fallback.ok&&fallback.started)fallback.kokoroError=kokoroError;
-   return fallback;
-  }
-  if(voiceEngine()==='browser'&&window.MuseTTS){
-   let saved=window.MuseTTS;try{delete window.MuseTTS;}catch(e){window.MuseTTS=null;}
-   let result=await speakFallbackAsync(text);window.MuseTTS=saved;return result;
-  }
-  return await speakFallbackAsync(text);
- }finally{if(gen===speakGen)endTts();}
-}
-function speakFallbackAsync(text){
- return new Promise(resolve=>{
-  let done=false;
-  let finish=(result)=>{if(!done){done=true;resolve(result||{ok:false,started:false,ended:false,engine:'respaldo',error:'sin confirmación de audio'});}};
-  window.__ttsDone=finish;
-  speakFallback(text,finish);
-  setTimeout(()=>finish({ok:false,started:false,ended:false,engine:'respaldo',error:'respaldo sin confirmación de sonido'}),SIM?40:Math.max(8000,cleanForSpeech(text).length*160));
- });
-}
-function stopSpeaking(){window.__ttsDone=null;window.__nativeFallback=null;kokoroPlaybackWaiter=null;speechQueue=[];if(kokoroAudio){try{kokoroAudio.pause();kokoroAudio.currentTime=0;}catch(e){}kokoroAudio=null;}clearTimeout(window._ttsT);if(window.MuseTTS&&MuseTTS.stop)try{MuseTTS.stop()}catch(e){}if('speechSynthesis' in window)speechSynthesis.cancel();speaking=false;window._speakSince=0;}
-function stopVoice(silent){speakGen++;ttsActive=false;echoMuteUntil=Date.now()+1000;clearTimeout(echoResumeTimer);stopSpeaking();pendingAsk=null;voiceBusy=false;clearPendingPartial();listeningSince=0;listeningDeadline=0;hardCapStop=false;
- if(recognition){try{recognition.stop()}catch(e){} recognition=null;} if(window.MuseSpeech&&MuseSpeech.stop)try{MuseSpeech.stop()}catch(e){}
- if(!silent){setMuseState('Tócame para hablar');voiceLog('Voz detenida, Gerry.');perfLog('detener voz');}
- if(typeof exitConversation==='function')exitConversation('voz detenida');}
-function addMsg(text,who){let d=document.createElement('div');d.className='msg '+who;d.textContent=text;
- chatLog.appendChild(d);while(chatLog.children&&chatLog.children.length>40)chatLog.removeChild(chatLog.children[0]);
- clearTimeout(window._chatScrollT);window._chatScrollT=setTimeout(()=>{chatLog.scrollTop=chatLog.scrollHeight;},80);return d;}
-function normQ(q){return q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
-
-// ===== Cotizador Gerry Creative (reglas de Gerry) =====
-// Costo = gramos/1000*precioKg + horas*3.10 + argolla $2 si llavero. PLA $400/kg, silk $450/kg.
-// Calculadora = costo*1.7 (70% sobre costo). Sugerido = calculadora + $5..$20 por tamaño, nunca final.
-// Mayoreo interno: 10-19 5%, 20-49 8%, 50+ 13%, unitario hacia arriba. No mostrar % al cliente.
-function calcQuote(o){
- let grams=+o.grams||0, hours=+o.hours||0, qty=Math.max(1,Math.round(+o.qty||1));
- let kg=o.silk?450:400;
- let cost=Math.round(grams/1000*kg + hours*3.10 + (o.llavero?2:0));
- let calc=Math.round(cost*1.7);
- let extra=(grams>150||hours>6)?20:(grams>50||hours>2)?15:(grams<=10&&hours<=0.75)?8:10;
- let suggested=calc+extra;
- let disc=qty>=50?0.13:qty>=20?0.08:qty>=10?0.05:0;
- let unit=disc?Math.ceil(suggested*(1-disc)):suggested;
- let total=unit*qty;
- let anticipo=Math.round(total/2), saldo=total-anticipo;
- return {grams,hours,qty,llavero:!!o.llavero,silk:!!o.silk,cost,calc,extra,suggested,unit,total,anticipo,saldo};
-}
-function quoteCardHtml(r){
- return `<div class="item"><b>Cotización${r.llavero?' llavero':''}${r.silk?' silk':''}</b>
- <div class="muted">${r.grams} g · ${r.hours.toFixed(2)} h · ${r.qty} pieza${r.qty>1?'s':''} · gramos ya con soportes/torre · sin IVA</div>
- <div>Costo $${r.cost} · Calculadora $${r.calc} · <b>Sugerido $${r.suggested} c/u</b> <span class="muted">(no es precio final, tú decides)</span></div>
- ${r.qty>1?`<div>Mayoreo interno: $${r.unit} c/u · <b>Total $${r.total}</b></div>`:`<div><b>Total $${r.total}</b></div>`}
- <div>Anticipo 50% $${r.anticipo} · Saldo al entregar $${r.saldo}</div></div>`;
-}
-function showQuote(r){
- let el=document.getElementById('quoteCard');if(el)el.innerHTML=quoteCardHtml(r);
- window.__lastQuote=r;return r;
-}
-function quoteReplyText(r){
- let base=`Costo ${r.cost} pesos, calculadora ${r.calc}, precio sugerido ${r.suggested} pesos por pieza, sin IVA. Tú decides el final, Gerry.`;
- if(r.qty>1)base+=` Para ${r.qty} piezas, mayoreo interno ${r.unit} por pieza, total ${r.total}. Anticipo ${r.anticipo}, saldo ${r.saldo}.`;
- else base+=` Anticipo ${r.anticipo}, saldo ${r.saldo}.`;
- return base;
-}
-const NUM_WORDS_Q={un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,quince:15,veinte:20,treinta:30,cuarenta:40,cincuenta:50,cien:100};
-function wordsToNums(q){
- return q.replace(/\b(un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|quince|veinte|treinta|cuarenta|cincuenta|cien)\b/g,m=>NUM_WORDS_Q[m]);
-}
-function parseQuote(raw){
- let q=wordsToNums(normQ(raw||'').replace(',','.'));
- let num=re=>{let m=q.match(re);return m?parseFloat(m[1]):null;};
- let grams=num(/(\d+(?:\.\d+)?)\s*(?:gramos|gramo|gr|g)\b/);
- let h=num(/(\d+(?:\.\d+)?)\s*(?:horas|hora|hrs|hr|h)\b/)||0;
- let min=num(/(\d+(?:\.\d+)?)\s*(?:minutos|minuto|min)\b/)||0;
- let sec=num(/(\d+(?:\.\d+)?)\s*(?:segundos|segundo|seg)\b/)||0;
- let qty=num(/(\d+)\s*(?:piezas|pieza|unidades|unidad)\b/)||1;
- return {grams,hours:(h+min/60+sec/3600)||null,qty,llavero:/llavero/.test(q),silk:/silk|seda/.test(q)};
-}
-let pendingQuote=null;
-function tryQuote(raw){
- let q=normQ(raw||'');
- let intent=/cotiza|cotizar|cotizacion|cuanto cobro|cuanto cobrar|cuanto sale|precio de/.test(q);
- if(!intent&&!pendingQuote)return null;
- let parsed=parseQuote(raw);
- if(pendingQuote){
-  parsed={grams:parsed.grams??pendingQuote.grams,hours:parsed.hours??pendingQuote.hours,
-   qty:parsed.qty>1?parsed.qty:pendingQuote.qty,llavero:parsed.llavero||pendingQuote.llavero,silk:parsed.silk||pendingQuote.silk};
- }
- if(parsed.grams==null&&parsed.hours==null){
-  pendingQuote=parsed;
-  return 'Claro, te cotizo como siempre. Dime gramos totales y tiempo de impresión, por ejemplo: llavero 40 gramos, 1 hora.';
- }
- if(parsed.grams==null){pendingQuote=parsed;return '¿Cuántos gramos totales lleva? Ya con soportes y torre incluidos.';}
- if(parsed.hours==null){pendingQuote=parsed;return '¿Cuánto tiempo tarda en imprimirse? Dime horas o minutos.';}
- pendingQuote=null;
- let r=showQuote(calcQuote(parsed));
- return quoteReplyText(r);
-}
-function quoteFromForm(){
- let grams=parseFloat(document.getElementById('qGrams').value);
- let hours=(parseFloat(document.getElementById('qHours').value)||0)+(parseFloat(document.getElementById('qMins').value)||0)/60;
- if(!(grams>0)||!(hours>0)){addMsg('Para cotizar dime gramos totales y tiempo de impresión, Gerry.','muse');return;}
- let r=showQuote(calcQuote({grams,hours,qty:parseInt(document.getElementById('qQty').value)||1,
-  llavero:document.getElementById('qKey').checked,silk:document.getElementById('qSilk').checked}));
- let reply=quoteReplyText(r);addMsg(reply,'muse');speak(reply);
-}
-
-
-// ===== Muse aprende preguntando =====
-let pendingTeach=null;
-
-function isCancelPhrase(raw){
- let q=normQ(raw||'').replace(/[¿?¡!.,;:]+/g,' ').replace(/\s+/g,' ').trim();
- q=q.replace(/^(eh|este|pues|oye|muse)\s+/,'');
- return /^(nada|no|no gracias|mejor no|cancela|cancelalo|cancelar|olvida|olvidalo|dejalo|deja eso|no importa|no es nada|ninguna|ninguno|ya no)$/.test(q);
-}
-function cancelPending(){
- let had=!!(pendingTeach||pendingQuote);
- pendingTeach=null; pendingQuote=null;
- return had;
-}
-
-// Comandos que Gerry ya pidió en la conversación: aprendidos por defecto, visibles y borrables
-const DEFAULT_LEARNED=[
- ['pon play',{type:'play',label:'reproducir la música'}],
- ['dale play',{type:'play',label:'reproducir la música'}],
- ['enciende la música',{type:'play',label:'reproducir la música'}],
- ['apaga la música',{type:'pause',label:'pausar la música'}],
- ['pausa la música',{type:'pause',label:'pausar la música'}],
- ['siguiente canción',{type:'next',label:'poner la siguiente canción'}],
- ['salta la canción',{type:'next',label:'poner la siguiente canción'}],
- ['canción anterior',{type:'prev',label:'regresar a la canción anterior'}],
- ['sube el volumen al 80',{type:'volume_set',value:80,label:'ajustar el volumen de la PC al 80%'}],
- ['modo taller',{type:'volume_set',value:80,label:'ajustar el volumen de la PC al 80%'}],
- ['bloquea la computadora',{type:'lock',label:'bloquear la computadora'}],
- ['apaga la pantalla',{type:'screen_off',label:'apagar la pantalla de la PC'}],
- ['abre MakerWorld',{type:'open_shortcut',value:'MakerWorld',label:'abrir MakerWorld en la PC'}],
- ['abre mi catálogo',{type:'open_shortcut',value:'Catálogo GC',label:'abrir Catálogo GC en la PC'}],
- ['pon Queen',{type:'artist',value:'Queen',label:'poner Queen en Spotify de la PC'}],
- ['pon Polymarchs',{type:'artist',value:'Polymarchs',label:'poner Polymarchs en Spotify de la PC'}],
- ['pon Michael Jackson',{type:'artist',value:'Michael Jackson',label:'poner Michael Jackson en Spotify de la PC'}],
- ['ve a música',{type:'page',value:2,label:'ir a la ventana música'}],
- ['ve a home',{type:'page',value:0,label:'ir a la ventana home'}],
- ['ve a personalizar',{type:'page',value:5,label:'ir a la ventana personalizar'}],
- ['pedidos',{type:'muse',value:'pedidos',label:'decirte tus pedidos'}],
- ['ventas',{type:'muse',value:'ventas',label:'decirte tus ventas y finanzas'}],
- ['filamento',{type:'muse',value:'filamento',label:'decirte tu stock de filamento'}]
-];
-function seedDefaultCommands(){
- config.learnedCommands=Array.isArray(config.learnedCommands)?config.learnedCommands:[];
-config.routines=Array.isArray(config.routines)?config.routines:null;
-config.deletedRoutines=Array.isArray(config.deletedRoutines)?config.deletedRoutines:[];
- config.deletedDefaults=Array.isArray(config.deletedDefaults)?config.deletedDefaults:[];
- config.deletedCommands=Array.isArray(config.deletedCommands)?config.deletedCommands:[];
- let added=false;
- DEFAULT_LEARNED.forEach(([phrase,action])=>{
-  if([...config.deletedDefaults,...config.deletedCommands].some(x=>normQ(x)===normQ(phrase)))return;
-  if(!config.learnedCommands.some(c=>normQ(c.phrase)===normQ(phrase))){
-   config.learnedCommands.push({phrase,action,learnedAt:'por-defecto',createdAt:null,origin:'por defecto',default:true});added=true;}});
- if(added)saveConfig();
- return config.learnedCommands.length;
-}
-function renderLearned(){
- seedDefaultCommands();
- let el=document.getElementById('learnedList'); if(!el)return;
- config.learnedCommands=(config.learnedCommands||[]).filter(c=>![...(config.deletedCommands||[]),...(config.deletedDefaults||[])].some(x=>normQ(x)===normQ(c.phrase)));
- let rows=config.learnedCommands.map((c,i)=>({c,i})).sort((a,b)=>String(b.c.createdAt||b.c.learnedAt||'').localeCompare(String(a.c.createdAt||a.c.learnedAt||'')));
- let sum=document.getElementById('learnedSummary');
- if(sum)sum.textContent='Comandos: '+config.learnedCommands.length+' · Rutinas: '+((config.routines||[]).length)+' · Automáticos: '+(config.learnedCommands.filter(c=>originLabel(c)==='Automática').length+(config.routines||[]).filter(r=>originLabel(r)==='Automática').length);
- el.innerHTML=rows.length?rows.map(({c,i})=>
-  '<div class="item"><b>“'+esc(c.phrase)+'”</b> → '+esc(c.action.label)+'<div class="muted">Origen: '+originLabel(c)+' · Fecha: '+esc(fmtDate(c))+'</div><button onclick="deleteLearned('+i+')">Borrar</button></div>').join('')
-  :'Todavía ninguno. Pídeme algo nuevo y te pregunto qué quieres que haga.';
-}
-function deleteLearned(i,force){
- let c=(config.learnedCommands||[])[i];if(!c)return;
- if(!force&&typeof confirm==='function'&&!confirm('¿Borrar el comando “'+c.phrase+'”?'))return;
- config.learnedCommands.splice(i,1);
- config.deletedCommands=config.deletedCommands||[];if(!config.deletedCommands.some(x=>normQ(x)===normQ(c.phrase)))config.deletedCommands.push(c.phrase);
- if(c.default){config.deletedDefaults=config.deletedDefaults||[];if(!config.deletedDefaults.some(x=>normQ(x)===normQ(c.phrase)))config.deletedDefaults.push(c.phrase);}
- saveConfig(); renderLearned(); logAction('Comando borrado: '+c.phrase);
- if(!SIM&&typeof saveAndSync==='function')saveAndSync();
-}
-function parseAction(raw){
- let q=normQ(raw||'').trim(); let orig=(raw||'').trim();
- let pct=q.match(/volumen[^0-9]*(\d{1,3})\s*(?:%|por ciento)?/)||q.match(/(\d{1,3})\s*(?:%|por ciento)[^a-z]*volumen/);
- if(pct&&/volumen/.test(q)){let v=Math.max(0,Math.min(100,+pct[1]));return {type:'volume_set',value:v,label:'ajustar el volumen de la PC al '+v+'%'};}
- if(/sube|subir|mas volumen|volumen arriba|mas fuerte|mas alto|aumenta/.test(q)&&/volumen|fuerte|alto/.test(q))return {type:'volume_up',label:'subir el volumen de la PC'};
- if(/baja|bajar|menos volumen|volumen abajo|mas bajo|mas despacio|reduce|disminuye/.test(q)&&/volumen|bajo|despacio/.test(q))return {type:'volume_down',label:'bajar el volumen de la PC'};
- if(/^(desmutea|quita el mute|quita el silencio|vuelve el sonido|pon el sonido)/.test(q))return {type:'unmute',label:'quitar el silencio de la PC'};
- if(/mute|silencia|silencio/.test(q)&&!/musica|cancion|spotify/.test(q))return {type:'mute',label:'silenciar la PC'};
- if(/desbloquea|desbloquear|prende la pantalla|enciende la pantalla|despierta la pantalla|despierta la computadora|prende el monitor/.test(q))return {type:'screen_on',label:'prender la pantalla (Windows deja la pantalla de bloqueo si tiene contraseña)'};
- if(/espera\s+(\d+)\s*segundo/.test(q)){let n=+q.match(/espera\s+(\d+)/)[1];return {type:'wait',value:n,label:'esperar '+n+' segundos'};}
- if(/bloquea|bloquear|cierra la sesion|pon el candado/.test(q))return {type:'lock',label:'bloquear la computadora'};
- if(/apaga la pantalla|apaga el monitor|pantalla negra|duerme la pantalla/.test(q))return {type:'screen_off',label:'apagar la pantalla de la PC'};
- if(/(siguiente|salta|brinca|cambia|otra|que sigue|la que sigue)/.test(q)&&/(cancion|musica|tema|rola|spotify|siguiente)/.test(q))return {type:'next',label:'poner la siguiente canción'};
- if(/(anterior|regresa|vuelve|atras|la de antes)/.test(q)&&/(cancion|musica|tema|rola|spotify|anterior)/.test(q))return {type:'prev',label:'regresar a la canción anterior'};
- if(/(apaga|para|deten|detiene|silencia|quita|pausa|pausala|detenla|parala|callate)/.test(q)&&/(musica|cancion|spotify|rola|tema|eso)/.test(q))return {type:'pause',label:'pausar la música'};
- if(/^(pausa|pausala|detente|alto)$/.test(q))return {type:'pause',label:'pausar la música'};
- if(/(pon play|dale play|^play$|reproduce la musica|reproduce eso|reanuda|continua la musica|sigue la musica|siguele|enciende la musica|prende la musica|pon la musica|ponle play|dale a la musica|que suene|pon musica|escuchar musica)/.test(q))return {type:'play',label:'reproducir la música'};
- let say=orig.match(/^(?:di|dime|responde|contesta)(?: que)?\s+(.+)$/i);
- if(say)return {type:'say',value:say[1].trim(),label:'decir “'+say[1].trim()+'”'};
- let page=q.match(/(?:ve a|ir a|abre la ventana de|muestra|ensename)\s+(home|inicio|gerry creative|musica|spotify|muse|shortcuts|accesos|personalizar)/);
- if(page){let map={home:0,inicio:0,'gerry creative':1,musica:2,spotify:2,muse:3,shortcuts:4,accesos:4,personalizar:5};
-  return {type:'page',value:map[page[1]],label:'ir a la ventana '+page[1]};}
- let url=orig.match(/https?:\/\/\S+/i);
- if(url&&/abre|abrir|ve a/.test(q))return {type:'open_url',value:url[0],label:'abrir '+url[0]+' en la PC'};
- if(/abre|abrir/.test(q)){
-  let sc=(config.shortcuts||[]).find(x=>q.includes(normQ(x.name)));
-  if(sc)return {type:'open_shortcut',value:sc.name,label:'abrir '+sc.name+' en la PC'};
-  let app=q.match(/abre\s+(.+)$/); if(app)return {type:'open_name',value:app[1].trim(),label:'abrir '+app[1].trim()+' en la PC'};
- }
- let artist=orig.match(/^(?:pon|reproduce|quiero escuchar|escuchar)\s+(.+)$/i);
- if(artist&&!/volumen|musica chida|^(pon|reproduce)\s+(la\s+)?musica$|play/.test(q))return {type:'artist',value:artist[1].trim(),label:'poner '+artist[1].trim()+' en Spotify de la PC'};
- if(/cotiza|cotizar/.test(q))return {type:'muse',value:orig,label:'cotizar con tus reglas'};
- if(/pedido/.test(q))return {type:'muse',value:'pedidos',label:'decirte tus pedidos'};
- if(/venta|finanza|ganancia/.test(q))return {type:'muse',value:'ventas',label:'decirte tus ventas y finanzas'};
- if(/filamento|stock/.test(q))return {type:'muse',value:'filamento',label:'decirte tu stock de filamento'};
- let rem=orig.match(/^(?:recuerdame|recuerda|anota|agrega a la lista)\s+(.+)$/i);
- if(rem)return {type:'reminder',value:rem[1].trim(),label:'anotar en tu checklist: '+rem[1].trim()};
- return null;
-}
-async function executeAction(a){
- if(!a)return 'No sé hacer eso todavía, Gerry.';
- switch(a.type){
-  case 'volume_set': await setVolume(a.value,true); return 'Listo, volumen de la PC al '+a.value+' por ciento.';
-  case 'volume_up': setVolume(Math.min(100,(window.__vol||50)+15),true); return 'Listo, subí el volumen.';
-  case 'volume_down': setVolume(Math.max(0,(window.__vol||50)-15),true); return 'Listo, bajé el volumen.';
-  case 'mute': await control('mute'); return 'Silenciado.';
-  case 'unmute': {let r=await control('unmute');return r&&r.ok===false?'No pude quitar el silencio de la PC.':'Sonido de vuelta.';}
-  case 'lock': control('lock'); return 'Listo, bloqueando la computadora.';
-  case 'screen_off': control('screen_off'); return 'Apagando la pantalla de la computadora.';
-  case 'screen_on': await control('screen_on'); return 'Pantalla prendida. Si Windows tiene contraseña, queda en la pantalla de bloqueo para que la desbloquees tú.';
-  case 'spotify_music': {let r=await spotifyEnsurePlay();return r&&r.ok?'Poniendo música en Spotify de la computadora.':'No pude recuperar Spotify en la computadora.';}
-  case 'wait': return 'Esperé '+(a.value||1)+' segundos.';
-  case 'play': return await spotifyPlay();
-  case 'pause': return await spotifyPause();
-  case 'next': {let r=await spotifyCtl('next');return r&&r.ok===false?'No pude cambiar la canción, Gerry.':'Siguiente canción.';}
-  case 'prev': {let r=await spotifyCtl('prev');return r&&r.ok===false?'No pude regresar la canción, Gerry.':'Canción anterior.';}
-  case 'artist': playArtist(a.value); return 'Va, te pongo '+a.value+' en Spotify de la computadora.';
-  case 'open_url': openUrl(a.value,a.value); return 'Te lo abro en la computadora.';
-  case 'open_shortcut': {let i=(config.shortcuts||[]).findIndex(x=>normQ(x.name)===normQ(a.value));
-    if(i>=0){openShortcut(i);return 'Te abro '+a.value+' en la computadora.';} return 'No encontré ese acceso, Gerry.';}
-  case 'open_name': {let i=(config.shortcuts||[]).findIndex(x=>normQ(a.value).includes(normQ(x.name))||normQ(x.name).includes(normQ(a.value)));
-    if(i>=0){openShortcut(i);return 'Te abro '+config.shortcuts[i].name+' en la computadora.';}
-    playArtist(a.value); return 'Te lo busco en Spotify de la computadora.';}
-  case 'page': goPage(a.value); return 'Listo, ya estás ahí.';
-  case 'say': return a.value;
-  case 'reminder': config.checklist=config.checklist||[]; config.checklist.push(a.value); saveConfig(); renderCheck();
-    return 'Anotado en tu checklist: '+a.value+'.';
-  case 'muse': return await museReplyKnown(a.value);
- }
- return 'Listo, Gerry.';
-}
-function findLearned(raw){
- let q=normQ(raw||'').trim(); if(!q)return null;
- return (config.learnedCommands||[]).find(c=>{let p=normQ(c.phrase).trim();return p&&(q===p||(' '+q+' ').includes(' '+p+' '));})||null;
-}
-function teachReply(raw){
- // Enseñanza directa: cuando diga X, haz Y
- let direct=(raw||'').match(/cuando (?:te )?diga\s+[“"']?(.+?)[”"']?\s*,\s*(.+)$/i);
- if(direct){
-  let action=parseAction(direct[2]);
-  if(action){saveLearned(direct[1].trim(),action);
-   return 'Ya aprendí: cuando digas “'+direct[1].trim()+'” haré '+action.label+'. Pruébalo.';}
- }
- if(!pendingTeach)return null;
- let q=normQ(raw||'');
- if(isCancelPhrase(raw)){cancelPending();return 'Va, lo cancelo.';}
- let action=parseAction(raw);
- if(!action)return 'Todavía no te entiendo la enseñanza, Gerry. Dime la acción así: “sube el volumen al 80”, “abre MakerWorld”, “pon Queen”, “ve a música” o “di hola”. ¿Qué quieres que haga cuando digas “'+pendingTeach.phrase+'”?';
- let phrase=pendingTeach.phrase; pendingTeach=null; saveLearned(phrase,action);
- return 'Ya aprendí: cuando digas “'+phrase+'” haré '+action.label+'. Pruébalo.';
-}
-function saveLearned(phrase,action){
- config.learnedCommands=config.learnedCommands||[];
- let i=config.learnedCommands.findIndex(c=>normQ(c.phrase)===normQ(phrase));
- let item={phrase:phrase,action:action,learnedAt:new Date().toISOString(),createdAt:new Date().toISOString(),origin:'automática'};
- config.deletedCommands=(config.deletedCommands||[]).filter(x=>normQ(x)!==normQ(phrase));config.deletedDefaults=(config.deletedDefaults||[]).filter(x=>normQ(x)!==normQ(phrase));
- if(i>=0)config.learnedCommands[i]=item; else config.learnedCommands.push(item);
- saveConfig(); renderLearned();
- if(typeof saveAndSync==='function'&&!SIM)saveAndSync();
-}
-
-
-// ===== Rutinas tipo Alexa/Google v3.2 =====
-const DEFAULT_ROUTINES=[
- {id:'ya-me-voy',name:'Ya me voy',triggers:['ya me voy'],desc:'Pausa la música, silencia, bloquea la computadora y apaga la pantalla.',reply:'Vale, cuídate.',default:true,origin:'por defecto',createdAt:null,
-  actions:[{type:'pause',label:'pausar la música'},{type:'mute',label:'silenciar la PC'},{type:'lock',label:'bloquear la computadora'},{type:'screen_off',label:'apagar la pantalla de la PC'}]},
- {id:'ya-llegue',name:'Ya llegué / a chambear',triggers:['ya llegué','ya llegue','vamos a chambear','vamos a trabajar','a trabajar','a chambear','llegué','llegue','a darle','a trabajar ya'],desc:'Prende la pantalla, quita el silencio, volumen al 30% y pone música en Spotify. Windows no deja desbloquear con contraseña: queda en pantalla de bloqueo.',reply:'Bueno, vamos a trabajar.',default:true,origin:'por defecto',createdAt:null,
-  actions:[{type:'screen_on',label:'prender la pantalla'},{type:'unmute',label:'quitar el silencio de la PC'},{type:'volume_set',value:30,label:'ajustar el volumen de la PC al 30%'},{type:'spotify_music',label:'poner música en Spotify de la PC'}]}
-];
-function seedRoutines(){
- if(!Array.isArray(config.routines))config.routines=[];
- config.routines=mergeRoutines(config.routines,[]).filter(r=>!(config.deletedRoutines||[]).includes(r.id));
- config.routines.forEach(r=>{if(!r.origin)r.origin=r.default?'por defecto':'manual';if(r.createdAt===undefined)r.createdAt=r.default?null:new Date().toISOString();});
- saveConfig();
- return config.routines;
-}
-function findRoutine(raw){
- seedRoutines(); let q=normQ(raw||'').trim(); if(!q)return null;
- return config.routines.find(r=>(r.triggers||[]).some(t=>{let p=normQ(t).trim();return p&&(q===p||(' '+q+' ').includes(' '+p+' '));}))||null;
-}
-function inferRoutineReply(r,phrase){
- let text=normQ([phrase||'',r&&r.name||'',(r&&r.triggers||[]).join(' '),r&&r.desc||''].join(' '));
- let types=((r&&r.actions)||[]).map(a=>a.type);
- const has=(...ws)=>ws.some(w=>text.includes(w));
- if(has('buenas noches','a dormir','hora de dormir','me voy a dormir'))return 'Vale, descansa.';
- if(has('buenos dias','buen dia','a despertar','ya desperte'))return 'Buenos días, Gerry. A darle.';
- if(has('buenas tardes'))return 'Buenas tardes, Gerry.';
- if(has('ya me voy','me voy','hasta luego','nos vemos','salgo'))return 'Vale, cuídate.';
- if(has('a trabajar','a chambear','vamos a trabajar','vamos a chambear','ya llegue','llegue','a darle','modo taller'))return 'Bueno, vamos a trabajar.';
- if(has('modo cine','a ver peli','pelicula','cine'))return 'Va, a ver la peli.';
- if(has('modo juego','a jugar','gaming','juego'))return 'Va, a jugar.';
- if(has('modo fiesta','fiesta','a bailar'))return 'Va, que suene.';
- if(has('modo relax','relax','a descansar','descanso'))return 'Va, a descansar.';
- if(has('modo estudio','a estudiar','estudiar'))return 'Va, a concentrarnos.';
- if(has('ejercicio','a entrenar','entrenar','gym'))return 'Va, a entrenar.';
- if(has('cocina','a cocinar','cocinar'))return 'Va, a cocinar.';
- if(has('limpieza','a limpiar','limpiar'))return 'Va, a dejar todo limpio.';
- if(has('gracias'))return 'De nada, Gerry.';
- if(types.includes('lock')||types.includes('screen_off'))return 'Vale, cuídate.';
- if(types.includes('spotify_music')||types.includes('artist')||types.includes('play'))return 'Va, que suene.';
- if(types.includes('pause')||types.includes('mute'))return 'Va, en silencio.';
- if(types.includes('screen_on'))return 'Va, ya quedó prendido.';
- let name=String((r&&r.name)||'').trim();
- if(name&&!/^rutina/i.test(name))return 'Va, '+name.charAt(0).toLowerCase()+name.slice(1)+'.';
- return 'Va, Gerry.';
-}
-function routineReply(r,phrase){
- let manual=r&&String(r.reply||'').trim();
- if(manual&&normQ(manual)!=='va, gerry.'&&normQ(manual)!=='va gerry')return manual;
- return inferRoutineReply(r,phrase);
-}
-async function runRoutineBackground(r){
- let errors=[];
- for(let a of (r.actions||[])){
-  try{
-   if(a.type==='wait'){await new Promise(res=>setTimeout(res,Math.max(0,Math.min(60,+a.value||1))*1000));continue;}
-   let out=await executeAction(a);
-   if(typeof out==='string'&&/no pude|no encontré|no encontre|error|no responde|no se pudo/i.test(out))errors.push(out);
-  }catch(e){errors.push('No pude hacer: '+(a.label||a.type));}
-  await new Promise(res=>setTimeout(res,450));
- }
- logAction('Rutina '+r.name+' en fondo: '+(r.actions||[]).length+' acciones'+(errors.length?' · '+errors.length+' errores':''));
- if(errors.length){let msg='Oye, Gerry, en la rutina no pude con esto: '+errors.join(' ');addMsg(msg,'muse');speak(msg);}
- return errors;
-}
-function executeRoutine(r,phrase){
- if(!r)return 'No encontré esa rutina, Gerry.';
- runRoutineBackground(r);
- return routineReply(r,phrase);
-}
-let editingRoutine=-1, routineDraftActions=[];
-function actionLabel(type,value){
- let labels={lock:'bloquear la computadora',screen_off:'apagar la pantalla',screen_on:'prender/despertar la pantalla',mute:'silenciar la PC',unmute:'quitar el silencio',volume_set:'volumen al '+value+'%',play:'play a la música',pause:'pausar la música',next:'siguiente canción',prev:'canción anterior',artist:'poner '+value+' en Spotify',open_shortcut:'abrir acceso '+value,open_url:'abrir '+value+' en la PC',open_name:'abrir '+value,page:'ir a ventana '+value,say:'decir “'+value+'”',muse:'decirte '+value,wait:'esperar '+value+' segundos',spotify_music:'poner música en Spotify'};
- return labels[type]||type;
-}
-function renderRoutineDraft(){
- let el=document.getElementById('rDraftActions'); if(!el)return;
- el.innerHTML=routineDraftActions.length?routineDraftActions.map((a,i)=>
-  '<div class="item">'+(i+1)+'. '+esc(a.label||actionLabel(a.type,a.value))+
-  ' <button onclick="moveRoutineAction('+i+',-1)">↑</button><button onclick="moveRoutineAction('+i+',1)">↓</button><button onclick="removeRoutineAction('+i+')">Quitar</button></div>').join('')
-  :'Sin acciones todavía. Agrega la primera arriba.';
-}
-function addRoutineAction(){
- let type=document.getElementById('rActionType').value;
- let raw=document.getElementById('rActionValue').value.trim();
- let value=raw;
- if(type==='volume_set'||type==='wait')value=Math.max(0,Math.min(type==='wait'?60:100,parseInt(raw)||0));
- if(type==='page'){let map={home:0,inicio:0,'gerry creative':1,musica:2,spotify:2,muse:3,shortcuts:4,accesos:4,personalizar:5};value=map[normQ(raw)]!==undefined?map[normQ(raw)]:0;}
- if(['artist','open_shortcut','open_url','open_name','say','muse'].includes(type)&&!raw){routineMsg.textContent='Escribe el valor de esa acción.';return;}
- routineDraftActions.push({type:type,value:value,label:actionLabel(type,raw||value)});
- document.getElementById('rActionValue').value=''; renderRoutineDraft();
- routineMsg.textContent='Acción agregada. Puedes reordenarla con ↑ ↓.';
-}
-function removeRoutineAction(i){routineDraftActions.splice(i,1);renderRoutineDraft();}
-function moveRoutineAction(i,d){let j=i+d;if(j<0||j>=routineDraftActions.length)return;let t=routineDraftActions[i];routineDraftActions[i]=routineDraftActions[j];routineDraftActions[j]=t;renderRoutineDraft();}
-function newRoutine(){
- editingRoutine=-1;routineDraftActions=[];
- ['rName','rTriggers','rDesc','rReply','rActionValue'].forEach(id=>{let e=document.getElementById(id);if(e)e.value='';});
- let t=document.getElementById('routineFormTitle');if(t)t.textContent='Nueva rutina';
- renderRoutineDraft();
-}
-function editRoutine(i){
- seedRoutines(); let r=config.routines[i]; if(!r)return; editingRoutine=i;
- rName.value=r.name||''; rTriggers.value=(r.triggers||[]).join('\n'); rDesc.value=r.desc||''; rReply.value=r.reply||'';
- routineDraftActions=JSON.parse(JSON.stringify(r.actions||[]));
- document.getElementById('routineFormTitle').textContent='Editar rutina: '+(r.name||'');
- renderRoutineDraft(); logAction('Editando rutina '+(r.name||''));
-}
-function saveRoutine(){
- seedRoutines();
- let name=rName.value.trim();
- let triggers=rTriggers.value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);
- let desc=rDesc.value.trim();
- if(!name||!triggers.length||!routineDraftActions.length){routineMsg.textContent='Falta nombre, frase de activación o acciones.';return;}
- let prev=editingRoutine>=0?config.routines[editingRoutine]:null;
- let r={id:prev?prev.id:'rutina-'+Date.now(),name:name,triggers:triggers,desc:desc,reply:document.getElementById('rReply').value.trim(),actions:JSON.parse(JSON.stringify(routineDraftActions)),origin:prev?(prev.origin||(prev.default?'por defecto':'manual')):'manual',createdAt:prev?(prev.createdAt||new Date().toISOString()):new Date().toISOString(),default:!!(prev&&prev.default)};
- config.deletedRoutines=(config.deletedRoutines||[]).filter(id=>id!==r.id);
- if(editingRoutine>=0)config.routines[editingRoutine]=r; else config.routines.push(r);
- saveConfig(); renderRoutines();
- routineMsg.textContent='Rutina guardada. Si no pusiste respuesta, Muse la infiere sola.';
- logAction('Rutina guardada: '+name);
- if(!SIM&&typeof saveAndSync==='function')saveAndSync();
- newRoutine();
-}
-function deleteRoutine(i,force){
- seedRoutines(); let r=config.routines[i];if(!r)return;
- if(!force&&typeof confirm==='function'&&!confirm('¿Borrar la rutina “'+r.name+'”?'))return;
- config.routines.splice(i,1);
- config.deletedRoutines=config.deletedRoutines||[];if(!config.deletedRoutines.includes(r.id))config.deletedRoutines.push(r.id);
- saveConfig(); renderRoutines(); renderLearned(); logAction('Rutina borrada: '+r.name);
- if(!SIM&&typeof saveAndSync==='function')saveAndSync();
-}
-function deleteAutomatic(force){
- seedRoutines();seedDefaultCommands();
- let autoR=config.routines.filter(r=>originLabel(r)==='Automática');
- let autoC=config.learnedCommands.filter(c=>originLabel(c)==='Automática');
- if(!autoR.length&&!autoC.length){logAction('No hay rutinas ni comandos automáticos para borrar.');return 0;}
- if(!force&&typeof confirm==='function'&&!confirm('¿Borrar '+autoR.length+' rutinas y '+autoC.length+' comandos automáticos? Se conservan Ya me voy, A trabajar, las manuales y las por defecto.'))return 0;
- config.deletedRoutines=[...new Set([...(config.deletedRoutines||[]),...autoR.map(r=>r.id)])];
- config.deletedCommands=[...new Set([...(config.deletedCommands||[]),...autoC.map(c=>c.phrase)])];
- config.routines=config.routines.filter(r=>originLabel(r)!=='Automática');
- config.learnedCommands=config.learnedCommands.filter(c=>originLabel(c)!=='Automática');
- saveConfig();renderRoutines();renderLearned();
- logAction('Automáticas borradas: '+autoR.length+' rutinas y '+autoC.length+' comandos.');
- if(!SIM&&typeof saveAndSync==='function')saveAndSync();
- return autoR.length+autoC.length;
-}
-async function testRoutine(i){seedRoutines();let r=config.routines[i];if(!r)return;let reply=executeRoutine(r);addMsg(reply,'muse');speak(reply);}
-function renderRoutines(){
- seedRoutines(); let el=document.getElementById('routinesList'); if(!el)return;
- el.innerHTML=config.routines.length?config.routines.map((r,i)=>
-  '<div class="item"><b>'+esc(r.name)+'</b><div class="muted">Origen: '+originLabel(r)+' · Fecha: '+esc(fmtDate(r))+'</div><div class="muted">Di: '+(r.triggers||[]).map(t=>'“'+esc(t)+'”').join(' · ')+'</div>'+
-  (r.reply?'<div>Responde: “'+esc(r.reply)+'”</div>':'<div class="muted">Respuesta automática según la rutina.</div>')+(r.desc?'<div>'+esc(r.desc)+'</div>':'')+
-  '<div class="muted">'+(r.actions||[]).map((a,j)=>(j+1)+'. '+esc(a.label||actionLabel(a.type,a.value))).join(' → ')+'</div>'+
-  '<button onclick="testRoutine('+i+')">Probar</button> <button onclick="editRoutine('+i+')">Editar</button> <button onclick="deleteRoutine('+i+')">Borrar</button></div>').join('')
-  :'Sin rutinas. Crea la primera abajo.';
- renderRoutineDraft();
-}
-
-
-// ===== Puente directo con Muse principal v3.2 =====
-function bridgeMessage(raw){
- let text=(raw||'').trim(); let q=normQ(text);
- let m=text.match(/^(?:dile a muse|avisale a muse|avísale a muse|pasale a muse|pásale a muse|recuérdame en mi teléfono|recuerdame en mi telefono|recuérdame en el teléfono|recuerdame en el telefono|recuérdame|recuerdame|dile|avísale|avisale)\b[:,\s]*(.*)$/i);
- if(!m && !/(dile a muse|avisale a muse|recuerdame en (mi|el) telefono)/.test(q))return null;
- let msg=(m&&m[1]?m[1]:text).trim();
- if(!msg)msg=text;
- // Actualizaciones de pedidos también viajan al inbox aunque vengan con contexto
- return msg;
-}
-async function sendToMuse(raw){
- let msg=bridgeMessage(raw); if(msg===null)return null;
- let item={id:'inbox-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),text:msg,raw:raw,createdAt:new Date().toISOString(),source:'deck',processed:false};
- config.inbox=Array.isArray(config.inbox)?config.inbox:[];
-config.ollama=Object.assign({enabled:true,model:'qwen2.5:3b'},config.ollama||{});
-config.voiceEngine=(!config.voiceEngine||config.voiceEngine==='piper')?'kokoro':config.voiceEngine;config.wakeWord={enabled:false};config.addresseePatterns=Array.isArray(config.addresseePatterns)?config.addresseePatterns:[];config.voiceRate=config.voiceRate||0.96;config.voicePitch=config.voicePitch||1.03;config.voiceVolume=Math.max(0.3,Math.min(1,+config.voiceVolume||0.8));
- if(!config.inbox.some(x=>x.id===item.id))config.inbox.push(item);
- config.inbox=config.inbox.slice(-50); saveConfig();
- window.__lastInbox=item;
- try{await agent('/inbox',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(item)});}catch(e){}
- try{await saveAndSync();}catch(e){}
- return 'Va, se lo paso a Muse en tu teléfono.';
-}
-
-
-// Muse mascota viva: idle suave, sin distraer
-let museIdleTimer=null;
-function museIdleTick(){
- clearTimeout(museIdleTimer);
- museIdleTimer=setTimeout(()=>{
-  if(!speaking&&!recognition&&!(typeof playing!=='undefined'&&playing)&&!screensaverOn&&curPage===0){
-   let acts=['looking','playing-idle','blinking','yawning','sitting','sitting','waving'];
-   let a=acts[Math.floor(Math.random()*acts.length)];
-   setMuseAnim(a);
-   setTimeout(()=>{if(!speaking&&!recognition)setMuseAnim(typeof playing!=='undefined'&&playing?'dancing':'sitting');},a==='waving'?2400:3000);
-  }
-  museIdleTick();
- },9000+Math.random()*14000);
-}
-setTimeout(museIdleTick,5000);
-
-let museContext={topic:'',last:'',lastFinance:null,lastAmount:null};
-function money(n){return '$'+Math.round(n).toLocaleString('es-MX');}
-function gcFinance(){
- if(!GC)return null;
- let V=(GC.ventas||[]).slice(1).filter(r=>r.join('').trim());
- let G=(GC.gastos||[]).slice(1).filter(r=>r.join('').trim());
- let P=(GC.pedidos||[]).slice(1).filter(r=>r.join('').trim());
- let F=(GC.filamento||[]).slice(1).filter(r=>r[0]&&!isNaN(parseFloat(r[4])));
- let ing=V.reduce((s,r)=>s+(+r[5]||0),0),costo=V.reduce((s,r)=>s+(+r[8]||0),0);
- let porPagar=G.filter(r=>/por pagar/i.test(r[2]||'')).reduce((s,r)=>s+(+r[3]||0),0);
- let gastos=G.reduce((s,r)=>s+(+r[3]||0),0),gastosPagados=gastos-porPagar;
- let caja=ing-gastosPagados,libre=caja-porPagar;
- let activos=P.filter(r=>!/entregado|cancelado/i.test(r[10]||''));
- let porCobrar=activos.reduce((s,r)=>s+(+r[8]||0),0);
- let bajo=F.map(r=>[r[0],parseFloat(r[4])]).filter(x=>x[1]<=150).sort((a,b)=>a[1]-b[1]);
- return {ing,costo,gastos,gastosPagados,porPagar,caja,libre,porCobrar,activos,bajo,
-  sueldo:ing*.20,servicios:ing*.18,reinv:ing*.22,ganancia:ing*.40,neta:ing-costo-gastos};
-}
-async function ensureGC(){if(!GC)await withTimeout(loadGC(),1200,null);return gcFinance();}
-async function assistantReply(raw){
- let q=normQ(raw||'');
- let amount=(q.match(/\$?\s*(\d+(?:\.\d+)?)/)||[])[1];
- if(amount)museContext.lastAmount=+amount;
- let needsData=/(material|dinero|disponible|gastar|comprar|alcanza|rollo|caja|finanza|venta|ganancia|debo|por pagar|por cobrar|pedido|entrega|urgente|quien debe|me deben|deben|filamento|stock|bajo|reparto|reinversion|sueldo|servicios|cuanto me queda|y si compro|que compro)/.test(q);
- if(!needsData&&!/(rutina|recordatorio|que sabes de mi|resumen|como vamos)/.test(q))return null;
- let f=await ensureGC();
- if(!f)return 'No pude cargar tus datos vivos ahorita, Gerry. Revisa internet y pregúntame otra vez; no te quiero inventar números.';
- museContext.lastFinance=f;
- if(/(material|comprar|disponible|gastar|alcanza|rollo|que compro)/.test(q)){
-  museContext.topic='comprar material';
-  let costoRollo=amount?+amount:400;
-  let alcanza=f.libre>=costoRollo;
-  let bajoTxt=f.bajo.slice(0,3).map(x=>x[0]+' '+Math.round(x[1])+' g').join(', ');
-  return 'Tu fondo de material acumulado es '+money(f.costo)+', porque el costo recuperado de cada venta se guarda para comprar más material. En caja hay '+money(f.caja)+', menos '+money(f.porPagar)+' de Facebook por pagar quedan '+money(f.libre)+' en efectivo para material ya pagando Facebook. La diferencia de '+money(Math.max(0,f.costo-f.libre))+' todavía no está en caja. Puedes ocupar todo el efectivo en material, aunque este mes no se toque sueldo. Un rollo de '+money(costoRollo)+(alcanza?' sí te alcanza y te quedarían '+money(f.libre-costoRollo):' todavía no te alcanza, te faltan '+money(costoRollo-f.libre))+'. Primero revisa: '+bajoTxt+'.';
- }
- if(/(cuanto me queda|y si compro|si gasto)/.test(q)){
-  let gasto=amount?+amount:(museContext.lastAmount||0);
-  return gasto?'Si gastas '+money(gasto)+', de '+money(f.libre)+' libres te quedarían '+money(f.libre-gasto)+'.':'Dime cuánto piensas gastar y te calculo cuánto te queda.';
- }
- if(/(reparto|reinversion|sueldo|servicios|ganancia)/.test(q)){
-  museContext.topic='tu reparto';
-  return 'De '+money(f.ing)+' vendidos, tu reparto va: sueldo '+money(f.sueldo)+', servicios '+money(f.servicios)+', reinversión '+money(f.reinv)+' y ganancia '+money(f.ganancia)+'.';
- }
- if(/(por cobrar|quien debe|me deben|deben)/.test(q)){
-  museContext.topic='lo por cobrar';
-  let list=f.activos.filter(r=>(+r[8]||0)>0).map(r=>r[3]+' '+money(+r[8])).join(', ');
-  return 'Te deben '+money(f.porCobrar)+' en pedidos activos: '+list+'.';
- }
- if(/(por pagar|debo|facebook)/.test(q))return 'Tienes '+money(f.porPagar)+' por pagar de Facebook. En caja hay '+money(f.caja)+' y libre real '+money(f.libre)+'.';
- if(/(pedido|entrega|urgente|pendiente)/.test(q)){
-  museContext.topic='tus pedidos';
-  let list=f.activos.map(r=>r[3]+': '+r[4]+' x'+r[5]+', '+r[10]+(r[9]?', entrega '+r[9]:'')+', saldo '+money(+r[8]||0)).join('; ');
-  return 'Pedidos activos: '+list+'. Por cobrar '+money(f.porCobrar)+'.';
- }
- if(/(filamento|stock|bajo)/.test(q)){
-  museContext.topic='tu filamento bajo';
-  return 'Filamento bajo, 150 g o menos: '+f.bajo.map(x=>x[0]+' '+Math.round(x[1])+' g').join(', ')+'. Para material tienes '+money(f.reinv)+' de reinversión recomendada.';
- }
- if(/(venta|finanza|ganancia|dinero|caja|resumen|como vamos)/.test(q)){
-  museContext.topic='tus finanzas';
-  return 'Ventas '+money(f.ing)+', costo de producción '+money(f.costo)+', gastos '+money(f.gastos)+', utilidad neta '+money(f.neta)+'. Caja '+money(f.caja)+', libre tras por pagar '+money(f.libre)+', por cobrar '+money(f.porCobrar)+'.';
- }
- if(/rutina/.test(q)){
-  seedRoutines();
-  return 'Tus rutinas: '+config.routines.map(r=>r.name+' ('+(r.triggers||[]).join(', ')+')').join('; ')+'. Puedes verlas y borrarlas en Personalizar.';
- }
- if(/recordatorio/.test(q))return 'Dime “dile a Muse que me recuerde…” y te lo paso a tu teléfono. Aquí en el deck también te lo dejo en la lista.';
- if(/que sabes de mi/.test(q))return 'Sé que Gerry Creative es impresión 3D, llaveros gancho para negocios, esferas con luz a $70, reparto 20/18/22/40 y que no quieres publicidad pagada.';
- return null;
-}
-
-
-// ===== Disco externo / memoria v4.3 =====
-async function checkStorageStatus(manual){
- let el=document.getElementById('storageState');
- let r=SIM?(window.__storageMock||{ok:true,connected:true,root:'E:\\GerryDeck',fallback:false,ollamaModels:'E:\\GerryDeck\\ollama-models',aviso:'Disco externo conectado'}):await agent('/storage/status',null,5000);
- if(el)el.textContent=r&&r.connected?('Disco externo conectado · '+r.root+' · modelos en '+r.ollamaModels):'Disco externo no conectado: uso respaldo en la PC. Conéctalo y toca Revisar disco.';
- if(manual)logAction(el?el.textContent:'Disco revisado');
- return r;
-}
-function deckMemoryPayload(){
- seedRoutines();seedDefaultCommands();
- let resumen=ollamaHistory.slice(-12).map(m=>({role:m.role,content:String(m.content||'').slice(0,500)}));
- return {
-  memoria:'Gerry Creative, impresión 3D, llaveros gancho, esferas con luz $70, reparto 20/18/22/40, fondo material recuperado.',
-  personalidad:'Muse mujer, risueña, carismática, proactiva, práctica y directa, español de tú, sin sarcasmo.',
-  alma:'Mascota viva del deck: sentada jugando, saluda, baila con audífonos si hay música, duerme de noche, responde corto en rutinas.',
-  rutinas:config.routines||[],
-  comandos:config.learnedCommands||[],
-  conversaciones:resumen
- };
-}
-async function saveDeckMemory(manual){
- let el=document.getElementById('storageState');
- if(SIM){
-  let r=window.__storageMock||{ok:true,connected:true,root:'E:\\GerryDeck',fallback:false};
-  if(el)el.textContent='Memoria guardada en disco externo · '+r.root;
-  return r;
- }
- let r=await agent('/storage/save-memory',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(deckMemoryPayload())},15000);
- if(el)el.textContent=r&&r.ok?(r.connected?('Memoria y respaldo guardados en disco externo · '+r.root):'Disco no conectado: memoria guardada en respaldo de la PC.'):'No pude guardar memoria en disco ni PC.';
- if(manual)logAction(el?el.textContent:'Memoria guardada');
- return r;
-}
-
-// ===== Ollama conversacional v4.4 =====
-let ollamaHistory=[];
-try{ollamaHistory=JSON.parse(localStorage.getItem('gerryDeckOllamaHistory')||'[]');if(!Array.isArray(ollamaHistory))ollamaHistory=[];}catch(e){ollamaHistory=[];}
-let ollamaStatusCache=null,lastOllamaError='';
-function ollamaConfig(){config.ollama=Object.assign({enabled:true,model:'qwen2.5:3b'},config.ollama||{});
-config.voiceEngine=(!config.voiceEngine||config.voiceEngine==='piper')?'kokoro':config.voiceEngine;config.wakeWord={enabled:false};config.addresseePatterns=Array.isArray(config.addresseePatterns)?config.addresseePatterns:[];config.voiceRate=config.voiceRate||0.96;config.voicePitch=config.voicePitch||1.03;config.voiceVolume=Math.max(0.3,Math.min(1,+config.voiceVolume||0.8));return config.ollama;}
-function renderOllamaSettings(){
- let c=ollamaConfig();let t=document.getElementById('ollamaToggle');if(t)t.checked=c.enabled!==false;
- let m=document.getElementById('ollamaModel');if(m)m.value=c.model||'qwen2.5:3b';
-}
-function setOllamaEnabled(on){ollamaConfig().enabled=!!on;saveConfig();renderOllamaSettings();
- let el=document.getElementById('ollamaState');
- if(el)el.textContent=on?'Ollama conversacional activado. Toca Revisar Ollama.':'Ollama conversacional desactivado. Solo comandos locales.';
- logAction(on?'Ollama conversacional activado':'Ollama conversacional desactivado');return ollamaConfig().enabled;}
-function setOllamaModel(model){
- if(!['qwen2.5:3b','llama3.2:3b'].includes(model))model='qwen2.5:3b';
- ollamaConfig().model=model;saveConfig();renderOllamaSettings();ollamaStatusCache=null;
- let el=document.getElementById('ollamaState');if(el)el.textContent='Modelo elegido: '+model+'. Toca Revisar Ollama.';
- return model;}
-function ollamaGuide(){
- return 'Todavía no tengo Ollama listo en tu PC, Gerry. Te sigo ayudando con comandos locales. Para conversación fluida hay que instalar Ollama y bajar '+ollamaConfig().model+', solo con tu aprobación porque descarga varios GB.';}
-async function checkOllamaStatus(manual){
- let el=document.getElementById('ollamaState');
- if(SIM){
-  let mock=window.__ollamaMockStatus||{ok:true,installed:true,models:['qwen2.5:3b'],recommended:'qwen2.5:3b',ramGB:16};
-  ollamaStatusCache=mock;
-  if(el)el.textContent=mock.installed?('Ollama listo en la PC · modelo '+ollamaConfig().model+' · RAM '+mock.ramGB+' GB'):'Ollama no instalado en la PC.';
-  return mock;
- }
- let r=await agent('/ollama/status',null,5000);ollamaStatusCache=r;
- if(el){
-  if(r&&r.installed&&r.modelReady)el.textContent='Ollama listo en la PC · '+r.model+' · RAM '+(r.ramGB||'?')+' GB';
-  else if(r&&r.installed)el.textContent='Ollama instalado, falta bajar el modelo '+(r.model||ollamaConfig().model)+'. Se baja solo con tu aprobación.';
-  else el.textContent='Ollama no está instalado o no responde en la PC. Comandos locales siguen funcionando.';
- }
- if(manual)logAction(el?el.textContent:'Ollama revisado');
- return r;
-}
-async function ollamaContext(){
- let f=null;try{f=GC?gcFinance():null;if(!GC)loadGC();}catch(e){}
- let lines=[
-  'Eres Muse, asistente mujer de Gerry en su deck. Risueña, carismática, proactiva, práctica y directa. Habla en español, de tú, sin sarcasmo.',
-  'Gerry Creative: impresión 3D en Chimalhuacán. Llaveros gancho para negocios locales, esferas con luz $70, mayoreo interno 10-19 5%, 20-49 8%, 50+ 13% sin anunciar porcentajes al cliente.',
-  'Precios sin IVA. Cotizar: costo material+tiempo+insumos, calculadora costo por 1.7, sugerido calculadora más $5 a $20, anticipo 50%. PLA $400/kg, silk $450/kg, $3.10 por hora, llavero más $2 de arillo.',
-  'Reparto sobre cobrado: sueldo 20%, servicios 18%, reinversión 22%, ganancia 40%. El costo de material recuperado de cada venta se guarda para comprar más material.',
-  'No inventes números, pedidos ni estados. Si falta un dato, dilo y pregunta. Respuestas cortas para voz, normalmente 1 a 3 frases.',
-  'Comandos de PC, música, rutinas y cotizaciones los ejecuta el deck localmente; tú conversa, explica, opina y ayuda a pensar. No digas que ejecutaste una acción si solo conversaste.'
- ];
- if(f){
-  lines.push('Datos vivos: ventas '+money(f.ing)+', costo producción '+money(f.costo)+', fondo material '+money(f.costo)+', caja '+money(f.caja)+', por pagar '+money(f.porPagar)+', libre '+money(f.libre)+', por cobrar '+money(f.porCobrar)+'.');
-  lines.push('Pedidos activos: '+f.activos.map(r=>r[3]+' '+r[4]+' x'+r[5]+' estado '+r[10]+' saldo '+money(+r[8]||0)).join('; ')+'.');
-  lines.push('Filamento bajo: '+f.bajo.map(x=>x[0]+' '+Math.round(x[1])+' g').join(', ')+'.');
- }
- seedRoutines();
- lines.push('Rutinas: '+config.routines.map(r=>r.name).join(', ')+'.');
- lines.push('Fecha y hora local: '+new Date().toLocaleString('es-MX')+'.');
- return lines.join(String.fromCharCode(10));
-}
-function isConversational(raw){
- let q=normQ(raw||'').trim();if(!q)return false;
- if(/^(conversa conmigo|modo conversacion|quiero conversar|platica conmigo|hablemos)$/.test(q))return true;
- if(String(raw||'').includes('?')||String(raw||'').includes('¿'))return true;
- if(/^(que|como|cuando|donde|cual|cuales|quien|por que|para que|cuanto|cuanta|cuantos|cuantas)\b/.test(q))return true;
- if(/(cuentame|explicame|opina|que opinas|crees que|deberia|me recomiendas|ayudame a pensar|que harias|como ves|platica|conversa|hablemos|tengo una duda|una pregunta)/.test(q))return true;
- return q.split(/\s+/).length>=8;
-}
-async function ollamaReply(raw){
- if(ollamaConfig().enabled===false)return null;
- let model=ollamaConfig().model||'qwen2.5:3b';
- let context=await withTimeout(ollamaContext(),800,'Eres Muse, asistente de Gerry. Responde breve en español, de tú, sin inventar datos.');
- let messages=ollamaHistory.slice(-4).concat([{role:'user',content:String(raw||'')}]);
- let r=null;
- if(SIM){
-  if(typeof window.__ollamaMock==='function')r=await withTimeout(window.__ollamaMock({model:model,messages:messages,context:context}),8000,{ok:false,error:'ollama_timeout'});
-  else r={ok:true,model:model,reply:'Claro, Gerry. Con Ollama en tu PC te converso fluido y con tus datos de Gerry Creative.'};
- }else{
-  r=await agent('/ollama/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:model,messages:messages,context:context})},9000);
- }
- if(!r||!r.ok||!r.reply){lastOllamaError=(r&&r.error)||'sin_respuesta';
-  let el=document.getElementById('ollamaState');
-  if(el)el.textContent='Ollama no respondió: '+((r&&r.error)||'sin respuesta')+'. Comandos locales siguen funcionando.';
-  return null;
- }
- let reply=String(r.reply).trim();
- ollamaHistory.push({role:'user',content:String(raw||'')},{role:'assistant',content:reply});
- ollamaHistory=ollamaHistory.slice(-8);
- try{localStorage.setItem('gerryDeckOllamaHistory',JSON.stringify(ollamaHistory));}catch(e){}
- let el=document.getElementById('ollamaState');if(el)el.textContent='Ollama listo en la PC · '+model+' · conversación activa';
- return reply;
-}
-async function testOllama(){
- let el=document.getElementById('ollamaState');if(el)el.textContent='Probando Ollama en la PC…';
- let reply=await ollamaReply('Hola, preséntate en una frase corta y dime en qué me puedes ayudar.');
- if(!reply){reply=ollamaGuide();if(el)el.textContent=reply;}
- addMsg(reply,'muse');speak(reply);return reply;
-}
-renderOllamaSettings();
-let __ollamaWarm=false;function warmOllama(){if(__ollamaWarm||SIM||ollamaConfig().enabled===false)return;__ollamaWarm=true;agent('/ollama/warm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:ollamaConfig().model})},20000).catch(()=>{});}
-setTimeout(warmOllama,2500);
-
-async function museReply(raw){
- // Cancelar enseñanza/cotización pendiente manda sobre todo lo demás:
- // limpia el pendiente y la siguiente orden se ejecuta normal, sin aprenderla.
- if((pendingTeach||pendingQuote)&&isCancelPhrase(raw)){cancelPending();return 'Va, lo cancelo.';}
- let cancelPrefix=(pendingTeach||pendingQuote)?String(raw||'').match(/^\s*(?:eh\s+|este\s+|pues\s+)?(nada|canc[eé]la(?:lo)?|cancelar|olv[ií]dalo|d[eé]jalo|no importa|no gracias)\s*[,.;:]\s*(.+)$/i):null;
- if(cancelPrefix){cancelPending();let rest=await museReply(cancelPrefix[2]);return 'Va, lo cancelo. '+rest;}
- let q0=normQ(raw||'');
- if(/^(y eso|y luego|entonces|y que mas|y despues|continua|sigue)$/.test(q0.trim())&&museContext.topic){
-   return 'Claro, Gerry. De '+museContext.topic+' te decía: '+museContext.last+' ¿Quieres que te lo detalle o hacemos otra cosa?';}
- if(/^(si|va|dale|ok|bueno)$/.test(q0.trim()))return 'Va, Gerry. Dime qué hacemos: ¿pedidos, cotizar, música o control de la PC?';
- if(/^(no|mejor no)$/.test(q0.trim()))return 'Sale, Gerry, lo dejamos. Aquí sigo por si necesitas otra cosa.';
- if(/(te estoy hablando a ti|te hablo a ti|me estas escuchando|me escuchas|estas ahi|estas despierta|escuchame)/.test(q0))return 'Aquí estoy, Gerry. Dime.';
- let bridge=await sendToMuse(raw); if(bridge)return bridge;
- let taught=teachReply(raw); if(taught)return taught;
- let routine=findRoutine(raw); if(routine)return executeRoutine(routine,raw);
- let assistant=await assistantReply(raw);if(assistant)return assistant;
- let learned=findLearned(raw); if(learned&&!(learned.action.type==='muse'&&normQ(raw)===normQ(learned.action.value)))return await executeAction(learned.action);
- let directAction=parseAction(raw);
- if(directAction&&directAction.type!=='muse')return await executeAction(directAction);
- let quote=tryQuote(raw);if(quote)return quote;
- if(isConversational(raw)&&!/^(hola|buenas|como estas|que tal|gracias|quien eres|que hora|hora es|que dia|fecha|clima)/.test(normQ(raw||'').trim())){
-  let ollama=await ollamaReply(raw);if(ollama)return ollama;
-  if(/timeout/.test(lastOllamaError))return 'Aquí estoy, Gerry. Dime otra vez en corto y te respondo.';
-  return ollamaGuide();
- }
- let q=normQ(raw||'');let t=window.__gcTotals||{};
- const has=(...ws)=>ws.some(w=>q.includes(w));
- if(has('hola','buenas'))return 'Hola, Gerry. Aquí estoy contigo. ¿Qué hacemos hoy?';
- if(has('como estas','que tal'))return 'Muy bien, Gerry, lista para ayudarte. ¿Tú cómo vas?';
- if(has('gracias'))return 'De nada, Gerry. Para eso estoy.';
- if(has('quien eres','como te llamas'))return 'Soy Muse, tu asistente de Gerry Creative. Te ayudo con pedidos, ventas, música y tu computadora, sin salir del deck.';
- if(has('que hora','hora es','dime la hora','la hora'))return 'Son las '+new Date().toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'})+'.';
- if(has('que dia','fecha','dia es hoy'))return 'Hoy es '+new Date().toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})+'.';
- if(has('clima','temperatura','va a llover'))return 'En Chimalhuacán el clima está en la ventana principal. Échale un ojo ahí, Gerry.';
- if(has('karla'))return 'Karla tiene diez esferas con luz, entrega el dieciséis de diciembre, por cobrar cuatrocientos setenta y cinco pesos. Faltan sus fotos.';
- if(has('lupe'))return 'Lupe tiene doce esferas, ya todas impresas, falta armarlas. Por cobrar quinientos diez pesos.';
- if(has('geraldine'))return 'Geraldine tiene cinco esferas para su mamá, dos entregadas y tres pendientes. Por cobrar doscientos cincuenta pesos.';
- if(has('pedido','entrega','pendiente'))return 'Tienes pedidos de Karla, Geraldine y Lupe en curso. Te muestro el progreso aquí mismo.';
- if(has('facebook','deuda','debo'))return 'De Facebook debes noventa y cuatro pesos con veinticuatro centavos, todavía sin pagar. Ya no más publicidad pagada.';
- if(has('venta','finanza','ganancia','dinero','caja'))return `Ventas ${Math.round(t.ing||510)} pesos, gastos ${Math.round(t.gast||329)} pesos, utilidad neta ${Math.round(t.neta||-24)} pesos. Por cobrar mil doscientos treinta y cinco.`;
- if(has('filamento','stock','rollo'))return 'El filamento más bajo está en rojo en Stock. Rojo con cincuenta y un gramos y azul rey con noventa urge pedir.';
- if(has('precio','cuanto cuesta','cuesta'))return 'Esferas con luz setenta pesos, llaveros desde veinte, logo y QR desde veinticinco, mayoreo desde diez piezas.';
- if(has('makerworld')){openUrl('https://makerworld.com','MakerWorld');return 'Te abro MakerWorld en la computadora.';}
- if(has('youtube')){openUrl('https://youtube.com','YouTube');return 'Te abro YouTube en la computadora.';}
- if(has('catalogo')){openUrl('https://gerrycreative.github.io/catalogo-gerry-creative/','Catálogo GC');return 'Te abro tu catálogo en la computadora.';}
- if(has('queen')){playArtist('Queen');return 'Claro, te pongo Queen en la laptop.';}
- if(has('polymarch')){playArtist('Polymarchs');return 'Va, Polymarchs en la laptop.';}
- if(has('michael','jackson')){playArtist('Michael Jackson');return 'Va, Michael Jackson en la laptop.';}
- if(has('pausa','apaga la musica','para la musica','deten la musica','quita la musica','silencia la musica'))return await spotifyPause();
- if(has('siguiente','otra cancion','cambia la cancion','salta la cancion','brinca la cancion')){spotifyCtl('next');return 'Siguiente canción.';}
- if(has('anterior','regresa la cancion','vuelve la cancion')){spotifyCtl('prev');return 'Canción anterior.';}
- if(has('pon play','dale play','play','reproduce','reanuda','continua la musica','enciende la musica','prende la musica','pon la musica','que suene'))return await spotifyPlay();
- if(has('musica','pon algo')){playArtist('Queen');return 'Te pongo música chida en la laptop.';}
- if(has('sube el volumen','mas volumen','volumen arriba')){setVolume(80,true);return 'Volumen arriba.';}
- if(has('baja el volumen','menos volumen','volumen abajo')){setVolume(35,true);return 'Volumen abajo.';}
- if(has('mute','silencio','silencia')){control('mute');return 'Silenciado.';}
- if(has('bloquea')){control('lock');return 'Listo, bloqueando la computadora.';}
- if(has('apaga la pantalla','pantalla')){control('screen_off');return 'Apagando la pantalla de la computadora.';}
- if(has('chiste'))return '¿Por qué la impresora tres D nunca se enoja? Porque todo lo toma por capas, Gerry.';
- if(has('recordatorio','recuerdame'))return 'Claro, dime qué quieres que te recuerde y a qué hora, y te lo dejo anotado aquí.';
- if(has('ayuda','que puedes hacer','que sabes hacer'))return 'Puedo decirte pedidos, ventas, filamento, precios, poner música, abrir MakerWorld o tu catálogo, subir volumen y bloquear la computadora. Dime qué necesitas.';
- if(has('idea','llavero'))return 'Idea gancho: llavero universal barato con Gerry Creative y tu WhatsApp atrás, para regalar a negocios locales. Revisa licencia antes de imprimir lote.';
- if(has('esfera'))return 'Esferas con luz setenta pesos, mayoreo desde diez piezas. Karla, Lupe y Geraldine ya están en curso.';
- if(has('kaly'))return 'Kaly es tu mascota y la cara de Gerry Creative, suéter azul con logo GC en blanco.';
- if(has('abrir','abre')){let sc=config.shortcuts.find(x=>q.includes(normQ(x.name)));if(sc){openShortcut(config.shortcuts.indexOf(sc));return 'Te abro '+sc.name+' en la computadora.';}return 'Dime qué abro: MakerWorld, catálogo, Spotify, YouTube o Muse.';}
- let math=q.match(/(-?\d+(?:\.\d+)?)\s*(\+|-|x|por|\*|\/)\s*(-?\d+(?:\.\d+)?)/);
- if(math){let a=+math[1],b=+math[3],op=math[2];let r=op==='+'?a+b:op==='-'?a-b:(op==='/'?(b?a/b:NaN):a*b);return 'Eso da '+r+'.';}
- if(has('cansado','estres','triste'))return 'Ánimo, Gerry. Vamos paso a paso, yo te ayudo a ordenar lo pendiente.';
- if(has('adios','bye','nos vemos'))return 'Nos vemos, Gerry. Aquí sigo en tu deck.';
- if(isConversational(raw)){
-  let ollama=await ollamaReply(raw);if(ollama)return ollama;
-  if(/timeout/.test(lastOllamaError))return 'Aquí estoy, Gerry. Dime otra vez en corto y te respondo.';
-  return ollamaGuide();
- }
- pendingTeach={phrase:raw}; return 'No sé qué es eso todavía. ¿Qué quieres que haga cuando me digas “'+raw+'”? Enséñame, por ejemplo: sube el volumen al 80, abre MakerWorld, pon Queen o di hola.';}
-async function museReplyKnown(raw){
- let saved=pendingTeach; pendingTeach=null;
- let r=await museReply(raw); pendingTeach=saved; return r;
-}
-function progressCards(){
- if(!GC)return;let t=window.__gcTotals||{};
- progressCardsEl.innerHTML=`<div class="item">Ventas $${Math.round(t.ing||0)} · Utilidad neta $${Math.round(t.neta||0)} · Por cobrar Karla $475, Lupe $510, Geraldine $250</div>`;}
-const progressCardsEl=document.getElementById('progressCards');
-
-// ===== Multi-órdenes v3.2 =====
-function splitOrders(raw){
- let text=(raw||'').trim(); if(!text)return [];
- let q=normQ(text);
- // No romper enseñanza, cotización ni frases cuyo contenido lleva comas/y
- if(pendingTeach||pendingQuote)return [text];
- if(typeof findRoutine==='function'&&findRoutine(text))return [text];
- if(/^cuando (te )?diga\b/.test(q))return [text];
- if(/cotiz/.test(q))return [text];
- if(/^(di|dime|responde|contesta|anota|recuerdame|recuerda|dile|avisale)\b/.test(q))return [text];
- let parts=text
-  .replace(/\s*;\s*/g,'\n')
-  .replace(/\s*,\s*(?=(?:y\s+|luego\s+|despues\s+|tambien\s+)?[a-záéíóúñ])/gi,'\n')
-  .split(/\n+/)
-  .flatMap(part=>part.split(/\s+(?:y luego|luego|después|despues|también|tambien|y)\s+/i))
-  .map(x=>x.trim().replace(/^(?:y|luego|después|despues|también|tambien)\s+/i,'').trim())
-  .filter(Boolean);
- return parts.length?parts:[text];
-}
-function isKnownOrder(raw){
- let q=normQ(raw||'').trim(); if(!q)return false;
- if(typeof findRoutine==='function'&&findRoutine(raw))return true;
- if(findLearned(raw))return true;
- if(parseAction(raw))return true;
- return /(hola|buenas|como estas|que tal|me escuchas|me estas escuchando|estas ahi|estas despierta|gracias|quien eres|que hora|hora es|dime la hora|la hora|que dia|fecha|clima|karla|lupe|geraldine|pedido|entrega|pendiente|facebook|deuda|venta|finanza|ganancia|dinero|caja|material|disponible|comprar|alcanza|reparto|reinversion|por cobrar|por pagar|filamento|stock|rollo|precio|cuesta|makerworld|youtube|catalogo|queen|polymarch|michael|jackson|pausa|play|reproduce|reanuda|continua|enciende|prende|apaga la musica|para la musica|siguiente|salta|brinca|anterior|regresa|musica|cancion|volumen|mute|silencio|bloquea|pantalla|chiste|recordatorio|recuerdame|dile a muse|avisale a muse|ayuda|idea|llavero|esfera|kaly|abre|abrir|cansado|adios)/.test(q)
-  || /-?\d+(?:\.\d+)?\s*(\+|-|x|por|\*|\/)\s*-?\d+/.test(q);
-}
-async function museReplyMulti(raw){
- let parts=splitOrders(raw);
- if(parts.length<2)return museReply(raw);
- let known=parts.filter(isKnownOrder);
- if(!known.length)return museReply(raw);
- let done=[],unknown=[];
- for(let part of parts){
-  if(!isKnownOrder(part)){unknown.push(part);continue;}
-  let reply=await museReplyKnown(part);
-  if(/^No sé qué es eso todavía/.test(reply)){unknown.push(part);continue;}
-  done.push(reply);
-  await new Promise(r=>setTimeout(r,350));
- }
- let out='Listo, Gerry, hice '+done.length+(done.length===1?' orden':' órdenes')+':\n'+done.map((r,i)=>(i+1)+'. '+r).join('\n');
- if(unknown.length){
-  pendingTeach={phrase:unknown[0]};
-  out+='\nNo sé qué es “'+unknown[0]+'” todavía. ¿Qué quieres que haga cuando me digas eso? Enséñame y lo guardo.';
-  if(unknown.length>1)out+='\nTambién quedaron sin hacer: '+unknown.slice(1).join(', ')+'.';
- }
- return out;
-}
-
-async function askMuse(text){
- if(voiceBusy){perfLog('ocupada','una sola respuesta, ignoro otra frase');return 'ocupada';}
- voiceBusy=true;voiceBusySince=Date.now();
- try{return await askMuseInner(text);}finally{voiceBusy=false;pendingAsk=null;}
-}
-async function askMuseInner(text){
- addMsg(text,'me');if(!isEchoTranscript(text))learn(text);setMuseState('Va, Gerry');voiceLog('Va, Gerry.');
- let reply='';
- try{
-  reply=await withTimeout(museReplyMulti(text),9000,'Aquí estoy, Gerry. Dime otra vez o pídeme un comando y te lo hago.');
- }catch(e){reply='Aquí estoy, Gerry. Algo se trabó, pero ya me reinicié. Dime otra vez.';voiceLog('Error al responder; escucha reiniciada.');}
- if(!reply)reply='Aquí estoy, Gerry. Dime.';
- museContext.last=reply;if(/pedido|karla|lupe|geraldine/.test(normQ(text)))museContext.topic='tus pedidos';else if(/material|comprar|disponible/.test(normQ(text)))museContext.topic='comprar material';else if(/venta|finanza|dinero/.test(normQ(text)))museContext.topic='tus ventas';else if(/musica|queen|spotify/.test(normQ(text)))museContext.topic='la música';else if(/cotiz/.test(normQ(text)))museContext.topic='la cotización';
- addMsg(reply,'muse');progressCards();
- try{await withTimeout(speak(reply),15000,false);}catch(e){}
- if(Date.now()>=echoMuteUntil)resetListeningState('Listo, Gerry.');
- return reply;}
-function sendChat(){let v=chatInput.value.trim();if(!v)return;chatInput.value='';askMuse(v);}
-// ===== Activación por voz + destinatario v4.4 =====
-let wakeRecognition=null,conversationMode=false,conversationTimer=null,pendingAddressee=null,wakeRestartTimer=null;
-function wakeConfig(){
- config.wakeWord={enabled:false};
- config.addresseePatterns=Array.isArray(config.addresseePatterns)?config.addresseePatterns:[];
- return config.wakeWord;
-}
-function renderWakeSettings(){
- wakeConfig();
- let el=document.getElementById('wakeState');
- if(el&&!conversationMode)el.textContent='Sin escucha continua. Tócame para hablar.';
- renderAddresseePatterns();
-}
-function renderAddresseePatterns(){
- wakeConfig();let el=document.getElementById('addresseePatterns');if(!el)return;
- el.innerHTML=config.addresseePatterns.length?config.addresseePatterns.map((p,i)=>
-  '<div class="item">“'+esc(p.phrase)+'” → sí es para Muse<div class="muted">Aprendido: '+esc(p.createdAt?new Date(p.createdAt).toLocaleString('es-MX'):'sin fecha')+'</div><button onclick="deleteAddresseePattern('+i+')">Borrar</button></div>').join('')
-  :'Todavía ningún patrón aprendido. Si algo es ambiguo, te pregunto breve.';
-}
-function deleteAddresseePattern(i,force){
- wakeConfig();let p=config.addresseePatterns[i];if(!p)return;
- if(!force&&typeof confirm==='function'&&!confirm('¿Borrar el patrón “'+p.phrase+'”?'))return;
- config.addresseePatterns.splice(i,1);saveConfig();renderAddresseePatterns();logAction('Patrón de destinatario borrado');
-}
-function learnAddresseePattern(phrase){
- wakeConfig();let clean=String(phrase||'').trim();if(!clean||isEchoTranscript(clean))return;
- if(!config.addresseePatterns.some(p=>normQ(p.phrase)===normQ(clean))){
-  config.addresseePatterns.push({phrase:clean,createdAt:new Date().toISOString(),origin:'automática'});
-  saveConfig();renderAddresseePatterns();
- }
-}
-function mentionsMuse(raw){
- let q=normQ(raw||'').replace(/[¿?¡!.,;:]+/g,' ').replace(/\s+/g,' ').trim();
- return /(^|\s)(muse|mius|mus)(\s|$)/.test(q);
-}
-function isWakePhrase(raw){
- let q=normQ(raw||'').replace(/[¿?¡!.,;:]+/g,' ').replace(/\s+/g,' ').trim();
- if(mentionsMuse(raw)&&/(estas ahi|estas despierta|despierta|me escuchas|me estas escuchando|te estoy hablando|te hablo a ti|hola|oye|escuchame)/.test(q))return true;
- return /(^|\b)(oye muse|muse estas ahi|muse estas despierta|muse despierta|muse me escuchas|muse hola)(\b|$)/.test(q);
-}
-function stripWake(raw){
- let text=String(raw||'').trim();
- let m=text.match(/\bmuse\b[\s,;:¿?]*/i);
- if(m)return text.slice(m.index+m[0].length).trim();
- return text.replace(/^\s*(oye\s+)?(mius|mus)\b[\s,;:¿?]*/i,'').trim();
-}
-function isExitConversation(raw){
- let q=normQ(raw||'').replace(/[¿?¡!.,;:]+/g,' ').replace(/\s+/g,' ').trim();
- return /^(silencio|cancela|cancelalo|ya duermete|duermete|ya vete a dormir|hasta luego muse|adios muse|eso es todo|ya gracias muse)$/.test(q);
-}
-function classifyAddressee(raw,opts){
- opts=opts||{};let text=String(raw||'').trim();let q=normQ(text).trim();
- if(!q)return {respond:false,confidence:0,reason:'silencio'};
- if(mentionsMuse(text))return {respond:true,confidence:1,reason:isWakePhrase(text)?'activación':'dice Muse',command:stripWake(text)};
- if(opts.manual||opts.touch||opts.source==='manual')return {respond:true,confidence:1,reason:'toque manual de Gerry',command:text};
- if(opts.conversationMode||opts.source==='conversation')return {respond:true,confidence:0.98,reason:'conversación tras toque',command:text};
- if(/(te estoy hablando a ti|te hablo a ti|me estas escuchando|me escuchas|estas ahi|estas despierta|escuchame|oye muse)/.test(q))return {respond:true,confidence:0.97,reason:'habla directo a Muse',command:text};
- wakeConfig();
- if(config.addresseePatterns.some(p=>q===normQ(p.phrase)||(' '+q+' ').includes(' '+normQ(p.phrase)+' ')))
-  return {respond:true,confidence:0.92,reason:'patrón aprendido de Gerry'};
- if(/(estoy en llamada|en llamada|te llamo luego|hablando por telefono|con mi esposa|con mi novia|con geraldine|oye amor|amor escucha|oye mama|oye papa|oye karla|oye lupe)/.test(q))
-  return {respond:false,confidence:0.9,reason:'conversación con otra persona'};
- if(opts.conversationMode)return {respond:true,confidence:0.9,reason:'pregunta directa tras activación'};
- let clear=false;
- try{clear=!!(findRoutine(text)||findLearned(text)||parseAction(text)||isKnownOrder(text));}catch(e){}
- if(clear)return {respond:true,confidence:0.88,reason:'comando claro al deck'};
- if(/^(pedidos|ventas|filamento|cotiza|pon|pausa|apaga|enciende|sube|baja|abre|bloquea|dile a muse|recuerdame)\b/.test(q))
-  return {respond:true,confidence:0.82,reason:'orden al deck'};
- if(isConversational(text))return {respond:false,confidence:0.45,reason:'ambiguo',ambiguous:true};
- return {respond:false,confidence:0.75,reason:'sin destinatario'};
-}
-function setConversationMode(on,quiet){
- conversationMode=!!on;clearTimeout(conversationTimer);
- let el=document.getElementById('wakeState');
- if(conversationMode){
-  setMuseAnim('listening');setMuseState('Dime, Gerry');
-  if(el)el.textContent='Dime una frase, Gerry. Respondo y termino.';
-  conversationTimer=setTimeout(()=>{exitConversation('silencio');},45000);
- }else if(el&&!quiet){
-  el.textContent='Sin escucha continua. Tócame para hablar.';
- }
- return conversationMode;
-}
-function exitConversation(reason){
- setConversationMode(false,true);pendingAddressee=null;
- let el=document.getElementById('wakeState');
- if(el)el.textContent='Sin escucha continua. Tócame para hablar.';
- setMuseAnim('sitting');if(!speaking)setMuseState('Tócame para hablar');
- return reason||'salir';
-}
-async function handleVoicePhrase(text,source){
- let clean=String(text||'').trim();if(!clean)return null;
- if(source!=='manual'&&source!=='conversation'){voiceLog('Sin escucha continua: tócame para hablar.');return null;}
- if(source!=='manual'&&isEchoTranscript(clean)){perfLog('eco ignorado',clean);voiceLog('Eco ignorado: era mi propia voz, Gerry.');return 'eco-ignorado';}
- let vkey=normQ(clean).replace(/[^a-z0-9 ]/g,'').trim(),now=Date.now();
- if(vkey&&vkey===lastVoiceKey&&now-lastVoiceAt<4000){perfLog('dedupe voz',clean);return 'duplicado';}
- lastVoiceKey=vkey;lastVoiceAt=now;
- if(pendingAddressee&&mentionsMuse(clean)){pendingAddressee=null;}
- if(pendingAddressee){
-  let q=normQ(clean);
-  if(/^(si|sí|si a ti|a ti|contigo|es para ti|te hablo a ti)\b/.test(q)){
-   let phrase=pendingAddressee;pendingAddressee=null;learnAddresseePattern(phrase);
-   setConversationMode(true);await askMuse(phrase);return 'aprendido';
-  }
-  if(/^(no|no a ti|no es para ti|con otra persona)\b/.test(q)){
-   pendingAddressee=null;exitConversation('no-era-para-mi');return 'ignorado';
-  }
- }
- if((conversationMode||source==='manual')&&isExitConversation(clean)){
-  addMsg(clean,'me');let reply='Va, me duermo. Aquí sigo, Gerry.';
-  addMsg(reply,'muse');await speak(reply);exitConversation('orden');return reply;
- }
- if(isWakePhrase(clean)){
-  let command=stripWake(clean);
-  command=command.replace(/^(estas ahi|estás ahí|estas despierta|estás despierta|despierta|me escuchas|hola)[\s,;:¿?]*/i,'').trim();
-  setConversationMode(true);museWave();
-  let reply='Aquí estoy, Gerry.';
-  addMsg(clean,'me');addMsg(reply,'muse');await speak(reply);
-  if(command&&normQ(command)!==normQ(clean))await askMuse(command);
-  exitConversation('una frase por toque');
-  return reply;
- }
- let cls=classifyAddressee(clean,{conversationMode:conversationMode&&source==='conversation',manual:source==='manual',touch:source==='manual',source:source});
- if(!cls.respond){
-  if(cls.ambiguous&&source!=='wake'){
-   pendingAddressee=clean;setConversationMode(true);
-   let reply='¿Me hablas a mí, Gerry?';
-   addMsg(reply,'muse');await speak(reply);conversationMode=false;setMuseState('Tócame para hablar');return reply;
-  }
-  voiceLog('Ignorado: '+cls.reason);
-  return null;
- }
- setConversationMode(true);
- voiceLog('Va, Gerry.');
- try{await askMuse(cls.command||clean);}catch(e){resetListeningState('Listo, Gerry.');}
- exitConversation('una respuesta por toque');
- return cls;
-}
-function recognitionCtor(){return window.SpeechRecognition||window.webkitSpeechRecognition;}
-let nativePartialTimer=null;
-window.onNativeSpeechStatus=function(status,mode){
- if(status==='escuchando'&&mode!=='wake'){setMuseAnim('listening');setMuseState('Dime, Gerry');voiceLog('Dime, Gerry.');}
-};
-window.onNativeSpeechPermission=function(granted){
- voiceLog(granted?'Permiso de micrófono concedido, Gerry.':'Falta permiso de micrófono. Concédelo en ajustes de Gerry Deck.');
-};
-window.onNativeSpeechError=function(error,mode){
- if(error==='sin_permiso_microfono'){clearPendingPartial();recognition=null;listeningSince=0;voiceLog('Falta permiso de micrófono. Toca Pedir permiso o concédelo en ajustes de Gerry Deck.');resetListeningState('Falta permiso de micrófono, Gerry.');return;}
- if(mode==='wake')return;
- if(lastPartialText&&finalizePartial('error nativo '+error))return;
- recognition=null;listeningSince=0;perfLog('error escucha',error||mode);
- if(mode==='conversation'&&conversationMode){voiceLog('No te oí bien, Gerry. Tócame y dime otra vez.');exitConversation('error');}
- else resetListeningState('No te oí bien, Gerry. Tócame y dime otra vez.');
-};
-window.onNativeSpeechResult=function(text,mode,partial){
- text=String(text||'').trim();if(!text||mode==='wake')return;if(isEchoTranscript(text)){perfLog('eco ignorado',text);return;}if(speaking||voiceBusy)return;
- if(partial){schedulePartialFinalize(text,mode);return;}
- clearPendingPartial();stopRecognitionOnly();voiceLog(text);handleVoicePhrase(text,mode);
-};
-function startRecognition(mode){
- if(mode==='wake')return null;
- if(ttsActive||speaking||Date.now()<echoMuteUntil){voiceLog('Hablando, Gerry. Pauso la escucha para no oírme sola.');return null;}
- if(window.MuseSpeech&&MuseSpeech.start){
-  try{if(MuseSpeech.hasPermission&&!MuseSpeech.hasPermission())MuseSpeech.requestPermission();}catch(e){}
-  let rec={native:true,mode:mode,stop:function(){try{MuseSpeech.stop()}catch(e){}}};
-  try{
-   MuseSpeech.start(mode,false);listeningSince=Date.now();listeningDeadline=listeningSince+LISTEN_MAX_MS;noteListeningActivity();
-   setMuseAnim('listening');setMuseState('Dime, Gerry');
-   voiceLog('Dime, Gerry.');
-   return rec;
-  }catch(e){voiceLog('No pude iniciar escucha nativa; pruebo respaldo del navegador.');}
- }
- try{if(window.MuseCamera&&window.MuseCamera.requestMicPermission)window.MuseCamera.requestMicPermission();}catch(e){}
- const SR=recognitionCtor();
- if(!SR){
-  let el=document.getElementById('wakeState');
-  if(el)el.textContent='Este teléfono no permite voz aquí. Tócame o escríbeme.';
-  if(mode==='manual'){addMsg('Este navegador no permite reconocimiento de voz aquí. Escríbeme y te respondo en texto y voz.','muse');speak('Escríbeme y te respondo, Gerry.');}
-  return null;
- }
- let rec=new SR();rec.lang='es-MX';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=3;
- rec.onstart=()=>{listeningSince=Date.now();listeningDeadline=listeningSince+LISTEN_MAX_MS;noteListeningActivity();setMuseAnim('listening');setMuseState('Dime, Gerry');};
- rec.onresult=e=>{
-  let result=e.results&&e.results[e.results.length-1];let alts=[];try{for(let i=0;i<result.length;i++)alts.push(result[i].transcript);}catch(_){} let text=(alts.find(a=>mentionsMuse(a))||alts[0]||'').trim(); if(!text)return; if(isEchoTranscript(text)){perfLog('eco ignorado',text);return;}
-  if(result&&result.isFinal){clearPendingPartial();stopRecognitionOnly();voiceLog(text);handleVoicePhrase(text,mode);}
-  else schedulePartialFinalize(text,mode);
- };
- rec.onerror=e=>{
-   if(lastPartialText&&finalizePartial('error navegador'))return;
-   if(recognition===rec)recognition=null;listeningSince=0;perfLog('error escucha',(e&&e.error)||mode);
-   if(mode==='conversation'&&conversationMode)exitConversation('error');
-   else if(!speaking)resetListeningState('No te oí bien, Gerry. Tócame y dime otra vez.');
- };
- rec.onend=()=>{
-  if(lastPartialText&&finalizePartial('fin reconocimiento'))return;
-  if(recognition===rec){recognition=null;listeningSince=0;if(!speaking&&!voiceBusy)resetListeningState('Tócame para hablar');}
- };
- try{rec.start();}catch(e){return null;}
- return rec;
-}
-function startWakeListening(){
- stopWakeListening();renderWakeSettings();return null;
-}
-function stopWakeListening(){
- clearTimeout(wakeRestartTimer);
- if(wakeRecognition){try{wakeRecognition.stop();}catch(e){}wakeRecognition=null;}
-}
-function listenConversation(){
- if(!conversationMode||speaking||ttsActive||Date.now()<echoMuteUntil||recognition)return null;
- recognition=startRecognition('conversation');
- return recognition;
-}
-function setWakeEnabled(on){
- wakeConfig().enabled=false;stopWakeListening();saveConfig();renderWakeSettings();
- return false;
-}
-function listen(){
- stopWakeListening();echoMuteUntil=0;setConversationMode(true);
- recognition=startRecognition('manual');
-}
-function museTap(){
- if(typeof museWave==='function')museWave();
- if(speaking||recognition){stopVoice();exitConversation('toque');logAction('Voz interrumpida');return;}
- goPage(3);listen();
-}
-renderWakeSettings();
-setTimeout(()=>{checkStorageStatus(false);if(!SIM&&voiceEngine()==='kokoro')agent('/tts/prewarm',null,8000).then(r=>{let el=document.getElementById('kokoroState');if(el&&r)el.textContent=r.ok?'Kokoro ef_dora precalentado y frases comunes en caché.':'Kokoro no precalentó: '+((r.status&&r.status.error)||'revisa E:\\GerryDeck\\kokoro');});},2500);
-setInterval(()=>checkStorageStatus(false),120000);
-addMsg('Hola, Gerry. Tócame o dime: cotiza llavero 40 gramos 1 hora, pedidos, ventas o pon Queen.','muse');
-
-// ===== Cámara frontal remota v3.2 (sin imagen en el deck) =====
+// ===== Cámara frontal remota (sin imagen en el deck) =====
 const CAMERA_ID_KEY='gerryDeckCameraPeerId';
 const CAMERA_ON_KEY='gerryDeckCameraEnabled';
 let camEnabled=false;
@@ -2514,7 +902,7 @@ function kioskHome(){try{if(window.MuseKiosk&&window.MuseKiosk.openHomeSettings)
 function kioskBattery(){try{if(window.MuseKiosk&&window.MuseKiosk.requestBatteryExemption)window.MuseKiosk.requestBatteryExemption();}catch(e){}}
 renderKiosk();
 
-applyTheme();applyLabels();paintVol();renderLearned();renderRoutines();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}
+applyTheme();applyLabels();paintVol();{let pg=new URLSearchParams(location.search).get('page');if(pg)goPage(+pg);}
 
 // ===== Bambu Lab v4.9: guardadas visibles + barra fija arriba =====
 let bambuPrinters=[];let bambuLastStatus=[];let bambuDiagByKey={};let bambuPollBusy=false;
@@ -2720,36 +1108,6 @@ async function saveBambuConfig(){
 }
 loadBambuConfig().then(()=>loadBambuStatus(false));setInterval(()=>loadBambuStatus(false),20000);setInterval(()=>loadBambuConfig(true),15000);
 
-window.__deck={recordDeckError,getDeckErrors:()=>{try{return JSON.parse(localStorage.getItem('gerryDeckErrores')||'[]')}catch(e){return[]}},testVoice,playTestTone,voiceDiagDetails,playKokoroAudio,realWords,getListeningDeadline:()=>listeningDeadline,LISTEN_MAX_MS,setVoiceDiag,nativeTtsStatus,ensureVoiceVolume,unlockAudio,speakFallback,isEchoTranscript,beginTts,endTts,setVoiceVolume,getEchoMuteUntil:()=>echoMuteUntil,getLastMuseSpoken:()=>lastMuseSpoken,idlePaused,resetIdle,stopSpeaking,getVoicePerfLog:()=>voicePerfLog,getVoiceBusy:()=>voiceBusy,getLastPartial:()=>({text:lastPartialText,mode:lastPartialMode,at:lastPartialAt}),getRecognition:()=>recognition,finalizePartial,schedulePartialFinalize,clearPendingPartial,renderBambuStatus,renderHomePrinters,renderPrintersPage,renderBambuSavedList,formatBambuRemaining,bambuActive,bambuDiagText,renderBambuDiag,testBambuPrinter,testAllBambuPrinters,loadBambuStatus,saveBambuConfig,addBambuPrinter,removeBambuPrinter,getBambuPrinters:()=>bambuPrinters,getBambuLastStatus:()=>bambuLastStatus,mentionsMuse,withTimeout,resetListeningState,checkStorageStatus,saveDeckMemory,deckMemoryPayload,isWakePhrase,classifyAddressee,handleVoicePhrase,setWakeEnabled,startWakeListening,listenConversation,exitConversation,deleteAddresseePattern,learnAddresseePattern,getConversationMode:()=>conversationMode,speakKokoro,checkKokoroStatus,setVoiceEngine,renderVoiceEngine,speechChunks,ollamaReply,checkOllamaStatus,testOllama,setOllamaEnabled,setOllamaModel,renderOllamaSettings,isConversational,ollamaContext,getOllamaHistory:()=>ollamaHistory,gcFinance,assistantReply,deleteAutomatic,applyConfig,mergeLearned,originLabel,isCancelPhrase,cancelPending,getPendingTeach:()=>pendingTeach,getPendingQuote:()=>pendingQuote,renderKioskStatus,setKioskEnabled,kioskEnabled,renderKiosk,cameraPeerId,cameraCallAllowed,setCameraEnabled,requestCameraPermission,renderCameraPermission,cameraPermissionGranted,openCameraAppSettings,copyCameraCode,regenerateCameraCode,renderCameraSettings,getCameraEnabled:()=>camEnabled,cameraReady,startCameraPeer,startCameraFallback,stopCameraFallback,cameraFallbackKeys,museIdleTick,setMuseAnim,museWave,sendToMuse,bridgeMessage,checkForUpdate,DECK_VERSION,inferRoutineReply,spotifyEnsurePlay,spotifyEnsurePause,seedRoutines,findRoutine,executeRoutine,routineReply,runRoutineBackground,renderRoutines,saveRoutine,editRoutine,deleteRoutine,testRoutine,addRoutineAction,moveRoutineAction,removeRoutineAction,newRoutine,DEFAULT_ROUTINES,isNightHour,showScreensaver,hideScreensaver,playQueueItem,loadQueue,spotifyPlay,spotifyPause,seedDefaultCommands,DEFAULT_LEARNED,splitOrders,museReplyMulti,parseAction,executeAction,findLearned,deleteLearned,renderLearned,calcQuote,parseQuote,tryQuote,quoteFromForm,goPage,setVolume,setShowLabels,iconFor,museReply,speak,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,askMuse,showPhoto,toggleWidget,stopVoice,pickVoice};
+window.__deck={recordDeckError,getDeckErrors:()=>{try{return JSON.parse(localStorage.getItem('gerryDeckErrores')||'[]')}catch(e){return[]}},idlePaused,resetIdle,renderBambuStatus,renderHomePrinters,renderPrintersPage,renderBambuSavedList,formatBambuRemaining,bambuActive,bambuDiagText,renderBambuDiag,testBambuPrinter,testAllBambuPrinters,loadBambuStatus,saveBambuConfig,addBambuPrinter,removeBambuPrinter,getBambuPrinters:()=>bambuPrinters,getBambuLastStatus:()=>bambuLastStatus,applyConfig,renderKioskStatus,setKioskEnabled,kioskEnabled,renderKiosk,cameraPeerId,cameraCallAllowed,setCameraEnabled,requestCameraPermission,renderCameraPermission,cameraPermissionGranted,openCameraAppSettings,copyCameraCode,regenerateCameraCode,renderCameraSettings,getCameraEnabled:()=>camEnabled,cameraReady,startCameraPeer,startCameraFallback,stopCameraFallback,cameraFallbackKeys,checkForUpdate,DECK_VERSION,spotifyEnsurePlay,spotifyEnsurePause,isNightHour,showScreensaver,hideScreensaver,playQueueItem,loadQueue,spotifyPlay,spotifyPause,goPage,setVolume,setShowLabels,iconFor,setTheme,addShortcut,openShortcut,control,volume,spotifyCtl,playArtist,showPhoto,toggleWidget};
 
-// ===== Extensible: herramientas, comandos, preferencias aprendidas, proactividad =====
-config.learned=config.learned||{frequent:{},lastPage:0,voice:true};
-const TOOLS={
- control_pc:{desc:'Bloquear, pantalla, mute, volumen',perm:'whitelist',critical:['shutdown','restart'],run:a=>control(a)},
- spotify:{desc:'Play/pausa/siguiente/anterior/buscar en laptop',perm:'whitelist',run:a=>spotifyCtl(a)},
- datos_gc:{desc:'Pedidos, filamento, ventas, finanzas',perm:'read',run:()=>loadGC()},
- accesos:{desc:'Abrir URL/app en PC',perm:'whitelist',run:i=>openShortcut(i)},
- fotos:{desc:'Porta retrato carpeta PC',perm:'read',run:()=>showPhoto()},
- recordatorios:{desc:'Checklist/nota local',perm:'local',run:t=>{config.checklist.push(t);saveConfig();renderCheck();}},
- tema:{desc:'Personalizar colores/radio/widgets',perm:'local',run:c=>setTheme(c)}
-};
-const COMMANDS=[];
-function registerCommand(pattern,tool,handler){COMMANDS.push({pattern,tool,handler});}
-registerCommand(/pedido/i,'datos_gc',()=>museReply('pedidos'));
-registerCommand(/venta|finanza|ganancia/i,'datos_gc',()=>museReply('ventas'));
-registerCommand(/filamento|stock/i,'datos_gc',()=>museReply('filamento'));
-registerCommand(/queen|polymarch|música|musica/i,'spotify',q=>museReply(q));
-registerCommand(/bloquea/i,'control_pc',()=>museReply('bloquea'));
-registerCommand(/recuérdame|recuerdame|recordatorio/i,'recordatorios',q=>{TOOLS.recordatorios.run(q);return 'Listo, te lo dejé en tu checklist del deck.';});
-function learn(q){let k=q.toLowerCase().split(' ')[0];config.learned.frequent[k]=(config.learned.frequent[k]||0)+1;saveConfig();}
-function proactive(){
- let tips=[];
- if(GC){let low=GC.filamento.slice(1).map(r=>[r[0],parseFloat(r[4])]).filter(x=>x[1]<=150);
-  if(low.length)tips.push('Filamento bajo: '+low.map(x=>x[0]+' '+Math.round(x[1])+'g').join(', ')+'. Conviene pedir rollo.');
-  let pend=GC.pedidos.slice(1).filter(r=>/pendiente|imprimiendo/i.test(r[10]||''));
-  if(pend.length)tips.push('Pedidos en curso: '+pend.map(r=>r[3]+' ('+r[10]+')').join(', ')+'. Karla entrega 16 dic, faltan fotos.');
-  let t=window.__gcTotals||{};if(t.neta<0)tips.push('Utilidad neta en rojo $'+Math.round(t.neta)+', hay $94.24 de Facebook por pagar. Al cobrar pedidos se recupera.');}
- return tips;}
-setTimeout(()=>{proactive().forEach(t=>addMsg('💡 '+t,'muse'));},2500);
-window.__deck.tools=TOOLS;window.__deck.commands=COMMANDS;window.__deck.proactive=proactive;window.__deck.learn=learn;
 </script></body></html>
