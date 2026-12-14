@@ -49,13 +49,44 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     inner class MuseCamera {
         @JavascriptInterface fun requestPermission() {
             runOnUiThread {
-                if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                    notifyCameraPermission(true)
+                } else {
                     requestPermissions(arrayOf(Manifest.permission.CAMERA), 2)
                 }
             }
         }
         @JavascriptInterface fun hasPermission(): Boolean =
             checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+        @JavascriptInterface fun openAppSettings() {
+            runOnUiThread {
+                try {
+                    val i = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + packageName))
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    startActivity(i)
+                } catch (e: Exception) {
+                    try { startActivity(Intent(Settings.ACTION_SETTINGS)) } catch (_: Exception) { }
+                }
+            }
+        }
+    }
+
+    private fun notifyCameraPermission(granted: Boolean) {
+        runOnUiThread {
+            try {
+                if (::web.isInitialized) {
+                    web.evaluateJavascript("window.onCameraPermissionResult && window.onCameraPermissionResult($granted)", null)
+                }
+            } catch (e: Exception) { }
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 2) {
+            val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+            notifyCameraPermission(granted)
+        }
     }
 
     inner class MuseKiosk {
@@ -81,7 +112,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         @JavascriptInterface fun status(): String {
             val o = JSONObject()
             try {
-                o.put("version", "3.6")
+                o.put("version", "3.7")
                 o.put("enabled", KioskPrefs.enabled(this@MainActivity))
                 o.put("service", DeckLauncher.serviceRunning)
                 val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
@@ -227,7 +258,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     // Cámara/micrófono solo para la página local del deck servida por el agente.
                     val origin = request.origin?.toString() ?: ""
                     if (origin.startsWith("http://127.0.0.1:8766")) {
-                        request.grant(request.resources)
+                        val allowed = request.resources.filter { res ->
+                            when (res) {
+                                PermissionRequest.RESOURCE_VIDEO_CAPTURE ->
+                                    checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+                                PermissionRequest.RESOURCE_AUDIO_CAPTURE ->
+                                    checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+                                else -> false
+                            }
+                        }.toTypedArray()
+                        if (allowed.isNotEmpty()) request.grant(allowed) else request.deny()
                     } else {
                         request.deny()
                     }
