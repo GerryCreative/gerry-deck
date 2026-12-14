@@ -140,3 +140,5 @@ Simulación test_deck.js: 49/49 PASS. Pausa+bloquea, Queen+volumen80+MakerWorld,
 - [x] Si Kokoro nativo no arranca, intenta WebAudio y luego Android/navegador; cada respaldo debe confirmar inicio.
 - [x] Diagnóstico visible: motor real, ruta, volumen de voz, volumen media, inicio/fin y error exacto.
 - [ ] Probar en cel real: Probar voz se oye por altavoz y el diagnóstico dice inicio confirmado.
+
+- v5.8: voz simple tocar-una frase-responde-termina; fondo Bambu/now-playing silencioso sin encimar; registro errores E:\GerryDeck\memoria\errores-deck.json. Sim 305/305.
