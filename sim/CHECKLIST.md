@@ -102,3 +102,8 @@ Simulación test_deck.js: 49/49 PASS. Pausa+bloquea, Queen+volumen80+MakerWorld,
 - Accesos/Impresoras dos paneles completos con snap; al deslizar cambia completo y accesos quedan ocultos.
 - Si imprime, Impresoras principal automática.
 - Simulación 274/274 PASS.
+
+## v5.2 voz solo al tocar
+- [x] Sin palabras de activación ni escucha continua wake.
+- [x] Muse solo escucha tras toque; conversación Ollama/voz/destinatario se mantiene tras toque.
+- [x] Frases/parciales wake sin toque se ignoran.
