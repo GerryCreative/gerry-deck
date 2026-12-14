@@ -77,7 +77,7 @@ eval(js);
  let delIdx=items.find(m=>m[1]==='modo prueba xyz');
  window.__deck.deleteLearned(+delIdx[2]);
  checks.push(['borrar aprendido',!learnedList.innerHTML.includes('modo prueba xyz')]);
- checks.push(['version v3.2 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v3.2</b>')]);
+ checks.push(['version v3.4 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v3.4</b>')]);
  checks.push(['now-playing parse playing numerico',html.includes('d.status==4')&&html.includes('setInterval(loadNowPlaying,2500)')]);
  let agentPs=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/agent/agent.ps1','utf8');
  checks.push(['agente enumera sesiones Spotify playing',agentPs.includes('GetSessions()')&&agentPs.includes('PlaybackStatus -eq 4')&&agentPs.includes('Await-WinRT')]);
@@ -232,6 +232,19 @@ eval(js);
  let mainKt=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/android/app/src/main/java/mx/gerrycreative/deck/MainActivity.kt','utf8');
  checks.push(['v3.2 android permiso camara',manifest.includes('android.permission.CAMERA')&&mainKt.includes('MuseCamera')&&mainKt.includes('requestPermissions(arrayOf(Manifest.permission.CAMERA), 2)')]);
  checks.push(['v3.2 android webchrome solo local',mainKt.includes('origin.startsWith("http://127.0.0.1:8766")')&&mainKt.includes('request.deny()')]);
+
+ // v3.4 modo anclado / kiosk
+ checks.push(['v3.4 kiosk toggle personalizar',html.includes('id="kioskToggle"')&&html.includes('Deck anclado (kiosk)')&&html.includes('PhoneBox no se desinstala')]);
+ checks.push(['v3.4 kiosk default activado sim',window.__deck.kioskEnabled()===true]);
+ checks.push(['v3.4 kiosk desactivar y reactivar',window.__deck.setKioskEnabled(false)===false&&window.__deck.kioskEnabled()===false&&window.__deck.setKioskEnabled(true)===true]);
+ let kioskKt=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/android/app/src/main/java/mx/gerrycreative/deck/Kiosk.kt','utf8');
+ checks.push(['v3.4 foreground service sticky watchdog',kioskKt.includes('DeckForegroundService')&&kioskKt.includes('START_STICKY')&&kioskKt.includes('postDelayed(this, 5000)')&&kioskKt.includes('startForeground(41')]);
+ checks.push(['v3.4 boot autostart',kioskKt.includes('BootReceiver')&&kioskKt.includes('ACTION_BOOT_COMPLETED')&&manifest.includes('RECEIVE_BOOT_COMPLETED')]);
+ checks.push(['v3.4 relanza si otra app al frente',kioskKt.includes('activityForeground')&&kioskKt.includes('FLAG_ACTIVITY_REORDER_TO_FRONT')&&kioskKt.includes('setFullScreenIntent')]);
+ checks.push(['v3.4 vuelve tras desbloqueo',kioskKt.includes('ACTION_USER_PRESENT')&&kioskKt.includes('ACTION_SCREEN_ON')]);
+ checks.push(['v3.4 manifest fgs specialUse home',manifest.includes('foregroundServiceType="specialUse"')&&manifest.includes('android.intent.category.HOME')&&manifest.includes('USE_FULL_SCREEN_INTENT')]);
+ checks.push(['v3.4 lock task pinning sin device owner',mainKt.includes('startLockTask()')&&mainKt.includes('LOCK_TASK_MODE_NONE')&&mainKt.includes('MuseKiosk')]);
+ checks.push(['v3.4 pantalla encendida',mainKt.includes('FLAG_KEEP_SCREEN_ON')&&kioskKt.includes('PARTIAL_WAKE_LOCK')]);
  console.log(checks.map(c=>(c[1]?'PASS ':'FAIL ')+c[0]).join('\n'));
  console.log('TOTAL',checks.filter(c=>c[1]).length+'/'+checks.length);
 process.exit(0);})();
