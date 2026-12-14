@@ -151,3 +151,11 @@ Simulación test_deck.js: 49/49 PASS. Pausa+bloquea, Queen+volumen80+MakerWorld,
 - [x] Fotos precargadas independientes del agente.
 - [x] Error congelamiento-agente registrado para E:\\GerryDeck\\memoria\\errores-deck.json.
 - [ ] Probar en cel/PC reales: hablar con música sonando, widget Spotify y fotos sin trabarse.
+
+## v6.0 fluidez al pensar
+- [x] Local instantáneo con datos GC en caché; no espera red para responder.
+- [x] Ollama corto y caliente: contexto breve, historial 4, num_predict 80, keep_alive 30m, precalentado al cargar, timeout 8-9 s.
+- [x] Sin mensajes en pantalla de tardó/escuchando/pensando; estados Dime/Va/Listo/Tócame.
+- [x] Una frase por toque, responde y termina.
+- [x] Error fluidez-pensar registrado para E:\GerryDeck\memoria\errores-deck.json.
+- [ ] Probar en cel/PC reales: preguntar por voz y que responda rápido lo preguntado.

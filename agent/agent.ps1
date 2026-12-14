@@ -1,5 +1,5 @@
 param([switch]$Worker)
-# Gerry Deck Agent v5.9 concurrente — solo 127.0.0.1, whitelist, sin puertos publicos
+# Gerry Deck Agent v6.0 concurrente — solo 127.0.0.1, whitelist, sin puertos publicos
 $script:DeckAgentPath=$MyInvocation.MyCommand.Path
 $ErrorActionPreference='SilentlyContinue'
 $root=Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -172,15 +172,15 @@ function Invoke-OllamaChat($obj){
  $messages=@()
  $context=[string]$obj.context
  if($context){$messages+=@{role='system';content=$context}}
- foreach($m in @($obj.messages | Select-Object -Last 12)){
+ foreach($m in @($obj.messages | Select-Object -Last 4)){
   $role=[string]$m.role;if($role -notin @('user','assistant','system')){$role='user'}
-  $content=[string]$m.content;if($content.Length -gt 4000){$content=$content.Substring(0,4000)}
+  $content=[string]$m.content;if($content.Length -gt 1200){$content=$content.Substring(0,1200)}
   if($content){$messages+=@{role=$role;content=$content}}
  }
  if($messages.Count -eq 0){return @{ok=$false;model=$model;error='sin_mensaje'}}
- $payload=@{model=$model;messages=$messages;stream=$false;options=@{temperature=0.7;num_predict=160}} | ConvertTo-Json -Depth 8
+ $payload=@{model=$model;messages=$messages;stream=$false;keep_alive='30m';options=@{temperature=0.6;num_predict=80}} | ConvertTo-Json -Depth 8
  try{
-  $r=Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/chat' -Method Post -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($payload)) -TimeoutSec 15
+  $r=Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/chat' -Method Post -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($payload)) -TimeoutSec 8
   $reply=[string]$r.message.content
   if(-not $reply){return @{ok=$false;model=$model;error='respuesta_vacia'}}
   return @{ok=$true;installed=$true;model=$model;reply=$reply.Trim();error=''}
@@ -189,6 +189,14 @@ function Invoke-OllamaChat($obj){
  }
 }
 
+function Invoke-OllamaWarm($obj){
+ $model=[string]$obj.model
+ if($model -notin @('qwen2.5:3b','llama3.2:3b')){$model='qwen2.5:3b'}
+ $status=Get-OllamaStatus $model
+ if(-not $status.installed -or -not $status.modelReady){return @{ok=$false;model=$model;error='ollama_no_listo'}}
+ $payload=@{model=$model;messages=@(@{role='user';content='hola'});stream=$false;keep_alive='30m';options=@{num_predict=1}} | ConvertTo-Json -Depth 8
+ try{$null=Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/chat' -Method Post -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($payload)) -TimeoutSec 30;return @{ok=$true;model=$model;warm=$true}}catch{return @{ok=$false;model=$model;error='ollama_warm_error'}}
+}
 
 # Kokoro TTS local v5.7: ef_dora en espanol, worker persistente y fallback Android
 function Get-KokoroRoot{
@@ -382,10 +390,10 @@ function Save-BambuConfig($obj){
  $path=Get-BambuConfigPath;$dir=Split-Path -Parent $path;New-Item -ItemType Directory -Force $dir|Out-Null
  @{printers=$clean;updatedAt=(Get-Date).ToString('o')}|ConvertTo-Json -Depth 5|Out-File $path -Encoding utf8
  $script:bambuCache=$null
- $savedAt=(Get-Date).ToString('o');return @{ok=$true;version='5.9';updatedAt=$savedAt;count=$clean.Count;printers=@($clean|ForEach-Object{@{name=$_.name;ip=$_.ip;serial=$_.serial;accessCodeSet=[bool]$_.accessCode}});stored=$path}
+ $savedAt=(Get-Date).ToString('o');return @{ok=$true;version='6.0';updatedAt=$savedAt;count=$clean.Count;printers=@($clean|ForEach-Object{@{name=$_.name;ip=$_.ip;serial=$_.serial;accessCodeSet=[bool]$_.accessCode}});stored=$path}
 }
 function Get-BambuPublicConfig{
- $path=Get-BambuConfigPath;$updatedAt='';if(Test-Path $path){try{$updatedAt=[string](Get-Content $path -Raw|ConvertFrom-Json).updatedAt}catch{}};return @{ok=$true;version='5.9';updatedAt=$updatedAt;stored=$path;printers=@(Read-BambuConfig|ForEach-Object{@{name=[string]$_.name;ip=[string]$_.ip;serial=[string]$_.serial;accessCodeSet=[bool]$_.accessCode}})}
+ $path=Get-BambuConfigPath;$updatedAt='';if(Test-Path $path){try{$updatedAt=[string](Get-Content $path -Raw|ConvertFrom-Json).updatedAt}catch{}};return @{ok=$true;version='6.0';updatedAt=$updatedAt;stored=$path;printers=@(Read-BambuConfig|ForEach-Object{@{name=[string]$_.name;ip=[string]$_.ip;serial=[string]$_.serial;accessCodeSet=[bool]$_.accessCode}})}
 }
 function ConvertTo-MqttBytes($text){return [Text.Encoding]::UTF8.GetBytes([string]$text)}
 function New-MqttString($text){$b=ConvertTo-MqttBytes $text;return [byte[]](@([byte]($b.Length -shr 8),[byte]($b.Length -band 255))+$b)}
@@ -715,6 +723,7 @@ $f.Close()
      elseif(Test-Path $cameraIdPath){$id=(Get-Content $cameraIdPath -Raw).Trim();Json $res @{id=$id}}else{Json $res @{id=''}}}
    '/ollama/status' {$model=$req.QueryString['model'];Json $res (Get-OllamaStatus $model)}
    '/ollama/chat' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Invoke-OllamaChat $obj)}else{Json $res @{ok=$false;error='usa_post'}}}
+   '/ollama/warm' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Invoke-OllamaWarm $obj)}else{Json $res @{ok=$false;error='usa_post'}}}
    '/tts/status' {$ks=Get-KokoroStatus;if(-not $ks.ok){Start-KokoroWorkerAsync};Json $res $ks}
    '/tts/prewarm' {Json $res (Start-KokoroPrewarm)}
    '/tts' {if($req.HttpMethod -eq 'POST'){$reader=New-Object IO.StreamReader($req.InputStream);$body=$reader.ReadToEnd();try{$obj=$body|ConvertFrom-Json}catch{$obj=@{}};Json $res (Invoke-KokoroTts $obj)}else{Json $res @{ok=$false;error='usa_post'}}}
@@ -739,7 +748,7 @@ if($Worker){return}
 # (Ollama, Kokoro, Bambu, Spotify) ya no bloquea a las demas.
 $DeckShared=[hashtable]::Synchronized(@{npBody=$null;npAt=[datetime]::MinValue})
 $listener=[Net.HttpListener]::new();$listener.Prefixes.Add('http://127.0.0.1:8766/');$listener.Start()
-Write-Host 'Gerry Deck v5.9 en http://127.0.0.1:8766/ (agente concurrente)'
+Write-Host 'Gerry Deck v6.0 en http://127.0.0.1:8766/ (agente concurrente)'
 $pool=[runspacefactory]::CreateRunspacePool(2,8)
 try{$pool.ApartmentState='STA'}catch{}
 try{$pool.ThreadOptions='ReuseThread'}catch{}
