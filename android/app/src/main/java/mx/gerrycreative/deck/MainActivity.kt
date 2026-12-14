@@ -2,6 +2,13 @@ package mx.gerrycreative.deck
 
 import android.Manifest
 import android.app.Activity
+import android.app.ActivityManager
+import android.app.role.RoleManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -48,6 +55,61 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         @JavascriptInterface fun hasPermission(): Boolean =
             checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
     }
+
+    inner class MuseKiosk {
+        @JavascriptInterface fun isEnabled(): Boolean = KioskPrefs.enabled(this@MainActivity)
+        @JavascriptInterface fun setEnabled(on: Boolean) {
+            runOnUiThread {
+                KioskPrefs.setEnabled(this@MainActivity, on)
+                if (on) {
+                    if (Build.VERSION.SDK_INT >= 33 &&
+                        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 3)
+                    }
+                    DeckLauncher.startService(this@MainActivity)
+                    pinAttempted = false
+                    applyPinning()
+                } else {
+                    try { stopLockTask() } catch (e: Exception) { }
+                    try { stopService(Intent(this@MainActivity, DeckForegroundService::class.java)) } catch (e: Exception) { }
+                }
+            }
+        }
+        @JavascriptInterface fun openHomeSettings() {
+            runOnUiThread {
+                try {
+                    if (Build.VERSION.SDK_INT >= 29) {
+                        val rm = getSystemService(RoleManager::class.java)
+                        if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_HOME) && !rm.isRoleHeld(RoleManager.ROLE_HOME)) {
+                            startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_HOME), 4)
+                            return@runOnUiThread
+                        }
+                    }
+                    startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
+                } catch (e: Exception) {
+                    try { startActivity(Intent(Settings.ACTION_SETTINGS)) } catch (_: Exception) { }
+                }
+            }
+        }
+        @JavascriptInterface fun requestBatteryExemption() {
+            runOnUiThread {
+                try {
+                    val i = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + packageName))
+                    startActivity(i)
+                } catch (e: Exception) { }
+            }
+        }
+    }
+    private var pinAttempted = false
+    private fun applyPinning() {
+        if (!KioskPrefs.enabled(this) || pinAttempted) return
+        pinAttempted = true
+        try {
+            val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            // Sin device owner esto es screen pinning: Android pide confirmacion una vez.
+            if (am.lockTaskModeState == ActivityManager.LOCK_TASK_MODE_NONE) startLockTask()
+        } catch (e: Exception) { }
+    }
     override fun onInit(status: Int) {
         if (status != TextToSpeech.SUCCESS) return
         val engine = tts ?: return
@@ -70,7 +132,23 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         } catch (e: Exception) { }
         ttsReady = true
     }
-    override fun onDestroy() { tts?.stop(); tts?.shutdown(); super.onDestroy() }
+    override fun onResume() {
+        super.onResume()
+        DeckLauncher.activityForeground = true
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (KioskPrefs.enabled(this)) { DeckLauncher.startService(this); applyPinning() }
+    }
+    override fun onPause() {
+        DeckLauncher.activityForeground = false
+        super.onPause()
+    }
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (KioskPrefs.enabled(this)) {
+            Handler(Looper.getMainLooper()).postDelayed({ if (!DeckLauncher.activityForeground) DeckLauncher.launch(this) }, 800)
+        }
+    }
+    override fun onDestroy() { DeckLauncher.activityForeground = false; tts?.stop(); tts?.shutdown(); super.onDestroy() }
 
     private lateinit var web: WebView
     private var fellBack = false
@@ -98,6 +176,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         web = WebView(this)
         web.addJavascriptInterface(MuseTTS(), "MuseTTS")
         web.addJavascriptInterface(MuseCamera(), "MuseCamera")
+        web.addJavascriptInterface(MuseKiosk(), "MuseKiosk")
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.settings.mediaPlaybackRequiresUserGesture = false
@@ -132,6 +211,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
         }
         setContentView(web)
+        if (KioskPrefs.enabled(this)) DeckLauncher.startService(this)
         web.loadUrl(localUrl)
         // Si el agente no responde en 6s y la pagina sigue en blanco, cae a simulacion
         Handler(Looper.getMainLooper()).postDelayed({
