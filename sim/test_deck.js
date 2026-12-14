@@ -77,8 +77,8 @@ eval(js);
  let delIdx=items.find(m=>m[1]==='modo prueba xyz');
  window.__deck.deleteLearned(+delIdx[2]);
  checks.push(['borrar aprendido',!learnedList.innerHTML.includes('modo prueba xyz')]);
- checks.push(['version v5.7 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v5.7</b>')&&window.__deck.DECK_VERSION==='5.7']);
- checks.push(['now-playing parse playing numerico',html.includes('d.status==4')&&html.includes('setInterval(loadNowPlaying,2500)')]);
+ checks.push(['version v5.8 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v5.8</b>')&&window.__deck.DECK_VERSION==='5.8']);
+ checks.push(['now-playing parse playing numerico',html.includes('d.status==4')&&html.includes('setInterval(loadNowPlaying,4000)')]);
  let agentPs=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/agent/agent.ps1','utf8');
  checks.push(['agente enumera sesiones Spotify playing',agentPs.includes('GetSessions()')&&agentPs.includes('PlaybackStatus -eq 4')&&agentPs.includes('Await-WinRT')]);
  checks.push(['agente fallback ventana Spotify',agentPs.includes('MainWindowTitle')&&agentPs.includes('SpotifyWindowTitle')]);
@@ -377,7 +377,7 @@ checks.push(['v3.5 codigo regenerado cambia y formato',camId2!==camId&&/^gerry-d
  let wakeReply=await window.__deck.handleVoicePhrase('Muse, ¿estás ahí?','wake');
  checks.push(['v5.2 frase wake sin toque ignorada',wakeReply===null&&window.__deck.getConversationMode()===false]);
  let tapReply=await window.__deck.handleVoicePhrase('Muse, ¿estás ahí?','manual');
- checks.push(['v5.2 tras toque responde aqui estoy modo conversacion',tapReply==='Aquí estoy, Gerry.'&&window.__deck.getConversationMode()===true]);
+ checks.push(['v5.2 tras toque responde aqui estoy modo conversacion',tapReply==='Aquí estoy, Gerry.'&&window.__deck.getConversationMode()===false]);
  let clsOther=window.__deck.classifyAddressee('oye amor, estoy en llamada',{conversationMode:false});
  checks.push(['v4.3 ignora otra persona llamada',clsOther.respond===false]);
  let clsCmd=window.__deck.classifyAddressee('sube el volumen al 80',{conversationMode:false});
@@ -386,10 +386,10 @@ checks.push(['v3.5 codigo regenerado cambia y formato',camId2!==camId&&/^gerry-d
  checks.push(['v4.3 ambiguo sin destinatario',clsAmb.respond===false&&clsAmb.ambiguous===true]);
  window.__ollamaMock=async()=>({ok:true,reply:'Claro, Gerry, te ayudo con eso.'});
  let amb=await window.__deck.handleVoicePhrase('¿qué opinas de eso?','ambient');
- checks.push(['v4.3 ambiguo pregunta breve',amb==='¿Me hablas a mí, Gerry?']);
- let learnedAmb=await window.__deck.handleVoicePhrase('sí, a ti','conversation');
- checks.push(['v4.3 aprende patron destinatario visible',learnedAmb==='aprendido'&&addresseePatterns.innerHTML.includes('qué opinas de eso')&&addresseePatterns.innerHTML.includes('Borrar')]);
- let exit=await window.__deck.handleVoicePhrase('ya duérmete','conversation');
+ checks.push(['v5.8 ambiguo sin toque ignorado',amb===null]);
+ let learnedAmb=await window.__deck.handleVoicePhrase('¿qué opinas de eso?','manual');
+ checks.push(['v5.8 ambiguo con toque responde',learnedAmb&&learnedAmb.respond===true]);
+ let exit=await window.__deck.handleVoicePhrase('ya duérmete','manual');
  checks.push(['v4.3 ya duermete sale conversacion',String(exit).includes('me duermo')&&window.__deck.getConversationMode()===false]);
  window.__deck.setWakeEnabled(false);
 
@@ -412,7 +412,7 @@ checks.push(['v3.5 codigo regenerado cambia y formato',camId2!==camId&&/^gerry-d
  checks.push(['v4.4 wake variantes',window.__deck.isWakePhrase('Muse te estoy hablando a ti')&&window.__deck.isWakePhrase('oye Muse me escuchas')&&window.__deck.mentionsMuse('eh, Muse, sube el volumen')]);
  global.__spoken='';
  let direct=await window.__deck.handleVoicePhrase('Muse te estoy hablando a ti','manual');
- checks.push(['v4.4 frase exacta responde aqui estoy',String(direct).includes('Aquí estoy')&&window.__deck.getConversationMode()===true]);
+ checks.push(['v4.4 frase exacta responde aqui estoy',String(direct).includes('Aquí estoy')&&window.__deck.getConversationMode()===false]);
  window.__ollamaMock=()=>new Promise(()=>{});
  let slow=await window.__deck.askMuse('¿qué opinas de una idea nueva para vender más llaveros en negocios?');
  checks.push(['v4.4 ollama timeout fallback local',String(slow).includes('Aquí estoy')]);
@@ -452,8 +452,8 @@ checks.push(['v3.5 codigo regenerado cambia y formato',camId2!==camId&&/^gerry-d
  checks.push(['v5.1 bambu guardadas lista sin barra superior',html.includes('bambuSavedList')&&html.includes('Impresoras guardadas')&&!html.includes('#bambuBar{')&&html.includes('conectada · en reposo')]);
  checks.push(['v5.1 home imprimiendo 3+3 y ventana impresoras',html.includes('Imprimiendo')&&html.includes('homePrintGrid')&&!html.includes('page-printers')&&html.includes('setHomeCardView')&&html.includes('desliza')&&html.includes('Impresoras guardadas')&&html.includes('conectada · en reposo')]);
  checks.push(['v5.1 gesto widget no cambia ventana',html.includes('#shortcutsHome{touch-action:pan-y')&&html.includes('bindHomeCardSwipe')&&html.includes('e.stopPropagation()')&&html.includes('setPointerCapture')&&html.includes('Math.abs(dx)>48')&&html.includes('homeCardTrack')&&html.includes("closest('#shortcutsHome")]);
-checks.push(['v5.1 sync impresora pc telefono confirmacion',html.includes("/bambu/config?v=")&&html.includes('sincronizadas desde la PC')&&aj.includes('Guardar impresoras')&&aj.includes('confirmadas')&&agentPs.includes("version='5.7'")]);
-checks.push(['v5.1 bambu sync pc deck segundos',html.includes('loadBambuConfig(true),3000')&&html.includes('loadBambuStatus(false),5000')&&html.includes('guardadas y sincronizadas al deck')]);
+checks.push(['v5.1 sync impresora pc telefono confirmacion',html.includes("/bambu/config?v=")&&html.includes('sincronizadas desde la PC')&&aj.includes('Guardar impresoras')&&aj.includes('confirmadas')&&agentPs.includes("version='5.8'")]);
+checks.push(['v5.1 bambu sync pc deck segundos',html.includes('loadBambuConfig(true),10000')&&html.includes('loadBambuStatus(false),15000')&&html.includes('guardadas y sincronizadas al deck')]);
  checks.push(['v5.1 paneles completos snap accesos ocultos',html.includes('.homeCardTrack{display:flex;width:200%')&&html.includes('flex:0 0 50%')&&html.includes('aria-hidden')&&html.includes('visibility:hidden')&&html.includes('data-home-panel="printers"')]);
  checks.push(['bambu config personalizar sin codigo publico',html.includes('Impresoras Bambu Lab')&&html.includes('8883')&&html.includes('nunca en la configuración pública')&&html.includes('modo solo LAN desconecta')]);
  let agentBambu=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/agent/agent.ps1','utf8');
@@ -471,7 +471,7 @@ checks.push(['v5.1 bambu sync pc deck segundos',html.includes('loadBambuConfig(t
  await new Promise(r=>setTimeout(r,900));
  checks.push(['v5.2 rafaga 100 parciales wake ninguna respuesta',window.__deck.getConversationMode()===false&&!String(global.__spoken).includes('Aquí estoy')]);
  let tap46=await window.__deck.handleVoicePhrase('Muse estás ahí','manual');
- checks.push(['v5.2 tras toque una respuesta',tap46==='Aquí estoy, Gerry.'&&window.__deck.getConversationMode()===true]);
+ checks.push(['v5.2 tras toque una respuesta',tap46==='Aquí estoy, Gerry.'&&window.__deck.getConversationMode()===false]);
  let dup46=await window.__deck.handleVoicePhrase('Muse estás ahí','manual');
  checks.push(['v4.6 dedupe frase repetida',dup46==='duplicado']);
  checks.push(['v4.6 boton detener voz y perf log',html.includes('Detener voz')&&html.includes('voicePerf')&&window.__deck.getVoicePerfLog().length>=1]);
@@ -521,7 +521,7 @@ checks.push(['v5.1 bambu sync pc deck segundos',html.includes('loadBambuConfig(t
  checks.push(['v5.4 parcial silencio 5s detiene y responde local',partialStops.includes('stop')&&window.__deck.getLastPartial().text===''&&String(global.__spoken).includes('Aquí estoy, Gerry.')]);
  checks.push(['v5.3 toque manual siempre destinatario',window.__deck.classifyAddressee('¿qué opinas de eso?',{manual:true,source:'manual'}).respond===true&&window.__deck.classifyAddressee('¿Me escuchas bien?',{source:'manual'}).reason==='toque manual de Gerry']);
  window.__ollamaMock=async()=>({ok:true,reply:'Claro, Gerry, te ayudo con eso.'});global.__spoken='';
- let manualAmb=await window.__deck.handleVoicePhrase('¿qué opinas de eso?','manual');
+ let manualAmb=await window.__deck.handleVoicePhrase('¿qué opinas de mi idea?','manual');
  checks.push(['v5.3 manual ambiguo no pregunta destinatario',manualAmb&&manualAmb.respond===true&&String(global.__spoken).includes('Claro, Gerry')]);
  checks.push(['v5.3 watchdog escucha logs',html.includes('watchdog escucha')&&html.includes('parcial final por silencio')&&window.__deck.getVoicePerfLog().some(x=>x.ev==='parcial final por silencio')]);
  window.__deck.stopVoice();window.__deck.exitConversation('test');delete window.MuseSpeech;
@@ -562,6 +562,12 @@ checks.push(['v5.1 bambu sync pc deck segundos',html.includes('loadBambuConfig(t
  checks.push(['v5.7 probar voz no da texto por bueno',html.includes('esperando inicio real de audio, no solo texto')&&html.includes('✓ Voz sonó en el teléfono')&&html.includes('✗ No sonó en el teléfono')&&!html.includes('prueba tono+voz terminada')]);
  checks.push(['v5.7 diagnostico ruta volumen error',html.includes('voiceDiagDetails')&&html.includes('volumen media')&&mainKt57.includes('put("route"')&&mainKt57.includes('kokoroError')]);
  checks.push(['v5.7 fallback audible exige inicio',html.includes('fallback Android/navegador inmediato')&&html.includes('Android TTS sonando en el teléfono')&&html.includes('voz navegador sonando en el teléfono')]);
+
+checks.push(['v5.8 una respuesta por toque sin reescuchar',html.includes('una respuesta por toque')&&html.includes('Tócame cuando quieras')&&!html.includes('Espero un segundo y te escucho')]);
+checks.push(['v5.8 fondo silencioso sin encimar',html.includes('__bambuBusy')&&html.includes('__npBusy')&&html.includes('recordDeckError')&&agentPs.includes('errores-deck.json')&&agentPs.includes('/deck-error')]);
+window.__deck.recordDeckError('prueba','error x','solucion y');window.__deck.recordDeckError('prueba','error x','solucion y');
+checks.push(['v5.8 registro errores dedupe',window.__deck.getDeckErrors().filter(r=>r.type==='prueba').length===1&&window.__deck.getDeckErrors().find(r=>r.type==='prueba').count===2]);
+
  console.log(checks.map(c=>(c[1]?'PASS ':'FAIL ')+c[0]).join('\n'));
  console.log('TOTAL',checks.filter(c=>c[1]).length+'/'+checks.length);
 process.exit(0);})();
