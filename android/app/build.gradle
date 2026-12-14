@@ -9,8 +9,8 @@ android {
         applicationId 'mx.gerrycreative.deck'
         minSdk 24
         targetSdk 34
-        versionCode 34
-        versionName '3.4'
+        versionCode 36
+        versionName '3.6'
     }
     buildTypes { release { minifyEnabled false } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
