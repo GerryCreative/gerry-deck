@@ -1,0 +1,216 @@
+# Gerry Deck v5.7 - Kokoro TTS ef_dora en vez de Piper
+# Uso: irm https://raw.githubusercontent.com/GerryCreative/gerry-deck/main/setup45.ps1 | iex
+$ErrorActionPreference = 'Stop'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$dir = "$env:LOCALAPPDATA\GerryDeck"
+$base = 'https://raw.githubusercontent.com/GerryCreative/gerry-deck/a382ae744663c223656d15c917bbc511ec7adba4'
+$rel = 'https://github.com/GerryCreative/gerry-deck/releases/download/v5.7'
+$v = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+
+if (Test-Path 'E:\') {
+  $deckRoot = 'E:\GerryDeck'
+  New-Item -ItemType Directory -Force "$deckRoot\memoria" | Out-Null
+  New-Item -ItemType Directory -Force "$deckRoot\ollama-models" | Out-Null
+  $env:OLLAMA_MODELS = "$deckRoot\ollama-models"
+  [Environment]::SetEnvironmentVariable('OLLAMA_MODELS', $env:OLLAMA_MODELS, 'User')
+  Write-Host 'Disco listo: E:\GerryDeck (sin borrar nada)' -ForegroundColor Green
+} else {
+  $deckRoot = $dir
+  Write-Host 'Aviso: no veo el disco E:. Kokoro queda en la PC local.' -ForegroundColor Yellow
+}
+$kokoroRoot = Join-Path $deckRoot 'kokoro'
+foreach ($d in @($kokoroRoot, "$kokoroRoot\models", "$kokoroRoot\cache", "$kokoroRoot\logs", "$kokoroRoot\downloads", "$kokoroRoot\pip-cache")) {
+  New-Item -ItemType Directory -Force $d | Out-Null
+}
+
+# Cerrar worker Kokoro anterior para poder actualizar su entorno.
+Get-NetTCPConnection -LocalPort 8767 -State Listen -ErrorAction SilentlyContinue |
+  Select-Object -ExpandProperty OwningProcess -Unique |
+  ForEach-Object { if ($_ -ne $PID) { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue } }
+
+function Test-PythonExe($exe) {
+  if (-not $exe -or -not (Test-Path $exe)) { return $false }
+  if ($exe -match 'WindowsApps') { return $false }
+  try {
+    $version = & $exe -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')" 2>$null
+    return ($LASTEXITCODE -eq 0 -and $version -match '^3\.(10|11|12|13)$')
+  } catch { return $false }
+}
+function Find-Python {
+  $candidates = @(
+    "$kokoroRoot\python312\python.exe",
+    "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe",
+    "$env:LOCALAPPDATA\Programs\Python\Python311\python.exe",
+    "$env:LOCALAPPDATA\Programs\Python\Python310\python.exe",
+    "$env:LOCALAPPDATA\Programs\Python\Python313\python.exe"
+  )
+  foreach ($candidate in $candidates) {
+    if (Test-PythonExe $candidate) { return $candidate }
+  }
+  $py = Get-Command py -ErrorAction SilentlyContinue
+  if ($py) {
+    foreach ($tag in @('-3.12','-3.11','-3.10','-3.13')) {
+      try {
+        $candidate = (& $py.Source $tag -c "import sys; print(sys.executable)" 2>$null | Select-Object -Last 1)
+        if (Test-PythonExe $candidate) { return $candidate }
+      } catch {}
+    }
+  }
+  $python = Get-Command python -ErrorAction SilentlyContinue
+  if ($python -and (Test-PythonExe $python.Source)) { return $python.Source }
+  return $null
+}
+
+$pythonExe = Find-Python
+if (-not $pythonExe) {
+  Write-Host 'Instalando Python 3.12 local para Kokoro en E:\GerryDeck\kokoro\python312...' -ForegroundColor Cyan
+  $pythonInstaller = "$kokoroRoot\downloads\python-3.12.10-amd64.exe"
+  if (-not (Test-Path $pythonInstaller) -or (Get-Item $pythonInstaller).Length -ne 26964224) {
+    curl.exe -L --fail --retry 3 'https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe' -o $pythonInstaller
+  }
+  if ((Get-Item $pythonInstaller).Length -ne 26964224) { throw 'La descarga de Python 3.12 quedo incompleta.' }
+  $target = "$kokoroRoot\python312"
+  $proc = Start-Process -FilePath $pythonInstaller -ArgumentList '/quiet','InstallAllUsers=0',"TargetDir=$target",'PrependPath=0','Include_pip=1','Include_test=0','Include_launcher=0','Shortcuts=0' -Wait -PassThru
+  if ($proc.ExitCode -ne 0) { throw "Python 3.12 no se instalo. Codigo $($proc.ExitCode)." }
+  $pythonExe = "$target\python.exe"
+  if (-not (Test-PythonExe $pythonExe)) { throw 'Python 3.12 se instalo pero no responde.' }
+}
+Write-Host "Python para Kokoro: $pythonExe" -ForegroundColor Green
+
+$venvPython = "$kokoroRoot\venv\Scripts\python.exe"
+if ((Test-Path $venvPython) -and -not (Test-PythonExe $venvPython)) {
+  $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+  Move-Item "$kokoroRoot\venv" "$kokoroRoot\venv-invalido-$stamp"
+  Write-Host 'Entorno Kokoro anterior incompatible apartado sin borrar.' -ForegroundColor Yellow
+}
+if (-not (Test-PythonExe $venvPython)) {
+  Write-Host 'Creando entorno Kokoro en E:\GerryDeck\kokoro\venv...' -ForegroundColor Cyan
+  & $pythonExe -m venv "$kokoroRoot\venv"
+  if ($LASTEXITCODE -ne 0 -or -not (Test-Path $venvPython)) { throw 'No se pudo crear el entorno de Kokoro.' }
+}
+$env:PIP_CACHE_DIR = "$kokoroRoot\pip-cache"
+$env:PIP_DISABLE_PIP_VERSION_CHECK = '1'
+& $venvPython -c "import kokoro_onnx, soundfile" 2>$null
+if ($LASTEXITCODE -ne 0) {
+  Write-Host 'Instalando Kokoro ONNX y soundfile en el entorno...' -ForegroundColor Cyan
+  & $venvPython -m pip install --upgrade pip
+  if ($LASTEXITCODE -ne 0) { throw 'pip no pudo actualizarse en el entorno Kokoro.' }
+  & $venvPython -m pip install 'kokoro-onnx==0.6.1' 'soundfile>=0.12'
+  if ($LASTEXITCODE -ne 0) { throw 'Kokoro ONNX no se pudo instalar.' }
+}
+& $venvPython -c "import kokoro_onnx, soundfile; print('Kokoro ONNX listo')"
+if ($LASTEXITCODE -ne 0) { throw 'Kokoro ONNX quedo instalado pero no importa.' }
+
+function Download-Exact($url, $dest, $expectedSize, $label) {
+  if ((Test-Path $dest) -and (Get-Item $dest).Length -eq $expectedSize) {
+    Write-Host "$label ya esta descargado." -ForegroundColor Green
+    return
+  }
+  $part = "$dest.part"
+  if ((Test-Path $part) -and (Get-Item $part).Length -gt $expectedSize) {
+    $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+    Move-Item $part "$part-invalido-$stamp"
+  }
+  if ((Test-Path $part) -and (Get-Item $part).Length -eq $expectedSize) {
+    Move-Item $part $dest -Force
+    Write-Host "$label listo." -ForegroundColor Green
+    return
+  }
+  Write-Host "Descargando $label..." -ForegroundColor Cyan
+  curl.exe -L --fail --retry 3 -C - $url -o $part
+  if ($LASTEXITCODE -ne 0) { throw "No se descargo $label." }
+  if ((Get-Item $part).Length -ne $expectedSize) {
+    throw "$label quedo incompleto: $((Get-Item $part).Length) de $expectedSize bytes."
+  }
+  Move-Item $part $dest -Force
+  Write-Host "$label listo." -ForegroundColor Green
+}
+Download-Exact 'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/kokoro-v1.0.onnx' "$kokoroRoot\models\kokoro-v1.0.onnx" 325505369 'modelo Kokoro v1.0'
+Download-Exact 'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/voices-v1.0.bin' "$kokoroRoot\models\voices-v1.0.bin" 28214398 'voces Kokoro v1.0'
+
+New-Item -ItemType Directory -Force "$dir\agent" | Out-Null
+Write-Host 'Descargando Gerry Deck v5.7...' -ForegroundColor Cyan
+foreach ($f in @('index.html','avatar.mp4','ajustes.html')) {
+  Invoke-WebRequest "$base/$f`?v=$v" -OutFile "$dir\$f" -UseBasicParsing
+}
+Invoke-WebRequest "$base/agent/agent.ps1`?v=$v" -OutFile "$dir\agent\agent.ps1" -UseBasicParsing
+Invoke-WebRequest "$base/agent/kokoro_tts.py`?v=$v" -OutFile "$dir\agent\kokoro_tts.py" -UseBasicParsing
+Copy-Item "$dir\agent\kokoro_tts.py" "$kokoroRoot\kokoro_tts.py" -Force
+$html = Get-Content "$dir\index.html" -Raw
+if ($html -notmatch 'Gerry Deck v5\.7') { throw 'La version descargada no es v5.7.' }
+if ($html -notmatch 'Kokoro en la PC') { throw 'El panel descargado no trae Kokoro.' }
+Write-Host 'Version v5.7 descargada correctamente.' -ForegroundColor Green
+
+Write-Host 'Descargando app v5.7 para el telefono...' -ForegroundColor Cyan
+curl.exe -L --fail "$rel/gerry-deck.apk" -o "$dir\gerry-deck.apk"
+if (-not (Test-Path "$dir\gerry-deck.apk")) { throw 'No se descargo el APK v5.7.' }
+
+$adb = $null
+$adbCmd = Get-Command adb -ErrorAction SilentlyContinue
+if ($adbCmd) { $adb = $adbCmd.Source }
+if (-not $adb) {
+  foreach ($candidate in @("$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe", "$env:USERPROFILE\AppData\Local\Android\Sdk\platform-tools\adb.exe", 'C:\platform-tools\adb.exe')) {
+    if (Test-Path $candidate) { $adb = $candidate; break }
+  }
+}
+if ($adb) {
+  & $adb install -r "$dir\gerry-deck.apk"
+  & $adb shell pm clear mx.gerrycreative.deck
+  & $adb reverse tcp:8766 tcp:8766
+} else {
+  Write-Host 'Aviso: no encontre adb. El panel se actualiza solo; instala el APK v5.7 si la voz nativa aun no esta.' -ForegroundColor Yellow
+}
+
+# Cerrar agente viejo sin tocar PhoneBox (8765)
+Get-CimInstance Win32_Process -Filter "Name='powershell.exe' OR Name='pwsh.exe'" -ErrorAction SilentlyContinue |
+  Where-Object { $_.CommandLine -match 'agent\.ps1' -and $_.ProcessId -ne $PID } |
+  ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+Get-NetTCPConnection -LocalPort 8766 -State Listen -ErrorAction SilentlyContinue |
+  Select-Object -ExpandProperty OwningProcess -Unique |
+  ForEach-Object { if ($_ -ne $PID) { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue } }
+for ($i = 0; $i -lt 20; $i++) {
+  if (-not (Get-NetTCPConnection -LocalPort 8766 -State Listen -ErrorAction SilentlyContinue)) { break }
+  Start-Sleep -Milliseconds 500
+}
+Start-Process powershell -ArgumentList '-WindowStyle','Hidden','-ExecutionPolicy','Bypass','-File',"$dir\agent\agent.ps1"
+
+$agentOk = $false
+for ($i = 0; $i -lt 30; $i++) {
+  try {
+    $probe = Invoke-RestMethod 'http://127.0.0.1:8766/bambu/status?force=1' -TimeoutSec 20
+    $agentOk = $true; break
+  } catch { Start-Sleep -Milliseconds 500 }
+}
+if (-not $agentOk) { throw 'El agente nuevo no respondio en /bambu/status.' }
+$served = Invoke-WebRequest "http://127.0.0.1:8766/?v=$v" -UseBasicParsing -TimeoutSec 10
+if ($served.Content -notmatch 'Gerry Deck v5\.7') { throw 'El agente no esta sirviendo v5.7.' }
+Write-Host 'Agente sirviendo v5.7 correctamente.' -ForegroundColor Green
+
+try { $null = Invoke-RestMethod 'http://127.0.0.1:8766/ollama/status?model=qwen2.5:3b' -TimeoutSec 15; Write-Host 'Ollama revisado.' -ForegroundColor Green }
+catch { Write-Host 'Aviso: Ollama no respondio todavia.' -ForegroundColor Yellow }
+
+Write-Host 'Arrancando Kokoro ef_dora y generando una frase real...' -ForegroundColor Cyan
+$ttsStatus = Invoke-RestMethod 'http://127.0.0.1:8766/tts/status' -TimeoutSec 60
+if (-not $ttsStatus.ok -or $ttsStatus.voice -ne 'ef_dora') {
+  throw "Kokoro no quedo listo: $($ttsStatus.error) $($ttsStatus.detail)"
+}
+$phrase = 'Hola, Gerry. Soy Muse. Así te voy a hablar, con calma y clarito.'
+$payload = @{text=$phrase;rate=0.96;voice='ef_dora';lang='es'} | ConvertTo-Json -Compress
+$tts = Invoke-RestMethod 'http://127.0.0.1:8766/tts' -Method Post -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($payload)) -TimeoutSec 120
+if (-not $tts.ok -or $tts.voice -ne 'ef_dora' -or -not $tts.audio -or $tts.audio.Length -lt 10000) {
+  throw "Kokoro no genero la frase real: $($tts.error) $($tts.detail)"
+}
+$testWav = "$kokoroRoot\cache\prueba-kokoro-ef-dora.wav"
+[IO.File]::WriteAllBytes($testWav, [Convert]::FromBase64String($tts.audio))
+Write-Host "Frase real Kokoro ef_dora generada: $testWav" -ForegroundColor Green
+
+$prewarm = Invoke-RestMethod 'http://127.0.0.1:8766/tts/prewarm' -Method Post -ContentType 'application/json' -Body '{}' -TimeoutSec 180
+if (-not $prewarm.ok) { throw 'Kokoro genero la frase, pero no completo el precalentado.' }
+Write-Host 'Kokoro precalentado y frases comunes en cache.' -ForegroundColor Green
+
+if ($adb) {
+  & $adb reverse tcp:8766 tcp:8766
+  & $adb shell monkey -p mx.gerrycreative.deck -c android.intent.category.LAUNCHER 1
+}
+Start-Process "http://127.0.0.1:8766/?v=$v"
+Write-Host 'Gerry Deck v5.7 listo. Kokoro ef_dora suena en el telefono antes de escuchar; Probar voz solo pasa si el audio arranca.' -ForegroundColor Green
