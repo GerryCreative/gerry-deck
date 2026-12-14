@@ -971,7 +971,7 @@ async function checkKokoroStatus(manual){
  if(SIM){
   kokoroStatusCache=window.__kokoroMockStatus||{ok:true,installed:true,voiceReady:true,voice:'ef_dora',engine:'kokoro'};
  }else{
-  kokoroStatusCache=await agent('/tts/status',null,5000);
+  kokoroStatusCache=await agent('/tts/status',null,65000);
  }
  if(el)el.textContent=kokoroStatusCache&&kokoroStatusCache.ok?('Kokoro listo en la PC · voz '+kokoroStatusCache.voice+' · frases cortas, sin robot'):'Kokoro no listo en la PC; uso voz Android femenina. Revisa E:\\GerryDeck\\kokoro.';
  if(manual)logAction(el?el.textContent:'Kokoro revisado');

@@ -234,7 +234,7 @@ function Ensure-KokoroWorker{
  $exe=if(Test-Path $paths.pythonw){$paths.pythonw}else{$paths.python}
  $args=@('-u',('"'+$paths.script+'"'),'--root',('"'+$paths.root+'"'),'--model',('"'+$paths.model+'"'),'--voices',('"'+$paths.voices+'"'),'--cache',('"'+$paths.cache+'"'),'--port','8767')
  Start-Process -FilePath $exe -ArgumentList $args -WindowStyle Hidden -RedirectStandardOutput $paths.log -RedirectStandardError $paths.err | Out-Null
- for($i=0;$i -lt 60;$i++){
+ for($i=0;$i -lt 120;$i++){
   Start-Sleep -Milliseconds 500
   $worker=Get-KokoroWorkerStatus
   if($worker -and $worker.ok){return $worker}
