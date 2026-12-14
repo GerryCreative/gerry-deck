@@ -77,7 +77,7 @@ eval(js);
  let delIdx=items.find(m=>m[1]==='modo prueba xyz');
  window.__deck.deleteLearned(+delIdx[2]);
  checks.push(['borrar aprendido',!learnedList.innerHTML.includes('modo prueba xyz')]);
- checks.push(['version v5.1 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v5.1</b>')]);
+ checks.push(['version v5.2 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v5.2</b>')&&window.__deck.DECK_VERSION==='5.2']);
  checks.push(['now-playing parse playing numerico',html.includes('d.status==4')&&html.includes('setInterval(loadNowPlaying,2500)')]);
  let agentPs=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/agent/agent.ps1','utf8');
  checks.push(['agente enumera sesiones Spotify playing',agentPs.includes('GetSessions()')&&agentPs.includes('PlaybackStatus -eq 4')&&agentPs.includes('Await-WinRT')]);
@@ -366,16 +366,18 @@ checks.push(['v3.5 codigo regenerado cambia y formato',camId2!==camId&&/^gerry-d
  checks.push(['v4.3 piper fallback voz actual',String(global.__spoken).includes('Respaldo de voz')]);
 
  // v4.3 wake + destinatario
- checks.push(['v4.3 wake UI privacidad apagado',html.includes('Activación por voz')&&html.includes('Privacidad: apagado por defecto')&&html.includes('Patrones que aprendí de ti')]);
+ checks.push(['v5.2 sin activacion por palabras solo toque',html.includes('Voz al tocarme')&&html.includes('Sin escucha continua. Tócame para hablar.')&&!html.includes('id="wakeToggle"')&&html.includes('Patrones que aprendí de ti')]);
  checks.push(['v4.3 wake frases',window.__deck.isWakePhrase('Muse, ¿estás ahí?')&&window.__deck.isWakePhrase('Muse, ¿estás despierta?')&&window.__deck.isWakePhrase('oye Muse')]);
  let recInstances=[];
  global.SpeechRecognition=function(){this.start=()=>{recInstances.push(this);};this.stop=()=>{if(this.onend)this.onend();};};
  window.SpeechRecognition=global.SpeechRecognition;
  window.__deck.stopVoice();window.__deck.setWakeEnabled(true);await new Promise(r=>setTimeout(r,1150));
- checks.push(['v4.3 wake escucha indicador',recInstances.length>=1&&wakeState.textContent.includes('Escucha de activación encendida')]);
+ checks.push(['v5.2 setWake no escucha continua',recInstances.length===0&&wakeState.textContent.includes('Sin escucha continua')]);
  global.__spoken='';
  let wakeReply=await window.__deck.handleVoicePhrase('Muse, ¿estás ahí?','wake');
- checks.push(['v4.3 wake responde aqui estoy modo conversacion',wakeReply==='Aquí estoy, Gerry.'&&window.__deck.getConversationMode()===true]);
+ checks.push(['v5.2 frase wake sin toque ignorada',wakeReply===null&&window.__deck.getConversationMode()===false]);
+ let tapReply=await window.__deck.handleVoicePhrase('Muse, ¿estás ahí?','manual');
+ checks.push(['v5.2 tras toque responde aqui estoy modo conversacion',tapReply==='Aquí estoy, Gerry.'&&window.__deck.getConversationMode()===true]);
  let clsOther=window.__deck.classifyAddressee('oye amor, estoy en llamada',{conversationMode:false});
  checks.push(['v4.3 ignora otra persona llamada',clsOther.respond===false]);
  let clsCmd=window.__deck.classifyAddressee('sube el volumen al 80',{conversationMode:false});
@@ -409,7 +411,7 @@ checks.push(['v3.5 codigo regenerado cambia y formato',camId2!==camId&&/^gerry-d
  checks.push(['v4.4 Muse al final responde',clsMuseEnd.respond===true]);
  checks.push(['v4.4 wake variantes',window.__deck.isWakePhrase('Muse te estoy hablando a ti')&&window.__deck.isWakePhrase('oye Muse me escuchas')&&window.__deck.mentionsMuse('eh, Muse, sube el volumen')]);
  global.__spoken='';
- let direct=await window.__deck.handleVoicePhrase('Muse te estoy hablando a ti','wake');
+ let direct=await window.__deck.handleVoicePhrase('Muse te estoy hablando a ti','manual');
  checks.push(['v4.4 frase exacta responde aqui estoy',String(direct).includes('Aquí estoy')&&window.__deck.getConversationMode()===true]);
  window.__ollamaMock=()=>new Promise(()=>{});
  let slow=await window.__deck.askMuse('¿qué opinas de una idea nueva para vender más llaveros en negocios?');
@@ -431,11 +433,11 @@ checks.push(['v3.5 codigo regenerado cambia y formato',camId2!==camId&&/^gerry-d
  let nativeStarts=[];
  window.MuseSpeech={hasPermission:()=>true,requestPermission:()=>{},start:(mode,cont)=>{nativeStarts.push([mode,cont]);return true;},stop:()=>{nativeStarts.push(['stop',false]);}};
  window.__deck.stopVoice();window.__deck.exitConversation('test');window.__deck.setWakeEnabled(false);window.__deck.setWakeEnabled(true);await new Promise(r=>setTimeout(r,1150));
- checks.push(['v4.4 wake usa nativo continuo no webkit',nativeStarts.some(x=>x[0]==='wake'&&x[1]===true)]);
+ checks.push(['v5.2 wake no usa nativo continuo',!nativeStarts.some(x=>x[0]==='wake')]);
  global.__spoken='';
  window.onNativeSpeechResult('eh Muse te estoy hablando a ti','wake',true);
  await new Promise(r=>setTimeout(r,700));
- checks.push(['v4.4 parcial Muse activa',window.__deck.getConversationMode()===true]);
+ checks.push(['v5.2 parcial wake no activa sin toque',window.__deck.getConversationMode()===false]);
  window.__deck.exitConversation('test');window.__deck.setWakeEnabled(false);delete window.MuseSpeech;
 
  // v4.5 Bambu Lab: barra superior solo imprimiendo, 2 impresoras
@@ -450,7 +452,7 @@ checks.push(['v3.5 codigo regenerado cambia y formato',camId2!==camId&&/^gerry-d
  checks.push(['v5.1 bambu guardadas lista sin barra superior',html.includes('bambuSavedList')&&html.includes('Impresoras guardadas')&&!html.includes('#bambuBar{')&&html.includes('conectada · en reposo')]);
  checks.push(['v5.1 home imprimiendo 3+3 y ventana impresoras',html.includes('Imprimiendo')&&html.includes('homePrintGrid')&&!html.includes('page-printers')&&html.includes('setHomeCardView')&&html.includes('desliza')&&html.includes('Impresoras guardadas')&&html.includes('conectada · en reposo')]);
  checks.push(['v5.1 gesto widget no cambia ventana',html.includes('#shortcutsHome{touch-action:pan-y')&&html.includes('bindHomeCardSwipe')&&html.includes('e.stopPropagation()')&&html.includes('setPointerCapture')&&html.includes('Math.abs(dx)>48')&&html.includes('homeCardTrack')&&html.includes("closest('#shortcutsHome")]);
-checks.push(['v5.1 sync impresora pc telefono confirmacion',html.includes("/bambu/config?v=")&&html.includes('sincronizadas desde la PC')&&aj.includes('Guardar impresoras')&&aj.includes('confirmadas')&&agentPs.includes("version='5.1'")]);
+checks.push(['v5.1 sync impresora pc telefono confirmacion',html.includes("/bambu/config?v=")&&html.includes('sincronizadas desde la PC')&&aj.includes('Guardar impresoras')&&aj.includes('confirmadas')&&agentPs.includes("version='5.2'")]);
 checks.push(['v5.1 bambu sync pc deck segundos',html.includes('loadBambuConfig(true),3000')&&html.includes('loadBambuStatus(false),5000')&&html.includes('guardadas y sincronizadas al deck')]);
  checks.push(['v5.1 paneles completos snap accesos ocultos',html.includes('.homeCardTrack{display:flex;width:200%')&&html.includes('flex:0 0 50%')&&html.includes('aria-hidden')&&html.includes('visibility:hidden')&&html.includes('data-home-panel="printers"')]);
  checks.push(['bambu config personalizar sin codigo publico',html.includes('Impresoras Bambu Lab')&&html.includes('8883')&&html.includes('nunca en la configuración pública')&&html.includes('modo solo LAN desconecta')]);
@@ -467,8 +469,10 @@ checks.push(['v5.1 bambu sync pc deck segundos',html.includes('loadBambuConfig(t
  window.__deck.setVoiceEngine('android');window.__deck.stopVoice();window.__deck.exitConversation('test');await new Promise(r=>setTimeout(r,150));window.__deck.setWakeEnabled(true);global.__spoken='';
  for(let i=0;i<100;i++)window.onNativeSpeechResult('Muse estás ahí','wake',true);
  await new Promise(r=>setTimeout(r,900));
- checks.push(['v4.6 rafaga 100 parciales una respuesta',window.__deck.getConversationMode()===true&&String(global.__spoken).includes('Aquí estoy')]);
- let dup46=await window.__deck.handleVoicePhrase('Muse estás ahí','wake');
+ checks.push(['v5.2 rafaga 100 parciales wake ninguna respuesta',window.__deck.getConversationMode()===false&&!String(global.__spoken).includes('Aquí estoy')]);
+ let tap46=await window.__deck.handleVoicePhrase('Muse estás ahí','manual');
+ checks.push(['v5.2 tras toque una respuesta',tap46==='Aquí estoy, Gerry.'&&window.__deck.getConversationMode()===true]);
+ let dup46=await window.__deck.handleVoicePhrase('Muse estás ahí','manual');
  checks.push(['v4.6 dedupe frase repetida',dup46==='duplicado']);
  checks.push(['v4.6 boton detener voz y perf log',html.includes('Detener voz')&&html.includes('voicePerf')&&window.__deck.getVoicePerfLog().length>=1]);
  let mainKt46=fs.readFileSync('android/app/src/main/java/mx/gerrycreative/deck/MainActivity.kt','utf8');
