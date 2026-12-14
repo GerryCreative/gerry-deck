@@ -77,7 +77,7 @@ eval(js);
  let delIdx=items.find(m=>m[1]==='modo prueba xyz');
  window.__deck.deleteLearned(+delIdx[2]);
  checks.push(['borrar aprendido',!learnedList.innerHTML.includes('modo prueba xyz')]);
- checks.push(['version v4.3 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v4.3</b>')]);
+ checks.push(['version v4.4 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v4.4</b>')]);
  checks.push(['now-playing parse playing numerico',html.includes('d.status==4')&&html.includes('setInterval(loadNowPlaying,2500)')]);
  let agentPs=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/agent/agent.ps1','utf8');
  checks.push(['agente enumera sesiones Spotify playing',agentPs.includes('GetSessions()')&&agentPs.includes('PlaybackStatus -eq 4')&&agentPs.includes('Await-WinRT')]);
@@ -401,6 +401,24 @@ checks.push(['v3.5 codigo regenerado cambia y formato',camId2!==camId&&/^gerry-d
  window.__storageMock={ok:true,connected:false,root:'C:\\Users\\GERRY\\AppData\\Local\\GerryDeck\\memoria-local',fallback:true};
  let st2=await window.__deck.checkStorageStatus(true);
  checks.push(['v4.3 disco no conectado fallback aviso',st2.fallback&&storageState.textContent.includes('no conectado')]);
+
+ // v4.4 voz: Muse en cualquier parte siempre es destinatario
+ let clsMuseMid=window.__deck.classifyAddressee('eh Muse te estoy hablando a ti',{conversationMode:false});
+ checks.push(['v4.4 Muse en medio responde',clsMuseMid.respond===true&&clsMuseMid.command.includes('te estoy hablando')]);
+ let clsMuseEnd=window.__deck.classifyAddressee('te estoy hablando a ti Muse',{conversationMode:false});
+ checks.push(['v4.4 Muse al final responde',clsMuseEnd.respond===true]);
+ checks.push(['v4.4 wake variantes',window.__deck.isWakePhrase('Muse te estoy hablando a ti')&&window.__deck.isWakePhrase('oye Muse me escuchas')&&window.__deck.mentionsMuse('eh, Muse, sube el volumen')]);
+ global.__spoken='';
+ let direct=await window.__deck.handleVoicePhrase('Muse te estoy hablando a ti','wake');
+ checks.push(['v4.4 frase exacta responde aqui estoy',String(direct).includes('Aquí estoy')&&window.__deck.getConversationMode()===true]);
+ window.__ollamaMock=()=>new Promise(()=>{});
+ let slow=await window.__deck.askMuse('¿qué opinas de una idea nueva para vender más llaveros en negocios?');
+ checks.push(['v4.4 ollama timeout fallback local',String(slow).includes('Aquí estoy')]);
+ window.__piperMock=()=>new Promise(()=>{});
+ global.__spoken='';
+ await window.__deck.speak('Prueba de voz con Piper trabado.');
+ checks.push(['v4.4 piper timeout fallback local',String(global.__spoken).includes('Piper trabado')]);
+ window.__deck.exitConversation('test');
  console.log(checks.map(c=>(c[1]?'PASS ':'FAIL ')+c[0]).join('\n'));
  console.log('TOTAL',checks.filter(c=>c[1]).length+'/'+checks.length);
 process.exit(0);})();
