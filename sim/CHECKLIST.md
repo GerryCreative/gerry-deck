@@ -68,3 +68,5 @@ Simulación test_deck.js: 49/49 PASS. Pausa+bloquea, Queen+volumen80+MakerWorld,
 - Si el panel se autoactualizó pero el APK es viejo sin puente MuseCamera, el deck lo dice y pide instalar v3.7 setup24.
 
 - v4.1: rutinas/comandos visibles con origen/fecha, borrar individual/automáticas con tombstones; cámara TURN PeerJS, diagnóstico y respaldo fotos JPEG AES-GCM MQTT sin imagen en deck.
+
+- v4.2 Muse despierta: finanzas/material/pedidos/filamento/reparto/rutinas con data.json vivo, fondo material=costo recuperado, efectivo=caja-por pagar.
