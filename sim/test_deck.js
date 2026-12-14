@@ -77,7 +77,7 @@ eval(js);
  let delIdx=items.find(m=>m[1]==='modo prueba xyz');
  window.__deck.deleteLearned(+delIdx[2]);
  checks.push(['borrar aprendido',!learnedList.innerHTML.includes('modo prueba xyz')]);
- checks.push(['version v4.0 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v4.0</b>')]);
+ checks.push(['version v4.1 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v4.1</b>')]);
  checks.push(['now-playing parse playing numerico',html.includes('d.status==4')&&html.includes('setInterval(loadNowPlaying,2500)')]);
  let agentPs=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/agent/agent.ps1','utf8');
  checks.push(['agente enumera sesiones Spotify playing',agentPs.includes('GetSessions()')&&agentPs.includes('PlaybackStatus -eq 4')&&agentPs.includes('Await-WinRT')]);
@@ -301,6 +301,25 @@ checks.push(['v3.5 codigo regenerado cambia y formato',camId2!==camId&&/^gerry-d
  await window.__deck.museReply('frase junta xyz');
  let cj=await window.__deck.museReply('cancélalo, sube el volumen');
  checks.push(['v4.0 cancela y ejecuta orden junta',cj.includes('Va, lo cancelo.')&&cj.includes('subí el volumen')&&!window.__deck.getPendingTeach()]);
+
+ // v4.1 rutinas/comandos visibles + cámara fallback
+ checks.push(['v4.1 lista todo aprendido borrar automaticas',html.includes('Todo lo que he aprendido')&&html.includes('Borrar todas las automáticas')&&html.includes('deleteAutomatic()')]);
+ checks.push(['v4.1 origen fecha frase accion listas',html.includes('Origen: ')&&html.includes('Fecha: ')&&html.includes('originLabel(c)')&&html.includes('originLabel(r)')]);
+ checks.push(['v4.1 ajustes lista origen borrar',fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/ajustes.html','utf8').includes('Borrar todas las automáticas')]);
+ await window.__deck.museReply('modo prueba v41');
+ let taught=await window.__deck.museReply('sube el volumen al 80');
+ checks.push(['v4.1 comando automatico creado',taught.includes('Ya aprendí')]);
+ let beforeAuto=window.__deck.deleteAutomatic(true);
+ checks.push(['v4.1 borrar automaticas conserva defaults',beforeAuto>=1&&window.__deck.findRoutine('ya me voy')&&window.__deck.findRoutine('a trabajar')]);
+ let afterTeach=await window.__deck.museReply('modo prueba v41');
+ checks.push(['v4.1 automatica borrada no resucita',afterTeach.includes('No sé qué es eso todavía')]);
+ await window.__deck.museReply('cancélalo');
+ checks.push(['v4.1 tombstones config',html.includes('deletedCommands')&&html.includes('mergeLearned')&&html.includes('dead.has(r.id)')]);
+ checks.push(['v4.1 camara TURN peerjs restaurado',html.includes("turn:0.peerjs.com:3478")&&html.includes("credential:'peerjsp'")]);
+ checks.push(['v4.1 camara diagnostico visible',html.includes('id="cameraDiag"')&&html.includes('Diagnóstico: registro')&&html.includes("cameraDiag('ice'")]);
+ checks.push(['v4.1 camara getusermedia fallback basico',html.includes('getUserMedia({video:true,audio:false})')&&html.includes('getUserMedia error')]);
+ checks.push(['v4.1 camara respaldo fotos cifradas mqtt',html.includes('mqtt@5.10.1')&&html.includes('AES-GCM')&&html.includes('gerrydeck/cam/')&&html.includes('/presence')&&html.includes('/frame')]);
+ checks.push(['v4.1 camara respaldo sin imagen deck',html.includes("video.style.display='none'")&&html.includes("canvas.style.display='none'")&&!html.includes('id="cameraPreview"')]);
  console.log(checks.map(c=>(c[1]?'PASS ':'FAIL ')+c[0]).join('\n'));
  console.log('TOTAL',checks.filter(c=>c[1]).length+'/'+checks.length);
 process.exit(0);})();
