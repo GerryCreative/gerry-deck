@@ -128,7 +128,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         @JavascriptInterface fun stop() { runOnUiThread { stopNativeSpeech() } }
         @JavascriptInterface fun pauseForTts() { runOnUiThread { pauseNativeSpeechForTts() } }
         @JavascriptInterface fun resumeAfterTts() { runOnUiThread { speechPausedForTts = false; if (speechWanted) scheduleSpeechRestart(1000) } }
-        @JavascriptInterface fun version(): String = "4.7"
+        @JavascriptInterface fun version(): String = "4.8"
     }
 
     private fun jsQuote(v: String): String = JSONObject.quote(v)
