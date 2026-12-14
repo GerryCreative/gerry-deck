@@ -77,7 +77,7 @@ eval(js);
  let delIdx=items.find(m=>m[1]==='modo prueba xyz');
  window.__deck.deleteLearned(+delIdx[2]);
  checks.push(['borrar aprendido',!learnedList.innerHTML.includes('modo prueba xyz')]);
- checks.push(['version v3.6 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v3.6</b>')]);
+ checks.push(['version v3.6 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v3.7</b>')]);
  checks.push(['now-playing parse playing numerico',html.includes('d.status==4')&&html.includes('setInterval(loadNowPlaying,2500)')]);
  let agentPs=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/agent/agent.ps1','utf8');
  checks.push(['agente enumera sesiones Spotify playing',agentPs.includes('GetSessions()')&&agentPs.includes('PlaybackStatus -eq 4')&&agentPs.includes('Await-WinRT')]);
@@ -253,6 +253,20 @@ checks.push(['v3.5 codigo regenerado cambia y formato',camId2!==camId&&/^gerry-d
  checks.push(['v3.5 codigo regenerado persistente local',window.__deck.cameraPeerId()===camId2&&global.__ls.gerryDeckCameraPeerId===camId2]);
  checks.push(['v3.5 codigo regenerado persiste en PC agente',html.includes("agent('/camera-id',{method:'POST',body:JSON.stringify({id})})")&&agentPs.includes("'/camera-id'")]);
  checks.push(['v3.5 regenerar detiene peer y confirma',html.includes('stopCameraPeer();\n let id=newCameraId(old)')&&html.includes('El código anterior dejará de funcionar')]);
+
+ // v3.7 permiso cámara explícito
+ checks.push(['v3.7 boton pedir permiso camara',html.includes('Pedir permiso de cámara')&&html.includes('cameraPermissionState')&&html.includes('Abrir ajustes de la app')]);
+ checks.push(['v3.7 callback permiso a JS',mainKt.includes('onRequestPermissionsResult')&&mainKt.includes('onCameraPermissionResult')&&html.includes('window.onCameraPermissionResult')]);
+ checks.push(['v3.7 ajustes app desde bridge',mainKt.includes('ACTION_APPLICATION_DETAILS_SETTINGS')&&mainKt.includes('openAppSettings')]);
+ checks.push(['v3.7 webchrome video solo con permiso android',mainKt.includes('RESOURCE_VIDEO_CAPTURE')&&mainKt.includes('Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED')]);
+ let camReq=0;window.MuseCamera={hasPermission:()=>false,requestPermission:()=>{camReq++;},openAppSettings:()=>{}};
+ checks.push(['v3.7 estado permiso no concedido',window.__deck.renderCameraPermission()===false]);
+ window.__deck.requestCameraPermission();
+ checks.push(['v3.7 pedir permiso llama bridge nativo',camReq===1]);
+ window.onCameraPermissionResult(false);
+ checks.push(['v3.7 denegado avisa ajustes',String(window.__cameraState).includes('denegado')]);
+ window.MuseCamera.hasPermission=()=>true;window.onCameraPermissionResult(true);
+ checks.push(['v3.7 concedido estado visible',window.__deck.renderCameraPermission()===true]);
  console.log(checks.map(c=>(c[1]?'PASS ':'FAIL ')+c[0]).join('\n'));
  console.log('TOTAL',checks.filter(c=>c[1]).length+'/'+checks.length);
 process.exit(0);})();
