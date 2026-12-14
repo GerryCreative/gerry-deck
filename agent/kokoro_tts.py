@@ -134,7 +134,7 @@ class KokoroWorker:
 
 def make_handler(worker: KokoroWorker):
     class Handler(BaseHTTPRequestHandler):
-        server_version = "GerryDeckKokoro/5.6"
+        server_version = "GerryDeckKokoro/5.7"
 
         def log_message(self, _format, *_args):
             return

@@ -77,7 +77,7 @@ eval(js);
  let delIdx=items.find(m=>m[1]==='modo prueba xyz');
  window.__deck.deleteLearned(+delIdx[2]);
  checks.push(['borrar aprendido',!learnedList.innerHTML.includes('modo prueba xyz')]);
- checks.push(['version v5.6 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v5.6</b>')&&window.__deck.DECK_VERSION==='5.6']);
+ checks.push(['version v5.7 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v5.7</b>')&&window.__deck.DECK_VERSION==='5.7']);
  checks.push(['now-playing parse playing numerico',html.includes('d.status==4')&&html.includes('setInterval(loadNowPlaying,2500)')]);
  let agentPs=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/agent/agent.ps1','utf8');
  checks.push(['agente enumera sesiones Spotify playing',agentPs.includes('GetSessions()')&&agentPs.includes('PlaybackStatus -eq 4')&&agentPs.includes('Await-WinRT')]);
@@ -429,7 +429,7 @@ checks.push(['v3.5 codigo regenerado cambia y formato',camId2!==camId&&/^gerry-d
  checks.push(['v4.4 android SpeechRecognizer puente',mainKt44.includes('SpeechRecognizer.createSpeechRecognizer')&&mainKt44.includes('MuseSpeech')&&mainKt44.includes('EXTRA_PARTIAL_RESULTS')]);
  checks.push(['v4.4 android escucha continua reinicia',mainKt44.includes('scheduleSpeechRestart')&&mainKt44.includes('speechContinuous')&&mainKt44.includes('ERROR_NO_MATCH')]);
  checks.push(['v4.4 android permiso microfono callback',mainKt44.includes('onNativeSpeechPermission')&&manifest44.includes('RECORD_AUDIO')&&manifest44.includes('android.speech.RecognitionService')]);
- checks.push(['v5.6 apk version 56',gradle44.includes('versionCode 56')&&gradle44.includes("versionName '5.6'")]);
+ checks.push(['v5.7 apk version 57',gradle44.includes('versionCode 57')&&gradle44.includes("versionName '5.7'")]);
  let nativeStarts=[];
  window.MuseSpeech={hasPermission:()=>true,requestPermission:()=>{},start:(mode,cont)=>{nativeStarts.push([mode,cont]);return true;},stop:()=>{nativeStarts.push(['stop',false]);}};
  window.__deck.stopVoice();window.__deck.exitConversation('test');window.__deck.setWakeEnabled(false);window.__deck.setWakeEnabled(true);await new Promise(r=>setTimeout(r,1150));
@@ -452,7 +452,7 @@ checks.push(['v3.5 codigo regenerado cambia y formato',camId2!==camId&&/^gerry-d
  checks.push(['v5.1 bambu guardadas lista sin barra superior',html.includes('bambuSavedList')&&html.includes('Impresoras guardadas')&&!html.includes('#bambuBar{')&&html.includes('conectada · en reposo')]);
  checks.push(['v5.1 home imprimiendo 3+3 y ventana impresoras',html.includes('Imprimiendo')&&html.includes('homePrintGrid')&&!html.includes('page-printers')&&html.includes('setHomeCardView')&&html.includes('desliza')&&html.includes('Impresoras guardadas')&&html.includes('conectada · en reposo')]);
  checks.push(['v5.1 gesto widget no cambia ventana',html.includes('#shortcutsHome{touch-action:pan-y')&&html.includes('bindHomeCardSwipe')&&html.includes('e.stopPropagation()')&&html.includes('setPointerCapture')&&html.includes('Math.abs(dx)>48')&&html.includes('homeCardTrack')&&html.includes("closest('#shortcutsHome")]);
-checks.push(['v5.1 sync impresora pc telefono confirmacion',html.includes("/bambu/config?v=")&&html.includes('sincronizadas desde la PC')&&aj.includes('Guardar impresoras')&&aj.includes('confirmadas')&&agentPs.includes("version='5.6'")]);
+checks.push(['v5.1 sync impresora pc telefono confirmacion',html.includes("/bambu/config?v=")&&html.includes('sincronizadas desde la PC')&&aj.includes('Guardar impresoras')&&aj.includes('confirmadas')&&agentPs.includes("version='5.7'")]);
 checks.push(['v5.1 bambu sync pc deck segundos',html.includes('loadBambuConfig(true),3000')&&html.includes('loadBambuStatus(false),5000')&&html.includes('guardadas y sincronizadas al deck')]);
  checks.push(['v5.1 paneles completos snap accesos ocultos',html.includes('.homeCardTrack{display:flex;width:200%')&&html.includes('flex:0 0 50%')&&html.includes('aria-hidden')&&html.includes('visibility:hidden')&&html.includes('data-home-panel="printers"')]);
  checks.push(['bambu config personalizar sin codigo publico',html.includes('Impresoras Bambu Lab')&&html.includes('8883')&&html.includes('nunca en la configuración pública')&&html.includes('modo solo LAN desconecta')]);
@@ -496,7 +496,7 @@ checks.push(['v5.1 bambu sync pc deck segundos',html.includes('loadBambuConfig(t
  await new Promise(r=>setTimeout(r,1150));
  checks.push(['v4.7 similitud respuesta propia ignorada',window.__deck.isEchoTranscript('no se que es eso todavia que quieres que haga')===true]);
  checks.push(['v4.7 frase usuario distinta no eco',window.__deck.isEchoTranscript('sube el volumen al ochenta')===false]);
- checks.push(['v4.7 volumen voz configurable',window.__deck.setVoiceVolume(0.8)===0.8&&html.includes('Volumen de mi voz')&&html.includes('kokoroAudio.volume')]);
+ checks.push(['v4.7 volumen voz configurable',window.__deck.setVoiceVolume(0.8)===0.8&&html.includes('Volumen de mi voz')&&html.includes('playWavBase64(r.audio,ensureVoiceVolume(0.8))')]);
  let mainKt47=fs.readFileSync('android/app/src/main/java/mx/gerrycreative/deck/MainActivity.kt','utf8');
  checks.push(['v4.7 android pausa eco volumen done',mainKt47.includes('pauseForTts')&&mainKt47.includes('speechPausedForTts')&&mainKt47.includes('KEY_PARAM_VOLUME')&&mainKt47.includes('onNativeTtsDone')&&mainKt47.includes('postDelayed({ speechPausedForTts = false }, 1000)')]);
  window.__deck.stopVoice();delete window.MuseSpeech;
@@ -528,7 +528,7 @@ checks.push(['v5.1 bambu sync pc deck segundos',html.includes('loadBambuConfig(t
  // v5.4 TTS diagnóstico/fallback/volumen
  let mainKt54=fs.readFileSync('android/app/src/main/java/mx/gerrycreative/deck/MainActivity.kt','utf8');
  checks.push(['v5.4 android volumen media foco stream error status',mainKt54.includes('STREAM_MUSIC')&&mainKt54.includes('ensureMediaVolumeAndFocus')&&mainKt54.includes('KEY_PARAM_STREAM')&&mainKt54.includes('onNativeTtsError')&&mainKt54.includes('fun status()')&&mainKt54.includes('mediaVolume')]);
- checks.push(['v5.6 kokoro autoplay falla fallback inmediato',html.includes('Kokoro generó audio pero autoplay/reproducción falló')&&html.includes('kokoroUnavailableUntil=Date.now()+60*1000')&&html.includes('withTimeout(speakKokoro(text),SIM?3000:30000,false)')]);
+ checks.push(['v5.6 kokoro autoplay falla fallback inmediato',html.includes('Kokoro generó audio pero no sonó en el teléfono')&&html.includes('kokoroUnavailableUntil=Date.now()+60*1000')&&html.includes('withTimeout(speakKokoro(text),SIM?3000:45000,')]);
  checks.push(['v5.4 boton probar voz diagnostico visible',html.includes('id="voiceDiag"')&&html.includes('onclick="testVoice()">Probar voz')&&html.includes('volumen media')]);
  window.MuseTTS={speak:()=>{throw new Error('no debe usarse')},stop:()=>{},ready:()=>false,status:()=>JSON.stringify({ready:false,error:'motor no listo',mediaVolume:0,mediaMax:15})};
  global.__spoken='';window.__deck.speakFallback('Respaldo inmediato navegador.',()=>{});
@@ -546,8 +546,8 @@ checks.push(['v5.1 bambu sync pc deck segundos',html.includes('loadBambuConfig(t
  checks.push(['v5.5 escucha maximo 8s aunque haya ruido',html.includes('LISTEN_MAX_MS=8000')&&html.includes('máximo 8s aunque haya ruido')&&mainKt55.includes('speechDeadline')&&mainKt55.includes('postDelayed(deadline, 8000)')]);
  checks.push(['v5.5 parcial sin palabras no reinicia',window.__deck.realWords('♪ eh mm').length===0&&html.includes('parcial sin palabras no reinicia')&&html.includes('parcial repetido no reinicia silencio')]);
  checks.push(['v5.5 silencio real 5s',html.includes('LISTEN_SILENCE_MS=5000')&&html.includes('newWords')]);
- checks.push(['v5.5 probar voz tono altavoz volumen error',html.includes('playTestTone')&&html.includes('probando tono+voz')&&html.includes('altavoz del teléfono')&&html.includes('error exacto')&&mainKt55.includes('isSpeakerphoneOn = true')&&mainKt55.includes('onNativeTtsStarted')]);
- checks.push(['v5.5 fallback si android no arranca sonido',html.includes('no arrancó sonido en 2.5s')&&html.includes('no avanzó la reproducción')]);
+ checks.push(['v5.5 probar voz tono altavoz volumen error',html.includes('playTestTone')&&html.includes('probando voz en el teléfono')&&html.includes('altavoz del teléfono')&&html.includes('error exacto')&&mainKt55.includes('isSpeakerphoneOn = true')&&mainKt55.includes('onNativeTtsStarted')]);
+ checks.push(['v5.5 fallback si android no arranca sonido',html.includes('no arrancó sonido en 2.5s')&&html.includes('Kokoro no arrancó sonido en el teléfono')]);
  window.__deck.stopVoice();window.__deck.exitConversation('test');
  window.__deck.schedulePartialFinalize('hola muse','manual');
  let at55=window.__deck.getLastPartial().at;
@@ -557,6 +557,11 @@ checks.push(['v5.1 bambu sync pc deck segundos',html.includes('loadBambuConfig(t
  let kokoroPy=fs.readFileSync('agent/kokoro_tts.py','utf8');
  checks.push(['v5.6 worker kokoro ef_dora cache prewarm',kokoroPy.includes('VOICE = "ef_dora"')&&kokoroPy.includes('LANG = "es"')&&kokoroPy.includes('COMMON_PHRASES')&&kokoroPy.includes('cache_file')&&kokoroPy.includes('127.0.0.1')]);
  checks.push(['v5.6 sin piper principal',!html.includes('Piper en la PC')&&!agentPs.toLowerCase().includes('piper')]);
+ let mainKt57=fs.readFileSync('android/app/src/main/java/mx/gerrycreative/deck/MainActivity.kt','utf8');
+ checks.push(['v5.7 kokoro suena nativo telefono antes escucha',mainKt57.includes('playWavBase64')&&mainKt57.includes('MediaPlayer')&&mainKt57.includes('onKokoroAudioStarted')&&mainKt57.includes('pauseNativeSpeechForTts()')&&html.includes('playKokoroNative')]);
+ checks.push(['v5.7 probar voz no da texto por bueno',html.includes('esperando inicio real de audio, no solo texto')&&html.includes('✓ Voz sonó en el teléfono')&&html.includes('✗ No sonó en el teléfono')&&!html.includes('prueba tono+voz terminada')]);
+ checks.push(['v5.7 diagnostico ruta volumen error',html.includes('voiceDiagDetails')&&html.includes('volumen media')&&mainKt57.includes('put("route"')&&mainKt57.includes('kokoroError')]);
+ checks.push(['v5.7 fallback audible exige inicio',html.includes('fallback Android/navegador inmediato')&&html.includes('Android TTS sonando en el teléfono')&&html.includes('voz navegador sonando en el teléfono')]);
  console.log(checks.map(c=>(c[1]?'PASS ':'FAIL ')+c[0]).join('\n'));
  console.log('TOTAL',checks.filter(c=>c[1]).length+'/'+checks.length);
 process.exit(0);})();

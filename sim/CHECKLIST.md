@@ -132,3 +132,11 @@ Simulación test_deck.js: 49/49 PASS. Pausa+bloquea, Queen+volumen80+MakerWorld,
 - [x] Entorno/modelo/caché en `E:\GerryDeck\kokoro` cuando el disco E está conectado; respaldo local si no está.
 - [x] Si Kokoro tarda, falla o el audio no arranca, fallback Android/navegador con error visible.
 - [ ] Probar en PC/cel reales: setup44 genera una frase real, Probar voz se oye por altavoz y el deck muestra v5.6.
+
+## v5.7 Probar voz audible en el teléfono
+- [x] Kokoro WAV se reproduce primero con MediaPlayer nativo Android en STREAM_MUSIC, altavoz/ruta diagnosticada y volumen media asegurado.
+- [x] La escucha se pausa antes de reproducir y no vuelve hasta terminar el audio más el margen anti-eco.
+- [x] Probar voz solo marca éxito si hay inicio real de audio en el teléfono; el texto generado no cuenta como prueba.
+- [x] Si Kokoro nativo no arranca, intenta WebAudio y luego Android/navegador; cada respaldo debe confirmar inicio.
+- [x] Diagnóstico visible: motor real, ruta, volumen de voz, volumen media, inicio/fin y error exacto.
+- [ ] Probar en cel real: Probar voz se oye por altavoz y el diagnóstico dice inicio confirmado.

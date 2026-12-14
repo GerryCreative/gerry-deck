@@ -16,6 +16,10 @@ import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.media.MediaPlayer
+import android.util.Base64
+import java.io.File
+import java.io.FileOutputStream
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -42,6 +46,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var ttsReady = false
     private var ttsLastError = ""
     private var audioFocusRequest: AudioFocusRequest? = null
+    private var kokoroPlayer: MediaPlayer? = null
+    private var kokoroPlaying = false
+    private var kokoroLastError = ""
     inner class MuseTTS {
         @JavascriptInterface fun speak(text: String, rate: Double, pitch: Double) { speak(text, rate, pitch, 0.8) }
         @JavascriptInterface fun speak(text: String, rate: Double, pitch: Double, volume: Double) {
@@ -66,7 +73,63 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 } else ttsLastError = ""
             }
         }
-        @JavascriptInterface fun stop() { runOnUiThread { try { tts?.stop() } catch (_: Exception) { } } }
+        @JavascriptInterface fun playWavBase64(base64: String, volume: Double): Boolean {
+            runOnUiThread {
+                pauseNativeSpeechForTts()
+                ensureMediaVolumeAndFocus()
+                try {
+                    stopKokoroPlayer()
+                    val bytes = Base64.decode(base64, Base64.DEFAULT)
+                    if (bytes.size < 1000) throw IllegalArgumentException("WAV Kokoro demasiado corto: " + bytes.size + " bytes")
+                    val file = File(cacheDir, "kokoro-voice.wav")
+                    FileOutputStream(file).use { it.write(bytes) }
+                    val player = MediaPlayer()
+                    kokoroPlayer = player
+                    player.setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                            .build()
+                    )
+                    val v = volume.toFloat().coerceIn(0.3f, 1.0f)
+                    player.setVolume(v, v)
+                    player.setDataSource(file.absolutePath)
+                    player.setOnPreparedListener {
+                        try {
+                            it.start()
+                            kokoroPlaying = true
+                            kokoroLastError = ""
+                            notifySpeech("window.onKokoroAudioStarted && window.onKokoroAudioStarted()")
+                        } catch (e: Exception) {
+                            kokoroPlaying = false
+                            kokoroLastError = "Kokoro no arranco en el telefono: " + (e.message ?: "error")
+                            notifySpeech("window.onKokoroAudioError && window.onKokoroAudioError(" + jsQuote(kokoroLastError) + ")")
+                        }
+                    }
+                    player.setOnCompletionListener {
+                        kokoroPlaying = false
+                        speechHandler.postDelayed({ speechPausedForTts = false }, 1000)
+                        notifySpeech("window.onKokoroAudioDone && window.onKokoroAudioDone()")
+                        stopKokoroPlayer()
+                    }
+                    player.setOnErrorListener { _, what, extra ->
+                        kokoroPlaying = false
+                        kokoroLastError = "MediaPlayer Kokoro error what=" + what + " extra=" + extra
+                        speechHandler.postDelayed({ speechPausedForTts = false }, 1000)
+                        notifySpeech("window.onKokoroAudioError && window.onKokoroAudioError(" + jsQuote(kokoroLastError) + ")")
+                        stopKokoroPlayer()
+                        true
+                    }
+                    player.prepareAsync()
+                } catch (e: Exception) {
+                    kokoroPlaying = false
+                    kokoroLastError = "Kokoro WAV no sono en el telefono: " + (e.message ?: "error")
+                    notifySpeech("window.onKokoroAudioError && window.onKokoroAudioError(" + jsQuote(kokoroLastError) + ")")
+                }
+            }
+            return true
+        }
+        @JavascriptInterface fun stop() { runOnUiThread { try { tts?.stop() } catch (_: Exception) { }; stopKokoroPlayer() } }
         @JavascriptInterface fun ready(): Boolean = ttsReady
         @JavascriptInterface fun status(): String {
             val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
@@ -78,9 +141,21 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 .put("speakerphone", am?.isSpeakerphoneOn ?: false)
                 .put("wiredHeadset", am?.isWiredHeadsetOn ?: false)
                 .put("bluetooth", am?.isBluetoothA2dpOn ?: false)
-                .put("engine", try { tts?.defaultEngine ?: "" } catch (e: Exception) { "" }).toString()
+                .put("engine", try { tts?.defaultEngine ?: "" } catch (e: Exception) { "" })
+                .put("kokoroPlaying", kokoroPlaying).put("kokoroError", kokoroLastError)
+                .put("route", when {
+                    am?.isBluetoothA2dpOn == true -> "Bluetooth"
+                    am?.isWiredHeadsetOn == true -> "audifonos con cable"
+                    else -> "altavoz del telefono"
+                }).toString()
         }
-        @JavascriptInterface fun ensureVolume(): String { runOnUiThread { ensureMediaVolumeAndFocus() }; return status() }
+        @JavascriptInterface fun ensureVolume(): String { ensureMediaVolumeAndFocus(); return status() }
+    }
+    private fun stopKokoroPlayer() {
+        try { kokoroPlayer?.stop() } catch (_: Exception) { }
+        try { kokoroPlayer?.release() } catch (_: Exception) { }
+        kokoroPlayer = null
+        kokoroPlaying = false
     }
     private fun ensureMediaVolumeAndFocus() {
         try {
@@ -494,7 +569,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             Handler(Looper.getMainLooper()).postDelayed({ if (!DeckLauncher.activityForeground && !DeckLauncher.permissionFlowActive()) DeckLauncher.launch(this) }, 800)
         }
     }
-    override fun onDestroy() { DeckLauncher.activityForeground = false; stopNativeSpeech(); tts?.stop(); tts?.shutdown(); super.onDestroy() }
+    override fun onDestroy() { DeckLauncher.activityForeground = false; stopNativeSpeech(); stopKokoroPlayer(); tts?.stop(); tts?.shutdown(); super.onDestroy() }
 
     private lateinit var web: WebView
     private var fellBack = false
