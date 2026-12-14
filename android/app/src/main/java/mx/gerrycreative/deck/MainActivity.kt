@@ -13,6 +13,9 @@ import android.os.PowerManager
 import org.json.JSONObject
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -37,21 +40,64 @@ import java.util.Locale
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+    private var ttsLastError = ""
+    private var audioFocusRequest: AudioFocusRequest? = null
     inner class MuseTTS {
         @JavascriptInterface fun speak(text: String, rate: Double, pitch: Double) { speak(text, rate, pitch, 0.8) }
         @JavascriptInterface fun speak(text: String, rate: Double, pitch: Double, volume: Double) {
             runOnUiThread {
                 pauseNativeSpeechForTts()
-                val engine = tts ?: run { notifySpeech("window.onNativeTtsDone && window.onNativeTtsDone()"); return@runOnUiThread }
+                ensureMediaVolumeAndFocus()
+                val engine = tts
+                if (engine == null || !ttsReady) {
+                    ttsLastError = if (engine == null) "motor Android no creado" else "motor Android no listo"
+                    notifySpeech("window.onNativeTtsError && window.onNativeTtsError('" + ttsLastError + "')")
+                    return@runOnUiThread
+                }
                 engine.setSpeechRate(rate.toFloat().coerceIn(0.7f, 1.3f))
                 engine.setPitch(pitch.toFloat().coerceIn(0.8f, 1.4f))
                 val params = android.os.Bundle()
                 params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume.toFloat().coerceIn(0.3f, 1.0f))
-                engine.speak(text, TextToSpeech.QUEUE_FLUSH, params, "muse")
+                params.putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_MUSIC)
+                val result = engine.speak(text, TextToSpeech.QUEUE_FLUSH, params, "muse")
+                if (result == TextToSpeech.ERROR) {
+                    ttsLastError = "Android rechazó hablar (speak ERROR)"
+                    notifySpeech("window.onNativeTtsError && window.onNativeTtsError('" + ttsLastError + "')")
+                } else ttsLastError = ""
             }
         }
-        @JavascriptInterface fun stop() { runOnUiThread { tts?.stop(); notifySpeech("window.onNativeTtsDone && window.onNativeTtsDone()") } }
+        @JavascriptInterface fun stop() { runOnUiThread { try { tts?.stop() } catch (_: Exception) { } } }
         @JavascriptInterface fun ready(): Boolean = ttsReady
+        @JavascriptInterface fun status(): String {
+            val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+            val max = am?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 0
+            val vol = am?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 0
+            return JSONObject().put("ready", ttsReady).put("error", ttsLastError)
+                .put("mediaVolume", vol).put("mediaMax", max)
+                .put("muted", vol == 0).put("ringerMode", am?.ringerMode ?: -1).toString()
+        }
+        @JavascriptInterface fun ensureVolume(): String { runOnUiThread { ensureMediaVolumeAndFocus() }; return status() }
+    }
+    private fun ensureMediaVolumeAndFocus() {
+        try {
+            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+            val vol = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+            if (max > 0 && vol == 0) {
+                am.setStreamVolume(AudioManager.STREAM_MUSIC, kotlin.math.ceil(max * 0.6).toInt().coerceAtLeast(1), 0)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+                val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                    .setAudioAttributes(attrs).build()
+                audioFocusRequest = req
+                am.requestAudioFocus(req)
+            } else {
+                @Suppress("DEPRECATION")
+                am.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+            }
+        } catch (e: Exception) { ttsLastError = "volumen/foco audio: " + (e.message ?: "error") }
     }
 
     inner class MuseCamera {
@@ -361,12 +407,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         } catch (e: Exception) { }
     }
     override fun onInit(status: Int) {
-        if (status != TextToSpeech.SUCCESS) return
+        if (status != TextToSpeech.SUCCESS) { ttsReady = false; ttsLastError = "Android TTS no inicializó ($status)"; notifySpeech("window.onNativeTtsError && window.onNativeTtsError('" + ttsLastError + "')"); return }
         val engine = tts ?: return
         val mx = Locale("es", "MX")
         var result = engine.setLanguage(mx)
         if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
-            engine.setLanguage(Locale("es", "ES"))
+            result = engine.setLanguage(Locale("es", "ES"))
+            if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                result = engine.setLanguage(Locale.getDefault())
+                ttsLastError = "voz español no instalada; uso idioma del teléfono"
+            }
         }
         try {
             val femaleNames = listOf("female", "paulina", "sabina", "helena", "laura", "monica", "lucia", "sofia", "elena", "carmen")
@@ -389,7 +439,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             @Deprecated("deprecated")
             override fun onError(utteranceId: String?) {
                 speechHandler.postDelayed({ speechPausedForTts = false }, 1000)
-                notifySpeech("window.onNativeTtsDone && window.onNativeTtsDone()")
+                ttsLastError = "Android TTS error al hablar"
+                notifySpeech("window.onNativeTtsError && window.onNativeTtsError('" + ttsLastError + "')")
+            }
+            override fun onError(utteranceId: String?, errorCode: Int) {
+                speechHandler.postDelayed({ speechPausedForTts = false }, 1000)
+                ttsLastError = "Android TTS error $errorCode"
+                notifySpeech("window.onNativeTtsError && window.onNativeTtsError('" + ttsLastError + "')")
             }
         })
         ttsReady = true

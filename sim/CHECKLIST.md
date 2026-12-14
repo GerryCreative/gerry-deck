@@ -113,3 +113,10 @@ Simulación test_deck.js: 49/49 PASS. Pausa+bloquea, Queen+volumen80+MakerWorld,
 - [x] Parcial nativo/web + 1.2 s de silencio se toma como final, detiene escucha y procesa.
 - [x] “¿Me escuchas bien?” responde local “Aquí estoy, Gerry. Te escucho, dime.”
 - [x] Watchdog/logs si no llega final o no hay frase.
+
+## v5.4 voz audible + silencio 5 s
+- [x] Piper: si genera audio pero autoplay/reproducción falla, fallback Android/navegador inmediato; error visible en Diagnóstico de voz.
+- [x] Android TTS: estado listo/error, volumen media STREAM_MUSIC (si está en 0 sube a 60%), foco de audio, KEY_PARAM_STREAM y callback de error a navegador.
+- [x] Probar voz desbloquea audio, asegura volumen de voz >=80% y muestra motor/volumen media.
+- [x] Si Gerry deja de hablar, a los 5 s de silencio Muse deja de escuchar, procesa y responde; sin frase cierra a los 5 s y vuelve normal sin responder.
+- [ ] Probar en cel/PC reales: Probar voz, Piper y frase tras toque.
