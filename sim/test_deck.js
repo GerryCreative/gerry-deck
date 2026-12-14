@@ -77,7 +77,7 @@ eval(js);
  let delIdx=items.find(m=>m[1]==='modo prueba xyz');
  window.__deck.deleteLearned(+delIdx[2]);
  checks.push(['borrar aprendido',!learnedList.innerHTML.includes('modo prueba xyz')]);
- checks.push(['version v3.6 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v3.7</b>')]);
+ checks.push(['version v3.8 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v3.8</b>')]);
  checks.push(['now-playing parse playing numerico',html.includes('d.status==4')&&html.includes('setInterval(loadNowPlaying,2500)')]);
  let agentPs=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/agent/agent.ps1','utf8');
  checks.push(['agente enumera sesiones Spotify playing',agentPs.includes('GetSessions()')&&agentPs.includes('PlaybackStatus -eq 4')&&agentPs.includes('Await-WinRT')]);
@@ -230,7 +230,7 @@ eval(js);
  checks.push(['v3.2 camara detiene tracks',html.includes('getTracks().forEach(tr=>tr.stop())')]);
  let manifest=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/android/app/src/main/AndroidManifest.xml','utf8');
  let mainKt=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/android/app/src/main/java/mx/gerrycreative/deck/MainActivity.kt','utf8');
- checks.push(['v3.2 android permiso camara',manifest.includes('android.permission.CAMERA')&&mainKt.includes('MuseCamera')&&mainKt.includes('requestPermissions(arrayOf(Manifest.permission.CAMERA), 2)')]);
+ checks.push(['v3.2 android permiso camara',manifest.includes('android.permission.CAMERA')&&mainKt.includes('MuseCamera')&&mainKt.includes('requestPermissions(arrayOf(Manifest.permission.CAMERA), 22)')]);
  checks.push(['v3.2 android webchrome solo local',mainKt.includes('origin.startsWith("http://127.0.0.1:8766")')&&mainKt.includes('request.deny()')]);
 
  // v3.4 modo anclado / kiosk
@@ -267,6 +267,9 @@ checks.push(['v3.5 codigo regenerado cambia y formato',camId2!==camId&&/^gerry-d
  checks.push(['v3.7 denegado avisa ajustes',String(window.__cameraState).includes('denegado')]);
  window.MuseCamera.hasPermission=()=>true;window.onCameraPermissionResult(true);
  checks.push(['v3.7 concedido estado visible',window.__deck.renderCameraPermission()===true]);
+ checks.push(['v3.8 camara sola sale lock task',mainKt.includes('permissionFlowUntil')&&mainKt.includes('stopLockTask()')&&kioskKt.includes('permissionFlowActive')]);
+ checks.push(['v3.8 sin lote permisos arranque',!mainKt.includes('perms.add(Manifest.permission.RECORD_AUDIO)')]);
+ checks.push(['v3.8 timeout abre ajustes',html.includes('Android no mostró el diálogo')&&html.includes('openCameraAppSettings();}},5500)')]);
  console.log(checks.map(c=>(c[1]?'PASS ':'FAIL ')+c[0]).join('\n'));
  console.log('TOTAL',checks.filter(c=>c[1]).length+'/'+checks.length);
 process.exit(0);})();
