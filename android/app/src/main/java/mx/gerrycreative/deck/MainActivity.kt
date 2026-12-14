@@ -9,6 +9,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.os.PowerManager
+import org.json.JSONObject
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -74,6 +76,30 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     try { stopService(Intent(this@MainActivity, DeckForegroundService::class.java)) } catch (e: Exception) { }
                 }
             }
+        }
+
+        @JavascriptInterface fun status(): String {
+            val o = JSONObject()
+            try {
+                o.put("version", "3.6")
+                o.put("enabled", KioskPrefs.enabled(this@MainActivity))
+                o.put("service", DeckLauncher.serviceRunning)
+                val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+                o.put("lockTask", am.lockTaskModeState != ActivityManager.LOCK_TASK_MODE_NONE)
+                val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+                o.put("batteryExempt", pm.isIgnoringBatteryOptimizations(packageName))
+                var home = false
+                if (Build.VERSION.SDK_INT >= 29) {
+                    val rm = getSystemService(RoleManager::class.java)
+                    home = rm != null && rm.isRoleHeld(RoleManager.ROLE_HOME)
+                }
+                o.put("home", home)
+                o.put("notifications", Build.VERSION.SDK_INT < 33 ||
+                    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
+                val prefs = getSharedPreferences("deck_kiosk", Context.MODE_PRIVATE)
+                o.put("lastCrash", prefs.getString("last_crash", "") ?: "")
+            } catch (e: Exception) { }
+            return o.toString()
         }
         @JavascriptInterface fun openHomeSettings() {
             runOnUiThread {
@@ -157,6 +183,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Crash recovery: guardar el error y relanzar servicio+deck.
+        val prevHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { t, e ->
+            try {
+                getSharedPreferences("deck_kiosk", Context.MODE_PRIVATE).edit()
+                    .putString("last_crash", e.toString()).apply()
+                if (KioskPrefs.enabled(this)) DeckLauncher.startService(this)
+            } catch (_: Exception) { }
+            prevHandler?.uncaughtException(t, e)
+        }
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         if (android.os.Build.VERSION.SDK_INT >= 28) {
@@ -168,9 +205,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_FULLSCREEN
             or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
 
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1)
-        }
+        val perms = mutableListOf<String>()
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) perms.add(Manifest.permission.RECORD_AUDIO)
+        if (Build.VERSION.SDK_INT >= 33 && KioskPrefs.enabled(this) &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) perms.add(Manifest.permission.POST_NOTIFICATIONS)
+        if (perms.isNotEmpty()) requestPermissions(perms.toTypedArray(), 1)
 
         tts = TextToSpeech(this, this)
         web = WebView(this)
