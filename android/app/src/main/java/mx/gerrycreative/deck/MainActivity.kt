@@ -26,6 +26,9 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.JavascriptInterface
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
 import java.util.Locale
@@ -94,6 +97,140 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
+
+    // ===== Reconocimiento nativo Android v4.4 (wake sin WebView) =====
+    private var speechRecognizer: SpeechRecognizer? = null
+    private var speechMode: String = "wake"
+    private var speechContinuous: Boolean = false
+    private var speechWanted: Boolean = false
+    private var speechRestart: Runnable? = null
+    private val speechHandler = Handler(Looper.getMainLooper())
+
+    inner class MuseSpeech {
+        @JavascriptInterface fun isAvailable(): Boolean = SpeechRecognizer.isRecognitionAvailable(this@MainActivity)
+        @JavascriptInterface fun hasPermission(): Boolean =
+            checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        @JavascriptInterface fun requestPermission() { requestMicPermissionNative() }
+        @JavascriptInterface fun start(mode: String, continuous: Boolean): Boolean {
+            runOnUiThread { startNativeSpeech(mode, continuous) }
+            return true
+        }
+        @JavascriptInterface fun stop() { runOnUiThread { stopNativeSpeech() } }
+        @JavascriptInterface fun version(): String = "4.4"
+    }
+
+    private fun jsQuote(v: String): String = JSONObject.quote(v)
+    private fun notifySpeech(js: String) {
+        runOnUiThread {
+            try { if (::web.isInitialized) web.evaluateJavascript(js, null) } catch (e: Exception) { }
+        }
+    }
+    private fun requestMicPermissionNative() {
+        runOnUiThread {
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                notifySpeech("window.onNativeSpeechPermission && window.onNativeSpeechPermission(true)")
+            } else {
+                DeckLauncher.permissionFlowUntil = System.currentTimeMillis() + 60000
+                try { stopLockTask() } catch (e: Exception) { }
+                pinAttempted = false
+                Handler(Looper.getMainLooper()).postDelayed({
+                    try { requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 23) }
+                    catch (e: Exception) { notifySpeech("window.onNativeSpeechPermission && window.onNativeSpeechPermission(false)") }
+                }, 700)
+            }
+        }
+    }
+    private fun scheduleSpeechRestart(delayMs: Long) {
+        speechRestart?.let { speechHandler.removeCallbacks(it) }
+        if (!speechWanted || !speechContinuous) return
+        val r = Runnable { if (speechWanted && speechContinuous) startNativeSpeech(speechMode, true) }
+        speechRestart = r
+        speechHandler.postDelayed(r, delayMs)
+    }
+    private fun stopNativeSpeech() {
+        speechWanted = false
+        speechContinuous = false
+        speechRestart?.let { speechHandler.removeCallbacks(it) }
+        try { speechRecognizer?.cancel() } catch (e: Exception) { }
+        try { speechRecognizer?.destroy() } catch (e: Exception) { }
+        speechRecognizer = null
+    }
+    private fun startNativeSpeech(mode: String, continuous: Boolean) {
+        speechMode = mode
+        speechContinuous = continuous
+        speechWanted = true
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            notifySpeech("window.onNativeSpeechError && window.onNativeSpeechError('sin_permiso_microfono',${jsQuote(mode)})")
+            requestMicPermissionNative()
+            return
+        }
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            notifySpeech("window.onNativeSpeechError && window.onNativeSpeechError('reconocimiento_no_disponible',${jsQuote(mode)})")
+            return
+        }
+        try { speechRecognizer?.destroy() } catch (e: Exception) { }
+        val rec = SpeechRecognizer.createSpeechRecognizer(this)
+        speechRecognizer = rec
+        rec.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) {
+                notifySpeech("window.onNativeSpeechStatus && window.onNativeSpeechStatus('escuchando',${jsQuote(speechMode)})")
+            }
+            override fun onBeginningOfSpeech() {
+                notifySpeech("window.onNativeSpeechStatus && window.onNativeSpeechStatus('hablando',${jsQuote(speechMode)})")
+            }
+            override fun onRmsChanged(rmsdB: Float) { }
+            override fun onBufferReceived(buffer: ByteArray?) { }
+            override fun onEndOfSpeech() { }
+            override fun onError(error: Int) {
+                val name = when (error) {
+                    SpeechRecognizer.ERROR_NO_MATCH -> "sin_coincidencia"
+                    SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "silencio"
+                    SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "ocupado"
+                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "sin_permiso_microfono"
+                    SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "red"
+                    SpeechRecognizer.ERROR_AUDIO -> "audio"
+                    else -> "error_" + error
+                }
+                notifySpeech("window.onNativeSpeechError && window.onNativeSpeechError(${jsQuote(name)},${jsQuote(speechMode)})")
+                if (speechContinuous && speechWanted) {
+                    scheduleSpeechRestart(if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 1400 else 700)
+                }
+            }
+            override fun onResults(results: Bundle?) {
+                val texts = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                val text = texts?.firstOrNull { it.lowercase().contains("muse") } ?: texts?.firstOrNull() ?: ""
+                if (text.isNotBlank()) {
+                    notifySpeech("window.onNativeSpeechResult && window.onNativeSpeechResult(${jsQuote(text)},${jsQuote(speechMode)},false)")
+                }
+                if (speechContinuous && speechWanted) scheduleSpeechRestart(450)
+            }
+            override fun onPartialResults(partialResults: Bundle?) {
+                val texts = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                val text = texts?.firstOrNull { it.lowercase().contains("muse") } ?: texts?.firstOrNull() ?: ""
+                if (text.isNotBlank()) {
+                    notifySpeech("window.onNativeSpeechResult && window.onNativeSpeechResult(${jsQuote(text)},${jsQuote(speechMode)},true)")
+                }
+            }
+            override fun onEvent(eventType: Int, params: Bundle?) { }
+        })
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-MX")
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "es-MX")
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+            putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1800L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1200L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 800L)
+        }
+        try { rec.startListening(intent) }
+        catch (e: Exception) {
+            notifySpeech("window.onNativeSpeechError && window.onNativeSpeechError('no_pudo_iniciar',${jsQuote(speechMode)})")
+            if (speechContinuous && speechWanted) scheduleSpeechRestart(1200)
+        }
+    }
+
     private fun notifyCameraPermission(granted: Boolean) {
         runOnUiThread {
             try {
@@ -114,6 +251,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         if (requestCode == 23) {
             DeckLauncher.permissionFlowUntil = 0L
+            val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+            notifySpeech("window.onNativeSpeechPermission && window.onNativeSpeechPermission($granted)")
+            if (granted && speechWanted) Handler(Looper.getMainLooper()).postDelayed({ startNativeSpeech(speechMode, speechContinuous) }, 500)
             Handler(Looper.getMainLooper()).postDelayed({ applyPinning() }, 900)
         }
     }
@@ -141,7 +281,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         @JavascriptInterface fun status(): String {
             val o = JSONObject()
             try {
-                o.put("version", "3.8")
+                o.put("version", "4.4")
                 o.put("enabled", KioskPrefs.enabled(this@MainActivity))
                 o.put("service", DeckLauncher.serviceRunning)
                 val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
@@ -234,7 +374,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             Handler(Looper.getMainLooper()).postDelayed({ if (!DeckLauncher.activityForeground && !DeckLauncher.permissionFlowActive()) DeckLauncher.launch(this) }, 800)
         }
     }
-    override fun onDestroy() { DeckLauncher.activityForeground = false; tts?.stop(); tts?.shutdown(); super.onDestroy() }
+    override fun onDestroy() { DeckLauncher.activityForeground = false; stopNativeSpeech(); tts?.stop(); tts?.shutdown(); super.onDestroy() }
 
     private lateinit var web: WebView
     private var fellBack = false
@@ -273,6 +413,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         web.addJavascriptInterface(MuseTTS(), "MuseTTS")
         web.addJavascriptInterface(MuseCamera(), "MuseCamera")
         web.addJavascriptInterface(MuseKiosk(), "MuseKiosk")
+        web.addJavascriptInterface(MuseSpeech(), "MuseSpeech")
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.settings.mediaPlaybackRequiresUserGesture = false
