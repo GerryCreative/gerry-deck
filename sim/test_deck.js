@@ -77,7 +77,7 @@ eval(js);
  let delIdx=items.find(m=>m[1]==='modo prueba xyz');
  window.__deck.deleteLearned(+delIdx[2]);
  checks.push(['borrar aprendido',!learnedList.innerHTML.includes('modo prueba xyz')]);
- checks.push(['version v4.5 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v4.5</b>')]);
+ checks.push(['version v4.6 arriba reloj',html.includes('Chimalhuacán · <b>Gerry Deck v4.6</b>')]);
  checks.push(['now-playing parse playing numerico',html.includes('d.status==4')&&html.includes('setInterval(loadNowPlaying,2500)')]);
  let agentPs=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/agent/agent.ps1','utf8');
  checks.push(['agente enumera sesiones Spotify playing',agentPs.includes('GetSessions()')&&agentPs.includes('PlaybackStatus -eq 4')&&agentPs.includes('Await-WinRT')]);
@@ -427,14 +427,14 @@ checks.push(['v3.5 codigo regenerado cambia y formato',camId2!==camId&&/^gerry-d
  checks.push(['v4.4 android SpeechRecognizer puente',mainKt44.includes('SpeechRecognizer.createSpeechRecognizer')&&mainKt44.includes('MuseSpeech')&&mainKt44.includes('EXTRA_PARTIAL_RESULTS')]);
  checks.push(['v4.4 android escucha continua reinicia',mainKt44.includes('scheduleSpeechRestart')&&mainKt44.includes('speechContinuous')&&mainKt44.includes('ERROR_NO_MATCH')]);
  checks.push(['v4.4 android permiso microfono callback',mainKt44.includes('onNativeSpeechPermission')&&manifest44.includes('RECORD_AUDIO')&&manifest44.includes('android.speech.RecognitionService')]);
- checks.push(['v4.4 apk version 44',gradle44.includes('versionCode 44')&&gradle44.includes("versionName '4.4'")]);
+ checks.push(['v4.6 apk version 46',gradle44.includes('versionCode 46')&&gradle44.includes("versionName '4.6'")]);
  let nativeStarts=[];
  window.MuseSpeech={hasPermission:()=>true,requestPermission:()=>{},start:(mode,cont)=>{nativeStarts.push([mode,cont]);return true;},stop:()=>{nativeStarts.push(['stop',false]);}};
  window.__deck.stopVoice();window.__deck.exitConversation('test');window.__deck.setWakeEnabled(false);window.__deck.setWakeEnabled(true);
  checks.push(['v4.4 wake usa nativo continuo no webkit',nativeStarts.some(x=>x[0]==='wake'&&x[1]===true)]);
  global.__spoken='';
  window.onNativeSpeechResult('eh Muse te estoy hablando a ti','wake',true);
- await new Promise(r=>setTimeout(r,80));
+ await new Promise(r=>setTimeout(r,700));
  checks.push(['v4.4 parcial Muse activa',window.__deck.getConversationMode()===true]);
  window.__deck.exitConversation('test');window.__deck.setWakeEnabled(false);delete window.MuseSpeech;
 
@@ -452,6 +452,26 @@ checks.push(['v3.5 codigo regenerado cambia y formato',camId2!==camId&&/^gerry-d
  checks.push(['agente bambu mqtt tls bblp 8883',agentBambu.includes('8883')&&agentBambu.includes("'bblp'")&&agentBambu.includes('SslStream')&&agentBambu.includes('/report')&&agentBambu.includes('pushall')]);
  checks.push(['agente bambu codigo solo local enmascarado',agentBambu.includes('bambu.json')&&agentBambu.includes('accessCodeSet')&&agentBambu.includes('/bambu/config')&&agentBambu.includes('/bambu/status')]);
  checks.push(['agente bambu campos progreso',agentBambu.includes('mc_percent')&&agentBambu.includes('mc_remaining_time')&&agentBambu.includes('layer_num')&&agentBambu.includes('subtask_name')]);
+
+ // v4.6 estabilidad voz: ráfaga parciales, dedupe, cola 1, chunks
+ let chunks46=window.__deck.speechChunks('Hola Gerry, esto es una frase, con comas, muchas comas, y no debe partirse palabra por palabra. Segunda frase corta.');
+ checks.push(['v4.6 chunks no parte por comas',chunks46.length<=2&&chunks46[0].includes('muchas comas')]);
+ window.__deck.exitConversation('test');window.__deck.setWakeEnabled(false);
+ let starts46=[];window.MuseSpeech={hasPermission:()=>true,requestPermission:()=>{},start:(m,c)=>{starts46.push(m);return true;},stop:()=>{starts46.push('stop');}};
+ window.__deck.setVoiceEngine('android');window.__deck.stopVoice();window.__deck.exitConversation('test');await new Promise(r=>setTimeout(r,150));window.__deck.setWakeEnabled(true);global.__spoken='';
+ for(let i=0;i<100;i++)window.onNativeSpeechResult('Muse estás ahí','wake',true);
+ await new Promise(r=>setTimeout(r,900));
+ checks.push(['v4.6 rafaga 100 parciales una respuesta',window.__deck.getConversationMode()===true&&String(global.__spoken).includes('Aquí estoy')]);
+ let dup46=await window.__deck.handleVoicePhrase('Muse estás ahí','wake');
+ checks.push(['v4.6 dedupe frase repetida',dup46==='duplicado']);
+ checks.push(['v4.6 boton detener voz y perf log',html.includes('Detener voz')&&html.includes('voicePerf')&&window.__deck.getVoicePerfLog().length>=1]);
+ let mainKt46=fs.readFileSync('android/app/src/main/java/mx/gerrycreative/deck/MainActivity.kt','utf8');
+ checks.push(['v4.6 android parcial throttle dedupe',mainKt46.includes('lastPartialAt')&&mainKt46.includes('>= 350')&&mainKt46.includes('lastFinalText')]);
+ window.__deck.stopVoice();window.__deck.exitConversation('test');window.__deck.setWakeEnabled(false);delete window.MuseSpeech;
+ let agent46=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/agent/agent.ps1','utf8');
+ checks.push(['v4.6 disco E explicito sin tipo removible',agent46.includes("Test-Path 'E:\\'")&&agent46.includes("$chosen='E:\\GerryDeck'")]);
+ checks.push(['v4.6 piper rutas E cache prewarm timeout',agent46.includes('E:\\GerryDeck\\piper\\piper.exe')&&agent46.includes('piper-cache')&&agent46.includes('/tts/prewarm')&&agent46.includes('piper_timeout_8s')]);
+ checks.push(['v4.6 auto-home 60s pausa personalizar input scroll',html.includes('},60000);')&&html.includes('curPage===5')&&html.includes("'touchmove'")&&html.includes("'focusin'")&&html.includes("'scroll'")]);
  console.log(checks.map(c=>(c[1]?'PASS ':'FAIL ')+c[0]).join('\n'));
  console.log('TOTAL',checks.filter(c=>c[1]).length+'/'+checks.length);
 process.exit(0);})();
