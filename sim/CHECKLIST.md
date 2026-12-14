@@ -96,3 +96,9 @@ Simulación test_deck.js: 49/49 PASS. Pausa+bloquea, Queen+volumen80+MakerWorld,
 
 ## v5.0 gesto Accesos/Impresoras
 - Deslizar dentro del widget solo mueve Accesos/Impresoras, con arrastre suave y umbral; no cambia la ventana completa.
+
+## v5.1 Bambu UI panel completo
+- Sin barra superior de impresoras.
+- Accesos/Impresoras dos paneles completos con snap; al deslizar cambia completo y accesos quedan ocultos.
+- Si imprime, Impresoras principal automática.
+- Simulación 274/274 PASS.
