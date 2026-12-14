@@ -78,3 +78,12 @@ Simulación test_deck.js: 49/49 PASS. Pausa+bloquea, Queen+volumen80+MakerWorld,
 - [x] Agente MQTT TLS puerto 8883 usuario bblp, reporte y pushall por serie.
 - [x] Código guardado solo en PC/disco y enmascarado al leer configuración.
 - [ ] Probar en impresoras reales de Gerry con IP/serie/código y confirmar si su firmware exige modo LAN/desarrollador.
+
+
+## v4.8 Bambu diagnóstico
+- [x] Personalizar: probar cada impresora, IP/puerto 8883, TLS, MQTT auth, serie, último reporte, estado idle/imprimiendo y error exacto.
+- [x] Barra de prueba por impresora aunque no imprima; barra superior solo imprimiendo.
+- [x] Polling sin solapar, errores visibles, guardar y probar sin caché.
+- [ ] Probar en impresora real de Gerry y leer diagnóstico si no aparece progreso.
+
+- [x] Auto-Home 20 s en todas las ventanas, incluida Personalizar/configuración; tocar, mover, deslizar o escribir reinicia el contador.
