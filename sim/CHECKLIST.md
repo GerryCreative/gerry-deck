@@ -159,3 +159,11 @@ Simulación test_deck.js: 49/49 PASS. Pausa+bloquea, Queen+volumen80+MakerWorld,
 - [x] Una frase por toque, responde y termina.
 - [x] Error fluidez-pensar registrado para E:\GerryDeck\memoria\errores-deck.json.
 - [ ] Probar en cel/PC reales: preguntar por voz y que responda rápido lo preguntado.
+
+## v6.1 sin Muse en el deck
+- Eliminado todo lo de Muse: mascota/avatar (Home, chat y salvapantallas), página de chat/cotizador, voz/escucha, rutinas, comandos aprendidos, puente "dile a Muse", Ollama y Kokoro (UI en panel y Ajustes, rutas /ollama /tts /inbox /speak /avatar en el agente).
+- Home: el espacio de Muse queda vacío, sin rellenar. 5 ventanas: Home, Gerry Creative, Música, Shortcuts, Personalizar. Auto-home 20 s igual.
+- Intacto: foto, reloj/clima, accesos/impresoras deslizable, Spotify/cola, control PC, GC pedidos/filamento/ventas, cámara remota, modo anclado, Bambu diagnóstico, tema/widgets, porta retrato, nota/checklist, registro de errores en E:\GerryDeck\memoria\errores-deck.json.
+- Datos en disco no borrados: memoria, rutinas/comandos guardados, modelos Ollama/Kokoro y config quedan en E:\GerryDeck, solo ya no se usan ni se muestran.
+- Simulación test_deck.js: 28/28 PASS (ausencia de Muse + funciones conservadas). JS node --check OK. Agente: llaves balanceadas, sin PowerShell local para ejecutar.
+- setup51 pendiente de autorización expresa de Gerry tras aviso de riesgo del instalador anterior; el panel se actualiza solo por auto-update, el agente nuevo llega con setup51.
