@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-store"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gerry Deck v6.4</title>
+<title>Gerry Deck v6.5</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#17172b;--radius:20px;--text:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui;overflow:hidden;height:100vh}
@@ -89,6 +89,25 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 .homeCardDots{display:flex;gap:6px;justify-content:center;margin-top:6px}.homeCardDots i{width:7px;height:7px;border-radius:99px;background:#ffffff44}.homeCardDots i.on{width:20px;background:var(--accent)}
 .bambuRow{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0;padding:8px;background:#ffffff08;border-radius:12px}
 .bambuRow input{padding:8px}.bambuDiag{grid-column:1/-1;font-size:12px;line-height:1.45;background:#00000035;border:1px solid #ffffff22;border-radius:10px;padding:8px;white-space:pre-line}.bambuDiag .ok{color:#4ade80}.bambuDiag .bad{color:#fca5a5}.bambuTestBar{height:10px;background:#ffffff22;border-radius:99px;overflow:hidden;margin-top:6px}.bambuTestBar i{display:block;height:100%;background:linear-gradient(90deg,#16a34a,#4ade80)}
+
+#museCard{padding:0!important;overflow:hidden!important;cursor:pointer;background:radial-gradient(circle at 50% 35%,#24306e,#0d0d1d 72%)}
+#museVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.96;transition:transform .5s,filter .5s}
+#museCard.rest #museVideo{animation:museBreathe 3.2s ease-in-out infinite}
+#museCard.music #museVideo{animation:museDance .72s ease-in-out infinite alternate}
+#museCard.listening #museVideo{transform:scale(1.06);filter:brightness(1.12)}
+#museCard.working #museVideo{animation:museWork .45s ease-in-out infinite alternate}
+@keyframes museBreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+@keyframes museDance{from{transform:translateY(0) rotate(-1.2deg) scale(1.03)}to{transform:translateY(-7px) rotate(1.2deg) scale(1.05)}}
+@keyframes museWork{from{transform:scale(1.03)}to{transform:scale(1.08)}}
+#museShade{position:absolute;inset:auto 0 0;padding:22px 10px 9px;background:linear-gradient(transparent,#000d);text-align:center;pointer-events:none}
+#museName{font-weight:900;font-size:18px;text-shadow:0 2px 8px #000}
+#museState{font-size:12px;opacity:.92;text-shadow:0 1px 5px #000}
+#museRing{position:absolute;inset:8px;border:3px solid transparent;border-radius:18px;pointer-events:none}
+#museCard.listening #museRing{border-color:#4ade80;box-shadow:inset 0 0 0 2px #4ade8055,0 0 18px #4ade8088;animation:musePulse 1s infinite}
+@keyframes musePulse{50%{opacity:.35}}
+#museNotes{position:absolute;top:8px;right:12px;font-size:24px;display:none;text-shadow:0 2px 8px #000}
+#museCard.music #museNotes{display:block;animation:noteFloat 1.4s ease-in-out infinite}
+.routineItem{background:#ffffff10;border-radius:12px;padding:10px;margin:8px 0}.routineActions{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:8px 0}.routineActions label{font-size:13px}
 </style></head><body>
 <div id="phone">
 <div id="pages">
@@ -96,10 +115,14 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 <!-- HOME -->
 <section class="page" id="page-home">
  <div class="card" id="photoCard" style="grid-column:1/4;grid-row:1/7"><img id="photoImg" alt=""></div>
- <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted" id="deckHeader">Chimalhuacán · <b>Gerry Deck v6.4</b> · USB</div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div><div id="pcConn" class="muted">PC: revisando conexión…</div></div>
+ <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted" id="deckHeader">Chimalhuacán · <b>Gerry Deck v6.5</b> · USB</div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div><div id="pcConn" class="muted">PC: revisando conexión…</div></div>
  <div class="card" style="grid-column:4/8;grid-row:3/7" id="shortcutsHome"></div>
  <div class="card" style="grid-column:8/13;grid-row:1/4" id="spotifyHome"></div>
- <div style="grid-column:8/11;grid-row:4/7" aria-hidden="true"></div>
+ <div class="card rest" id="museCard" style="grid-column:8/11;grid-row:4/7" onclick="museTap()" role="button" aria-label="Tocar a Muse y decir una acción">
+   <video id="museVideo" src="https://gerrycreative.github.io/phonebox-muse/avatar.mp4" autoplay muted loop playsinline></video>
+   <div id="museRing"></div><div id="museNotes">🎧♪</div>
+   <div id="museShade"><div id="museName">Muse</div><div id="museState">Tócame y dime una acción</div></div>
+ </div>
  <div class="card" style="grid-column:11/13;grid-row:4/7">
    <button onclick="control('lock')">Bloquear</button><br><br>
    <button onclick="control('screen_off')">Apagar pantalla</button><br><br>
@@ -152,6 +175,14 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
  <button onclick="checkForUpdate(true)" style="width:100%;padding:12px;margin-top:8px">Buscar actualización</button><div class="muted" id="updateState">El deck se actualiza solo: revisa cada minuto y conserva tus ajustes. Solo se reinstala si cambia la app mayor.</div>
  <div class="muted" id="saveState">Los cambios se ven aquí al momento. Al guardar, el teléfono se actualiza solo en unos segundos.</div>
  <label><input type="checkbox" id="labelsToggle" checked onchange="setShowLabels(this.checked)" style="width:auto"> Mostrar etiquetas</label>
+ <h3>Rutinas y comandos de Muse</h3>
+ <div class="muted">Muse solo escucha cuando la tocas. No habla: ejecuta y te muestra el resultado.</div>
+ <div id="routineList"></div>
+ <label>Frase que dirás</label><input id="routinePhrase" placeholder="Ej. ya llegué">
+ <label>Respuesta en pantalla</label><input id="routineReply" placeholder="Ej. Hola, Gerry">
+ <div class="routineActions" id="routineActionChecks"></div>
+ <button onclick="addRoutine()">Agregar rutina</button>
+ <div class="muted" id="routineState"></div>
  <h3>Cámara remota</h3>
  <label><input type="checkbox" id="cameraToggle" onchange="setCameraEnabled(this.checked)" style="width:auto"> Cámara remota</label>
  <div class="muted">Solo para verla tú remotamente desde tu espacio. En este deck no se muestra ninguna imagen de la cámara.</div>
@@ -254,9 +285,9 @@ function applyConfig(incoming){
  config=Object.assign({},config,incoming);
  config.theme=Object.assign({accent:'#1E5BFF',deep:'#120178',bg:'#050510',radius:20},incoming.theme||{});
  config.widgets=Object.assign({photo:true,clock:true,spotify:true,control:true},incoming.widgets||{});
- delete config.widgets.muse;
+ config.routines=mergeRoutines(incoming.routines||config.routines);renderRoutines();
  saveConfig();
- applyTheme(); applyLabels(); renderShortcuts(); renderWidgetToggles();
+ applyTheme(); applyLabels(); renderShortcuts(); renderWidgetToggles(); renderRoutines();
  Object.keys(config.widgets).forEach(k=>{let map={photo:0,clock:1,spotify:3,control:4};
   let cards=document.querySelectorAll('#page-home .card');
   if(cards[map[k]])cards[map[k]].style.opacity=config.widgets[k]?'1':'.25';});
@@ -281,7 +312,7 @@ async function pullRemoteConfig(){
   if(r.ok)applyConfig(await r.json());}catch(e){}
 }
 setInterval(pullRemoteConfig,20000);
-const DECK_VERSION='6.4';
+const DECK_VERSION='6.5';
 function verNum(v){return String(v).split('.').map(x=>parseInt(x)||0);}
 function verNewer(a,b){let x=verNum(a),y=verNum(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
 async function checkForUpdate(manual){
@@ -320,7 +351,7 @@ function saveWifiInfo(info){if(!info||!info.ip||!info.token)return;wifiInfo=info
 let vol=50,muted=null;
 function paintMute(){document.querySelectorAll('.muteBtn').forEach(b=>{b.textContent=muted===true?'🔇 Silenciado — tocar para sonar':muted===false?'🔊 Sonando — tocar para silenciar':'🔊 Sonido — tocar para silenciar';b.setAttribute('aria-pressed',String(muted===true));});window.__muted=muted;}
 function paintPCConn(){
- let h=document.getElementById('deckHeader');if(h)h.innerHTML='Chimalhuacán · <b>Gerry Deck v6.4</b> · '+(pcConnected?(pcTransport||'USB'):'Desconectada');
+ let h=document.getElementById('deckHeader');if(h)h.innerHTML='Chimalhuacán · <b>Gerry Deck v6.5</b> · '+(pcConnected?(pcTransport||'USB'):'Desconectada');
  let t=pcConnected===true?'● PC conectada por '+(pcTransport||'USB'):pcConnected===false?'● PC desconectada — reconectando…':'PC: revisando conexión…';
  let c=pcConnected===true?'#4ade80':pcConnected===false?'#fca5a5':'';
  ['pcConn','pcState','pcState2'].forEach(id=>{let el=document.getElementById(id);if(el&&(id==='pcConn'||pcConnected===false)){el.textContent=t;el.style.color=c;}});
@@ -1178,6 +1209,115 @@ async function saveBambuConfig(){
 }
 loadBambuConfig().then(()=>loadBambuStatus(false));setInterval(()=>loadBambuStatus(false),20000);setInterval(()=>loadBambuConfig(true),15000);
 
-window.__deck={recordDeckError,getDeckErrors:()=>{try{return JSON.parse(localStorage.getItem('gerryDeckErrores')||'[]')}catch(e){return[]}},idlePaused,resetIdle,renderBambuStatus,renderHomePrinters,renderPrintersPage,renderBambuSavedList,formatBambuRemaining,bambuActive,bambuDiagText,renderBambuDiag,testBambuPrinter,testAllBambuPrinters,loadBambuStatus,saveBambuConfig,addBambuPrinter,removeBambuPrinter,getBambuPrinters:()=>bambuPrinters,getBambuLastStatus:()=>bambuLastStatus,applyConfig,renderKioskStatus,setKioskEnabled,kioskEnabled,renderKiosk,cameraPeerId,cameraCallAllowed,setCameraEnabled,requestCameraPermission,renderCameraPermission,cameraPermissionGranted,openCameraAppSettings,copyCameraCode,regenerateCameraCode,renderCameraSettings,getCameraEnabled:()=>camEnabled,cameraReady,startCameraPeer,startCameraFallback,stopCameraFallback,cameraFallbackKeys,checkForUpdate,DECK_VERSION,spotifyEnsurePlay,spotifyEnsurePause,isNightHour,showScreensaver,hideScreensaver,playQueueItem,loadQueue,spotifyPlay,spotifyPause,goPage,setVolume,setShowLabels,iconFor,setTheme,addShortcut,openShortcut,control,toggleMute,getMuted:()=>muted,volume,spotifyCtl,checkPCConnection,reconnectPC,getPCConnected:()=>pcConnected,getPCTransport:()=>pcTransport,getWifiInfo:()=>wifiInfo,playArtist,showPhoto,toggleWidget};
+
+// Muse simple: solo escucha al tocarla, una frase, sin voz de salida.
+const ROUTINE_ACTIONS={
+ play_music:'Poner música',pause_music:'Quitar / pausar música',next_song:'Siguiente canción',prev_song:'Canción anterior',
+ volume_30:'Volumen 30%',volume_50:'Volumen 50%',mute:'Silenciar PC',unmute:'Quitar silencio',
+ screen_on:'Encender pantalla',screen_off:'Apagar pantalla',lock:'Bloquear PC',
+ open_spotify:'Abrir Spotify',open_makerworld:'Abrir MakerWorld',open_catalog:'Abrir catálogo GC',open_files:'Abrir archivos',open_calculator:'Abrir calculadora'};
+const DEFAULT_ROUTINES=[
+ {phrase:'ya me voy',reply:'Vale, cuídate',actions:['pause_music','mute','lock','screen_off'],builtin:true},
+ {phrase:'a trabajar',reply:'Bueno, vamos a trabajar',actions:['screen_on','unmute','volume_30','play_music'],builtin:true},
+ {phrase:'vamos a trabajar',reply:'Bueno, vamos a trabajar',actions:['screen_on','unmute','volume_30','play_music'],builtin:true},
+ {phrase:'ya llegué',reply:'Hola, Gerry',actions:['screen_on','unmute','volume_30'],builtin:true},
+ {phrase:'a dormir',reply:'Buenas noches, Gerry',actions:['pause_music','mute','screen_off'],builtin:true},
+ {phrase:'pon música',reply:'Poniendo música',actions:['unmute','play_music'],builtin:true},
+ {phrase:'quita la música',reply:'Música apagada',actions:['pause_music'],builtin:true},
+ {phrase:'apaga la música',reply:'Música apagada',actions:['pause_music'],builtin:true}];
+function normCmd(x){return String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9ñ ]/g,' ').replace(/\s+/g,' ').trim();}
+function mergeRoutines(rows){
+ let out=DEFAULT_ROUTINES.map(r=>Object.assign({},r,{actions:r.actions.slice()}));
+ (Array.isArray(rows)?rows:[]).forEach(r=>{if(!r||!r.phrase)return;let i=out.findIndex(x=>normCmd(x.phrase)===normCmd(r.phrase));
+  let clean={phrase:String(r.phrase),reply:String(r.reply||'Listo'),actions:(r.actions||[]).filter(a=>ROUTINE_ACTIONS[a]),builtin:!!r.builtin};
+  if(i>=0)out[i]=clean;else out.push(clean);});
+ return out;}
+config.routines=mergeRoutines(config.routines);
+let museListening=false,museWorking=false;
+function museVisual(state,text){
+ let card=document.getElementById('museCard');if(!card)return;
+ card.classList.remove('rest','music','listening','working');
+ card.classList.add(state||(playing?'music':'rest'));
+ let el=document.getElementById('museState');if(el&&text)el.textContent=text;
+ let v=document.getElementById('museVideo');if(v&&v.paused)v.play().catch(()=>{});}
+setInterval(()=>{if(!museListening&&!museWorking)museVisual(playing?'music':'rest',playing?'♪ Bailando con tu música':'Tócame y dime una acción');},2500);
+async function runRoutineAction(a){
+ if(a==='play_music')return spotifyEnsurePlay();
+ if(a==='pause_music')return spotifyEnsurePause();
+ if(a==='next_song')return spotifyCtl('next');
+ if(a==='prev_song')return spotifyCtl('prev');
+ if(a==='volume_30')return setVolume(30,true);
+ if(a==='volume_50')return setVolume(50,true);
+ if(a==='mute')return control('mute');
+ if(a==='unmute')return control('unmute');
+ if(a==='screen_on')return control('screen_on');
+ if(a==='screen_off')return control('screen_off');
+ if(a==='lock')return control('lock');
+ if(a==='open_spotify')return openSpotifyApp();
+ if(a==='open_makerworld')return agent('/open?url='+encodeURIComponent('https://makerworld.com/'));
+ if(a==='open_catalog')return agent('/open?url='+encodeURIComponent('https://gerrycreative.github.io/catalogo-gerry-creative/'));
+ if(a==='open_files')return agent('/app?name=Files');
+ if(a==='open_calculator')return agent('/app?name=Calculator');
+ return {ok:false};}
+function findRoutine(text){
+ let t=normCmd(text).replace(/^(oye |muse |por favor )+/,'').trim();
+ let exact=config.routines.find(r=>normCmd(r.phrase)===t);if(exact)return exact;
+ let aliases={'pon la musica':'pon música','reproduce musica':'pon música','play':'pon música','pausa la musica':'quita la música','deten la musica':'apaga la música','para la musica':'apaga la música','siguiente':'next','siguiente cancion':'next','anterior':'prev','cancion anterior':'prev','silencia':'mute','silencio':'mute','quita el silencio':'unmute','desmutea':'unmute','bloquea':'lock','bloquea la pc':'lock','apaga la pantalla':'screen_off','enciende la pantalla':'screen_on','vamos a chambear':'a trabajar','a chambear':'a trabajar','me voy':'ya me voy','ya me voy a dormir':'a dormir','buenas noches':'a dormir'};
+ if(aliases[t]==='next')return {phrase:t,reply:'Siguiente canción',actions:['next_song']};
+ if(aliases[t]==='prev')return {phrase:t,reply:'Canción anterior',actions:['prev_song']};
+ if(aliases[t]==='mute')return {phrase:t,reply:'PC silenciada',actions:['mute']};
+ if(aliases[t]==='unmute')return {phrase:t,reply:'Sonido otra vez',actions:['unmute']};
+ if(aliases[t]==='lock')return {phrase:t,reply:'PC bloqueada',actions:['lock']};
+ if(aliases[t]==='screen_off')return {phrase:t,reply:'Pantalla apagada',actions:['screen_off']};
+ if(aliases[t]==='screen_on')return {phrase:t,reply:'Pantalla encendida',actions:['screen_on']};
+ if(aliases[t])return config.routines.find(r=>normCmd(r.phrase)===normCmd(aliases[t]))||null;
+ if(t.includes('volumen')){let m=t.match(/(\d{1,3})/);if(m)return {phrase:t,reply:'Volumen '+Math.min(100,+m[1])+'%',actions:[],volume:Math.min(100,+m[1])};}
+ if(t.startsWith('pon ')||t.startsWith('reproduce ')){let q=text.replace(/^(oye\s+)?(muse\s+)?(pon|reproduce)\s+/i,'').trim();
+  if(q&&normCmd(q)!=='musica')return {phrase:t,reply:'Buscando '+q,actions:[],artist:q};}
+ return null;}
+async function executeMuseCommand(text){
+ if(museWorking)return false;museWorking=true;museListening=false;
+ let r=findRoutine(text);
+ if(!r){museWorking=false;museVisual('rest','No conozco «'+text+'». Créala en Personalizar.');logAction('No conozco ese comando todavía: '+text);return false;}
+ museVisual('working',r.reply||'Ejecutando…');
+ try{
+  if(r.volume!==undefined)await setVolume(r.volume,true);
+  if(r.artist)await playArtist(r.artist);
+  for(let a of (r.actions||[])){await runRoutineAction(a);await new Promise(res=>setTimeout(res,250));}
+  museWorking=false;museVisual(playing?'music':'rest','✓ '+(r.reply||'Listo'));logAction('✓ '+(r.reply||'Listo'));return true;
+ }catch(e){museWorking=false;museVisual('rest','No pude ejecutar eso. Revisa la conexión con la PC.');return false;}}
+function museTap(){
+ if(museWorking)return;
+ if(museListening){try{window.MuseSpeech&&MuseSpeech.stop();}catch(e){}museListening=false;museVisual(playing?'music':'rest','Cancelado');return;}
+ museListening=true;museVisual('listening','Te escucho… di la acción');
+ try{
+  if(window.MuseSpeech&&MuseSpeech.start){
+   if(MuseSpeech.hasPermission&&!MuseSpeech.hasPermission()){MuseSpeech.requestPermission();museListening=false;museVisual('rest','Permite el micrófono y tócame otra vez');return;}
+   MuseSpeech.start('muse-once',false);return;}
+ }catch(e){}
+ museListening=false;
+ let text=prompt('Dime la acción');if(text)executeMuseCommand(text);else museVisual(playing?'music':'rest','Tócame y dime una acción');}
+window.onNativeSpeechResult=function(text,mode,partial){if(mode!=='muse-once'||partial)return;museListening=false;executeMuseCommand(text);};
+window.onNativeSpeechError=function(err,mode){if(mode!=='muse-once')return;museListening=false;museVisual(playing?'music':'rest',err==='sin_permiso_microfono'?'Permite el micrófono y tócame otra vez':'No te escuché. Tócame otra vez.');};
+window.onNativeSpeechStatus=function(st,mode){if(mode==='muse-once'&&st==='escuchando')museVisual('listening','Te escucho… di la acción');};
+function renderRoutines(){
+ let list=document.getElementById('routineList');if(!list)return;
+ list.innerHTML=config.routines.map((r,i)=>'<div class="routineItem"><b>«'+esc(r.phrase)+'»</b> <span class="muted">'+esc(r.reply||'')+'</span><div class="muted">'+(r.actions||[]).map(a=>ROUTINE_ACTIONS[a]).join(' · ')+'</div><button onclick="executeMuseCommand(config.routines['+i+'].phrase)">Probar</button>'+(r.builtin?'':' <button onclick="removeRoutine('+i+')">Borrar</button>')+'</div>').join('');
+ let checks=document.getElementById('routineActionChecks');
+ if(checks&&!checks.innerHTML)checks.innerHTML=Object.keys(ROUTINE_ACTIONS).map(a=>'<label><input type="checkbox" class="routineActionCheck" value="'+a+'" style="width:auto"> '+ROUTINE_ACTIONS[a]+'</label>').join('');}
+async function addRoutine(){
+ let phrase=document.getElementById('routinePhrase').value.trim();
+ let reply=document.getElementById('routineReply').value.trim()||'Listo';
+ let actions=[...document.querySelectorAll('.routineActionCheck:checked')].map(x=>x.value);
+ let st=document.getElementById('routineState');
+ if(!phrase||!actions.length){st.textContent='Escribe la frase y elige al menos una acción.';return;}
+ config.routines=config.routines.filter(r=>normCmd(r.phrase)!==normCmd(phrase));
+ config.routines.push({phrase,reply,actions,builtin:false});
+ document.getElementById('routinePhrase').value='';document.getElementById('routineReply').value='';
+ document.querySelectorAll('.routineActionCheck:checked').forEach(x=>x.checked=false);
+ renderRoutines();await saveAndSync();st.textContent='✓ Rutina guardada: «'+phrase+'»';}
+async function removeRoutine(i){config.routines.splice(i,1);renderRoutines();await saveAndSync();}
+renderRoutines();museVisual('rest','Tócame y dime una acción');
+window.__deck={museTap,executeMuseCommand,findRoutine,renderRoutines,addRoutine,removeRoutine,getRoutines:()=>config.routines,recordDeckError,getDeckErrors:()=>{try{return JSON.parse(localStorage.getItem('gerryDeckErrores')||'[]')}catch(e){return[]}},idlePaused,resetIdle,renderBambuStatus,renderHomePrinters,renderPrintersPage,renderBambuSavedList,formatBambuRemaining,bambuActive,bambuDiagText,renderBambuDiag,testBambuPrinter,testAllBambuPrinters,loadBambuStatus,saveBambuConfig,addBambuPrinter,removeBambuPrinter,getBambuPrinters:()=>bambuPrinters,getBambuLastStatus:()=>bambuLastStatus,applyConfig,renderKioskStatus,setKioskEnabled,kioskEnabled,renderKiosk,cameraPeerId,cameraCallAllowed,setCameraEnabled,requestCameraPermission,renderCameraPermission,cameraPermissionGranted,openCameraAppSettings,copyCameraCode,regenerateCameraCode,renderCameraSettings,getCameraEnabled:()=>camEnabled,cameraReady,startCameraPeer,startCameraFallback,stopCameraFallback,cameraFallbackKeys,checkForUpdate,DECK_VERSION,spotifyEnsurePlay,spotifyEnsurePause,isNightHour,showScreensaver,hideScreensaver,playQueueItem,loadQueue,spotifyPlay,spotifyPause,goPage,setVolume,setShowLabels,iconFor,setTheme,addShortcut,openShortcut,control,toggleMute,getMuted:()=>muted,volume,spotifyCtl,checkPCConnection,reconnectPC,getPCConnected:()=>pcConnected,getPCTransport:()=>pcTransport,getWifiInfo:()=>wifiInfo,playArtist,showPhoto,toggleWidget};
 
 </script></body></html>
