@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-store"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gerry Deck v6.6</title>
+<title>Gerry Deck v6.7</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#17172b;--radius:20px;--text:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui;overflow:hidden;height:100vh}
@@ -115,7 +115,7 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 <!-- HOME -->
 <section class="page" id="page-home">
  <div class="card" id="photoCard" style="grid-column:1/4;grid-row:1/7"><img id="photoImg" alt=""></div>
- <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted" id="deckHeader">Chimalhuacán · <b>Gerry Deck v6.6</b> · USB</div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div><div id="pcConn" class="muted">PC: revisando conexión…</div></div>
+ <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted" id="deckHeader">Chimalhuacán · <b>Gerry Deck v6.7</b> · USB</div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div><div id="pcConn" class="muted">PC: revisando conexión…</div></div>
  <div class="card" style="grid-column:4/8;grid-row:3/7" id="shortcutsHome"></div>
  <div class="card" style="grid-column:8/13;grid-row:1/4" id="spotifyHome"></div>
  <div class="card rest" id="museCard" style="grid-column:8/11;grid-row:4/7" onclick="museTap()" role="button" aria-label="Tocar a Muse y decir una acción">
@@ -195,6 +195,12 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
  <button onclick="checkForUpdate(true)" style="width:100%;padding:12px;margin-top:8px">Buscar actualización</button><div class="muted" id="updateState">El deck se actualiza solo: revisa cada minuto y conserva tus ajustes. Solo se reinstala si cambia la app mayor.</div>
  <div class="muted" id="saveState">Los cambios se ven aquí al momento. Al guardar, el teléfono se actualiza solo en unos segundos.</div>
  <label><input type="checkbox" id="labelsToggle" checked onchange="setShowLabels(this.checked)" style="width:auto"> Mostrar etiquetas</label>
+ <h3>Spotify completo</h3>
+ <div class="muted" id="spotifyAuthState">Revisando conexión…</div>
+ <label>Client ID de tu app de Spotify</label><input id="spotifyClientId" placeholder="Pégalo aquí, no en el chat">
+ <button onclick="saveSpotifyClientId()">Guardar Client ID</button>
+ <button onclick="connectSpotify()">Conectar Spotify</button>
+ <div class="muted">En Spotify Developer Dashboard crea una app y agrega exactamente esta Redirect URI: http://127.0.0.1:8766/spotify/callback</div>
  <h3>Rutinas y comandos de Muse</h3>
  <div class="muted">Muse solo escucha cuando la tocas. No habla: ejecuta y te muestra el resultado.</div>
  <div id="routineList"></div>
@@ -300,8 +306,23 @@ async function saveAndSync(){
  }
 }
 
+async function executeRemoteCommand(cmd){
+ if(!cmd||!cmd.id||!cmd.action)return;
+ let seen=[];try{seen=JSON.parse(localStorage.getItem('gerryDeckRemoteSeen')||'[]');}catch(e){}
+ if(seen.includes(cmd.id))return;
+ if(cmd.ts&&Date.now()-cmd.ts>180000)return;
+ seen.push(cmd.id);localStorage.setItem('gerryDeckRemoteSeen',JSON.stringify(seen.slice(-50)));
+ let a=cmd.action;
+ if(a==='screensaver'){showScreensaver(true);logAction('🌙 Modo nocturno desde tu espacio');return;}
+ if(a==='wake'){hideScreensaver();goPage(0);logAction('Deck despierto');return;}
+ if(a==='pause_music')return spotifyEnsurePause();
+ if(a==='play_music')return spotifyEnsurePlay();
+ if(['lock','screen_off','screen_on','mute','unmute'].includes(a))return control(a);
+ if(a==='volume')return setVolume(Math.max(0,Math.min(100,+cmd.value||30)),true);
+}
 function applyConfig(incoming){
  if(!incoming||typeof incoming!=='object')return false;
+ if(incoming.remoteCommand)executeRemoteCommand(incoming.remoteCommand);
  if((incoming.version||0)<=(config.version||0))return false;
  let page=curPage;
  delete incoming.cameraPeerId; delete incoming.cameraCode; delete incoming.cameraEnabled;
@@ -334,8 +355,8 @@ async function pullRemoteConfig(){
  try{let r=await fetch('https://gerrycreative.github.io/phonebox-muse/config.json?v='+Date.now());
   if(r.ok)applyConfig(await r.json());}catch(e){}
 }
-setInterval(pullRemoteConfig,20000);
-const DECK_VERSION='6.6';
+setInterval(pullRemoteConfig,5000);pullRemoteConfig();
+const DECK_VERSION='6.7';
 function verNum(v){return String(v).split('.').map(x=>parseInt(x)||0);}
 function verNewer(a,b){let x=verNum(a),y=verNum(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
 async function checkForUpdate(manual){
@@ -374,7 +395,7 @@ function saveWifiInfo(info){if(!info||!info.ip||!info.token)return;wifiInfo=info
 let vol=50,muted=null;
 function paintMute(){document.querySelectorAll('.muteBtn').forEach(b=>{b.textContent=muted===true?'🔇 Silenciado — tocar para sonar':muted===false?'🔊 Sonando — tocar para silenciar':'🔊 Sonido — tocar para silenciar';b.setAttribute('aria-pressed',String(muted===true));});window.__muted=muted;}
 function paintPCConn(){
- let h=document.getElementById('deckHeader');if(h)h.innerHTML='Chimalhuacán · <b>Gerry Deck v6.6</b> · '+(pcConnected?(pcTransport||'USB'):'Desconectada');
+ let h=document.getElementById('deckHeader');if(h)h.innerHTML='Chimalhuacán · <b>Gerry Deck v6.7</b> · '+(pcConnected?(pcTransport||'USB'):'Desconectada');
  let t=pcConnected===true?'● PC conectada por '+(pcTransport||'USB'):pcConnected===false?'● PC desconectada — reconectando…':'PC: revisando conexión…';
  let c=pcConnected===true?'#4ade80':pcConnected===false?'#fca5a5':'';
  ['pcConn','pcState','pcState2'].forEach(id=>{let el=document.getElementById(id);if(el&&(id==='pcConn'||pcConnected===false)){el.textContent=t;el.style.color=c;}});
@@ -442,17 +463,17 @@ fetch('https://api.open-meteo.com/v1/forecast?latitude=19.42&longitude=-98.95&cu
 
 // Páginas swipe + tabs
 let curPage=0;
-let idleTimer=null,lastActivity=Date.now(),screensaverOn=false;
+let idleTimer=null,lastActivity=Date.now(),screensaverOn=false,manualScreensaver=false;
 function isNightHour(h){return h>=0&&h<7;}
 function isNight(){return isNightHour(new Date().getHours());}
-function showScreensaver(){if(!isNight())return false;screensaverOn=true;let el=document.getElementById('screensaver');if(el)el.classList.add('on');tickScreensaver();return true;}
-function hideScreensaver(){screensaverOn=false;let el=document.getElementById('screensaver');if(el)el.classList.remove('on');}
+function showScreensaver(force){if(!force&&!isNight())return false;if(force)manualScreensaver=true;screensaverOn=true;let el=document.getElementById('screensaver');if(el)el.classList.add('on');tickScreensaver();return true;}
+function hideScreensaver(){manualScreensaver=false;screensaverOn=false;let el=document.getElementById('screensaver');if(el)el.classList.remove('on');}
 function tickScreensaver(){let d=new Date();let c=document.getElementById('ssClock'),f=document.getElementById('ssDate');
  if(c)c.textContent=d.toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit',hour12:true});
  if(f)f.textContent=d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'});}
 setInterval(()=>{tickScreensaver();
  if(isNight()&&!screensaverOn&&Date.now()-lastActivity>=20000)showScreensaver();
- if(!isNight()&&screensaverOn)hideScreensaver();},1000);
+ if(!isNight()&&screensaverOn&&!manualScreensaver)hideScreensaver();},1000);
 const AUTO_HOME_MS=20000;
 function idlePaused(){return false;}
 function resetIdle(){lastActivity=Date.now();clearTimeout(idleTimer);idleTimer=setTimeout(()=>{
@@ -683,10 +704,24 @@ async function spotifyEnsurePlay(){if(SIM){playing=true;renderSpotify();logActio
 }
 function playTrack(i){if(!SIM){openSpotifyApp();return;}trackIdx=i;playing=true;renderSpotify();}
 function spotifyVol(d){setVolume(vol+d,true);}
+
+async function spotifyAuthStatus(){try{let r=await agent('/spotify/status');let el=document.getElementById('spotifyAuthState');
+ if(el)el.textContent=r.connected?'✓ Spotify conectado: Muse puede buscar y reproducir cualquier canción, artista, álbum o playlist.':r.configured?'Client ID guardado. Toca Conectar Spotify y autoriza en la PC.':'Falta conectar Spotify para buscar cualquier canción.';
+ return r;}catch(e){let el=document.getElementById('spotifyAuthState');if(el)el.textContent='Actualiza el agente del deck para conectar Spotify completo.';return {ok:false};}}
+async function saveSpotifyClientId(){let cid=document.getElementById('spotifyClientId').value.trim();
+ let r=await agent('/spotify/setup?client_id='+encodeURIComponent(cid));logAction(r.ok?'Client ID de Spotify guardado':'Client ID no válido');spotifyAuthStatus();}
+async function connectSpotify(){let r=await agent('/spotify/login');logAction(r.ok?'Autoriza Spotify en la ventana que se abrió en la PC':'Primero guarda el Client ID');setTimeout(spotifyAuthStatus,5000);}
+spotifyAuthStatus();
+async function playSpotifyQuery(query,kind){
+ if(SIM){playing=true;renderSpotify();logAction('SIMULACIÓN Spotify: '+query);return {ok:true,found:query,playing:true};}
+ museVisual('working','Buscando en Spotify: '+query);
+ let r=await agent('/spotify/search-play?kind='+encodeURIComponent(kind||'track')+'&query='+encodeURIComponent(query),null,30000);
+ if(r&&r.ok){playing=true;renderSpotify();setTimeout(loadNowPlaying,800);logAction('♪ '+r.found);return r;}
+ logAction(r&&/no_conectado|client_id/.test(r.error||'')?'Falta conectar Spotify en Personalizar':'No encontré eso en Spotify');
+ return r||{ok:false};}
 async function playArtist(name){
  if(SIM){let i=tracks.findIndex(t=>t.artist.includes(name));if(i>=0)trackIdx=i;playing=true;renderSpotify();logAction('SIMULACIÓN: '+name);return;}
- await agent('/spotify?action=search&query='+encodeURIComponent(name));
- logAction('Buscando en Spotify app PC: '+name);setTimeout(loadNowPlaying,1500);}
+ return playSpotifyQuery(name,'artist');}
 renderSpotify();
 async function loadQueue(){try{let r=await fetch('https://gerrycreative.github.io/phonebox-muse/queue.json?v='+Date.now());let d=await r.json();
   window.__queue=d.queue||[];window.__queueData=d;window.__queueUpdatedAt=d.updatedAt||null;renderSpotify();return d;}catch(e){return null;}}
@@ -1164,8 +1199,18 @@ function renderHomeCard(){
 }
 function renderHomePrinters(){return renderHomeCard();}
 function renderPrintersPage(){renderHomeCard();}
+let bambuPrevState={};
+function checkBambuFinished(printers){
+ printers.forEach((p,i)=>{let key=bambuKey(p,i),state=String(p.state||'').toUpperCase(),prev=bambuPrevState[key];
+  if(prev&&['RUNNING','PRINTING','PAUSE','PREPARE'].includes(prev)&&(state==='FINISH'||(+p.percent>=100&&state!=='RUNNING'))){
+   let name=p.name||('Impresora '+(i+1));
+   logAction('✓ Ya terminó de imprimir '+name);
+   museVisual('rest','✓ Ya terminó de imprimir '+name);
+   if(window.playMuseVoice)playMuseVoice('impresora',name);
+  }
+  if(state)bambuPrevState[key]=state;});}
 function renderBambuStatus(data){
- let printers=(data&&data.printers)||[];bambuLastStatus=printers;
+ let printers=(data&&data.printers)||[];checkBambuFinished(printers);bambuLastStatus=printers;
  printers.forEach((p,i)=>{bambuDiagByKey[bambuKey(p,i)]=p;renderBambuDiag(i,p);});
  let active=printers.filter(bambuActive);
  renderBambuSavedList();renderPrintersPage();if(!renderHomePrinters()&&typeof renderShortcuts==='function')renderShortcuts();
@@ -1261,18 +1306,20 @@ async function saveBambuConfig(){
 loadBambuConfig().then(()=>loadBambuStatus(false));setInterval(()=>loadBambuStatus(false),20000);setInterval(()=>loadBambuConfig(true),15000);
 
 
-// Muse simple: solo escucha al tocarla, una frase, sin voz de salida.
+// Muse simple: solo escucha al tocarla, una frase, voz Aria pregrabada.
 const ROUTINE_ACTIONS={
  play_music:'Poner música',pause_music:'Quitar / pausar música',next_song:'Siguiente canción',prev_song:'Canción anterior',
  volume_30:'Volumen 30%',volume_50:'Volumen 50%',mute:'Silenciar PC',unmute:'Quitar silencio',
  screen_on:'Encender pantalla',screen_off:'Apagar pantalla',lock:'Bloquear PC',
- open_spotify:'Abrir Spotify',open_makerworld:'Abrir MakerWorld',open_catalog:'Abrir catálogo GC',open_files:'Abrir archivos',open_calculator:'Abrir calculadora'};
+ screensaver:'Salvapantallas nocturno del deck',open_spotify:'Abrir Spotify',open_makerworld:'Abrir MakerWorld',open_catalog:'Abrir catálogo GC',open_files:'Abrir archivos',open_calculator:'Abrir calculadora'};
 const DEFAULT_ROUTINES=[
  {phrase:'ya me voy',reply:'Vale, cuídate',actions:['pause_music','mute','lock','screen_off'],builtin:true},
  {phrase:'a trabajar',reply:'Bueno, vamos a trabajar',actions:['screen_on','unmute','volume_30','play_music'],builtin:true},
  {phrase:'vamos a trabajar',reply:'Bueno, vamos a trabajar',actions:['screen_on','unmute','volume_30','play_music'],builtin:true},
  {phrase:'ya llegué',reply:'Hola, Gerry',actions:['screen_on','unmute','volume_30'],builtin:true},
  {phrase:'a dormir',reply:'Buenas noches, Gerry',actions:['pause_music','mute','screen_off'],builtin:true},
+ {phrase:'buenas noches',reply:'Buenas noches, Gerry',actions:['pause_music','mute','screensaver'],builtin:true},
+ {phrase:'modo nocturno',reply:'Modo nocturno activado',actions:['pause_music','mute','screensaver'],builtin:true},
  {phrase:'pon música',reply:'Poniendo música',actions:['unmute','play_music'],builtin:true},
  {phrase:'quita la música',reply:'Música apagada',actions:['pause_music'],builtin:true},
  {phrase:'apaga la música',reply:'Música apagada',actions:['pause_music'],builtin:true}];
@@ -1284,6 +1331,51 @@ function mergeRoutines(rows){
   if(i>=0)out[i]=clean;else out.push(clean);});
  return out;}
 config.routines=mergeRoutines(config.routines);
+
+// Voz Aria pregrabada: frases cortas, aleatorias, sin escuchar continuo
+const MUSE_VOICE={
+ escucha:['escucha-1.mp3','escucha-2.mp3','escucha-3.mp3','escucha-4.mp3','escucha-5.mp3'],
+ trabajar:['trabajar-1.mp3','trabajar-2.mp3','trabajar-3.mp3','trabajar-4.mp3'],
+ llegue:['llegue-1.mp3','llegue-2.mp3','llegue-3.mp3','llegue-4.mp3'],
+ voy:['voy-1.mp3','voy-2.mp3','voy-3.mp3','voy-4.mp3'],
+ dormir:['dormir-1.mp3','dormir-2.mp3','dormir-3.mp3','dormir-4.mp3'],
+ musica:['musica-1.mp3','musica-2.mp3','musica-3.mp3','musica-4.mp3'],
+ buscar:['buscar-1.mp3','buscar-2.mp3','buscar-3.mp3','buscar-4.mp3'],
+ silencio:['silencio-1.mp3','silencio-2.mp3','silencio-3.mp3','silencio-4.mp3'],
+ siguiente:['siguiente-1.mp3','siguiente-2.mp3','siguiente-3.mp3'],
+ anterior:['anterior-1.mp3','anterior-2.mp3','anterior-3.mp3'],
+ volumen:['volumen-1.mp3','volumen-2.mp3','volumen-3.mp3'],
+ ok:['ok-1.mp3','ok-2.mp3','ok-3.mp3','ok-4.mp3','ok-5.mp3','ok-6.mp3','ok-7.mp3'],
+ desconocido:['desconocido-1.mp3','desconocido-2.mp3','desconocido-3.mp3','desconocido-4.mp3'],
+ error:['error-1.mp3','error-2.mp3','error-3.mp3'],
+ abrir:['abrir-1.mp3','abrir-2.mp3','abrir-3.mp3'],
+ impresora:['impresora-1.mp3','impresora-2.mp3','impresora-3.mp3']};
+let lastVoiceFile='';
+function playMuseVoice(cat,detail){
+ if(SIM)return Promise.resolve(true);
+ let files=MUSE_VOICE[cat]||MUSE_VOICE.ok;
+ let file=files[Math.floor(Math.random()*files.length)];
+ if(files.length>1&&file===lastVoiceFile)file=files[(files.indexOf(file)+1)%files.length];
+ lastVoiceFile=file;
+ return new Promise(resolve=>{try{let a=new Audio('https://gerrycreative.github.io/phonebox-muse/voice/'+file);
+  a.onended=()=>resolve(true);a.onerror=()=>resolve(false);a.play().catch(()=>resolve(false));
+  setTimeout(()=>resolve(true),6000);}catch(e){resolve(false);}});}
+window.playMuseVoice=playMuseVoice;
+function voiceCategoryFor(r,text){
+ let t=normCmd((r&&r.phrase)||text||'');
+ if(r&&r.spotifyQuery)return 'buscar';
+ if(t.includes('trabajar')||t.includes('chambear'))return 'trabajar';
+ if(t.includes('llegue'))return 'llegue';
+ if(t.includes('me voy'))return 'voy';
+ if(t.includes('dormir')||t.includes('buenas noches')||t.includes('nocturno'))return 'dormir';
+ if(t.includes('siguiente'))return 'siguiente';
+ if(t.includes('anterior'))return 'anterior';
+ if(t.includes('volumen'))return 'volumen';
+ if(t.includes('quita la musica')||t.includes('apaga la musica')||t.includes('pausa'))return 'silencio';
+ if(t.includes('musica')||t.includes('aleatorio')||t.includes('repite')||t.includes('cola'))return 'musica';
+ if((r&&r.actions||[]).some(a=>a.startsWith('open_')))return 'abrir';
+ return 'ok';}
+
 let museListening=false,museWorking=false;
 function museVisual(state,text){
  let card=document.getElementById('museCard');if(!card)return;
@@ -1304,6 +1396,7 @@ async function runRoutineAction(a){
  if(a==='screen_on')return control('screen_on');
  if(a==='screen_off')return control('screen_off');
  if(a==='lock')return control('lock');
+ if(a==='screensaver'){showScreensaver(true);return {ok:true};}
  if(a==='open_spotify')return openSpotifyApp();
  if(a==='open_makerworld')return agent('/open?url='+encodeURIComponent('https://makerworld.com/'));
  if(a==='open_catalog')return agent('/open?url='+encodeURIComponent('https://gerrycreative.github.io/catalogo-gerry-creative/'));
@@ -1313,7 +1406,7 @@ async function runRoutineAction(a){
 function findRoutine(text){
  let t=normCmd(text).replace(/^(oye |muse |por favor )+/,'').trim();
  let exact=config.routines.find(r=>normCmd(r.phrase)===t);if(exact)return exact;
- let aliases={'pon la musica':'pon música','reproduce musica':'pon música','play':'pon música','pausa la musica':'quita la música','deten la musica':'apaga la música','para la musica':'apaga la música','siguiente':'next','siguiente cancion':'next','anterior':'prev','cancion anterior':'prev','silencia':'mute','silencio':'mute','quita el silencio':'unmute','desmutea':'unmute','bloquea':'lock','bloquea la pc':'lock','apaga la pantalla':'screen_off','enciende la pantalla':'screen_on','vamos a chambear':'a trabajar','a chambear':'a trabajar','me voy':'ya me voy','ya me voy a dormir':'a dormir','buenas noches':'a dormir'};
+ let aliases={'pon la musica':'pon música','reproduce musica':'pon música','play':'pon música','pausa la musica':'quita la música','deten la musica':'apaga la música','para la musica':'apaga la música','siguiente':'next','siguiente cancion':'next','anterior':'prev','cancion anterior':'prev','silencia':'mute','silencio':'mute','quita el silencio':'unmute','desmutea':'unmute','bloquea':'lock','bloquea la pc':'lock','apaga la pantalla':'screen_off','enciende la pantalla':'screen_on','vamos a chambear':'a trabajar','a chambear':'a trabajar','me voy':'ya me voy','ya me voy a dormir':'a dormir','pon modo nocturno':'modo nocturno','activa modo nocturno':'modo nocturno','salvapantallas':'modo nocturno'};
  if(aliases[t]==='next')return {phrase:t,reply:'Siguiente canción',actions:['next_song']};
  if(aliases[t]==='prev')return {phrase:t,reply:'Canción anterior',actions:['prev_song']};
  if(aliases[t]==='mute')return {phrase:t,reply:'PC silenciada',actions:['mute']};
@@ -1323,24 +1416,41 @@ function findRoutine(text){
  if(aliases[t]==='screen_on')return {phrase:t,reply:'Pantalla encendida',actions:['screen_on']};
  if(aliases[t])return config.routines.find(r=>normCmd(r.phrase)===normCmd(aliases[t]))||null;
  if(t.includes('volumen')){let m=t.match(/(\d{1,3})/);if(m)return {phrase:t,reply:'Volumen '+Math.min(100,+m[1])+'%',actions:[],volume:Math.min(100,+m[1])};}
- if(t.startsWith('pon ')||t.startsWith('reproduce ')){let q=text.replace(/^(oye\s+)?(muse\s+)?(pon|reproduce)\s+/i,'').trim();
-  if(q&&normCmd(q)!=='musica')return {phrase:t,reply:'Buscando '+q,actions:[],artist:q};}
+ let musicMatch=t.match(/^(?:ponme|pon|reproduce|quiero escuchar|escuchar|busca y pon|busca)\s+(.+)$/);
+ if(musicMatch){let q=musicMatch[1].trim();
+  if(q&&q!=='musica'&&q!=='la musica'){
+   let kind='track';
+   if(/^a\s+/.test(q)){kind='artist';q=q.replace(/^a\s+/,'');}
+   if(/^(la playlist|mi playlist|playlist)\s+/.test(q)){kind='playlist';q=q.replace(/^(la playlist|mi playlist|playlist)\s+/,'');}
+   if(/^(el album|album)\s+/.test(q)){kind='album';q=q.replace(/^(el album|album)\s+/,'');}
+   if(/^(la cancion|cancion)\s+/.test(q)){kind='track';q=q.replace(/^(la cancion|cancion)\s+/,'');}
+   return {phrase:t,reply:'Buscando '+q+' en Spotify',actions:[],spotifyQuery:q,spotifyKind:kind};}}
+ if(/^(agrega|añade|pon en la cola|encola)\s+/.test(t)){let q=t.replace(/^(agrega|añade|pon en la cola|encola)\s+/,'').replace(/\s+a la cola$/,'');
+  return {phrase:t,reply:'Agregando a la cola: '+q,actions:[],queueQuery:q};}
+ if(t==='aleatorio'||t==='modo aleatorio'||t==='pon aleatorio')return {phrase:t,reply:'Modo aleatorio activado',actions:[],shuffle:true};
+ if(t==='quita aleatorio'||t==='sin aleatorio')return {phrase:t,reply:'Modo aleatorio apagado',actions:[],shuffle:false};
+ if(t==='repite esta cancion'||t==='repetir cancion')return {phrase:t,reply:'Repitiendo esta canción',actions:[],repeat:'track'};
+ if(t==='me gusta esta cancion'||t==='guarda esta cancion')return {phrase:t,reply:'Canción guardada en tus Me gusta',actions:[],like:true};
  return null;}
 async function executeMuseCommand(text){
  if(museWorking)return false;museWorking=true;museListening=false;
  let r=findRoutine(text);
- if(!r){museWorking=false;museVisual('rest','No conozco «'+text+'». Créala en Personalizar.');logAction('No conozco ese comando todavía: '+text);return false;}
+ if(!r){museWorking=false;museVisual('rest','No conozco «'+text+'». Créala en Personalizar.');logAction('No conozco ese comando todavía: '+text);playMuseVoice('desconocido');return false;}
  museVisual('working',r.reply||'Ejecutando…');
  try{
   if(r.volume!==undefined)await setVolume(r.volume,true);
-  if(r.artist)await playArtist(r.artist);
+  if(r.spotifyQuery){let sr=await playSpotifyQuery(r.spotifyQuery,r.spotifyKind);if(!sr.ok)throw new Error('spotify');r.reply='♪ '+sr.found;}
+  if(r.queueQuery){let qr=await agent('/spotify/queue-add?query='+encodeURIComponent(r.queueQuery),null,30000);if(!qr.ok)throw new Error('cola');r.reply='En cola: '+qr.found;}
+  if(r.shuffle!==undefined)await agent('/spotify/shuffle?state='+r.shuffle);
+  if(r.repeat)await agent('/spotify/repeat?mode='+r.repeat);
+  if(r.like)await agent('/spotify/like');
   for(let a of (r.actions||[])){await runRoutineAction(a);await new Promise(res=>setTimeout(res,250));}
-  museWorking=false;museVisual(playing?'music':'rest','✓ '+(r.reply||'Listo'));logAction('✓ '+(r.reply||'Listo'));return true;
- }catch(e){museWorking=false;museVisual('rest','No pude ejecutar eso. Revisa la conexión con la PC.');return false;}}
+  museWorking=false;museVisual(playing?'music':'rest','✓ '+(r.reply||'Listo'));logAction('✓ '+(r.reply||'Listo'));await playMuseVoice(voiceCategoryFor(r,text));return true;
+ }catch(e){museWorking=false;museVisual('rest','No pude ejecutar eso. Revisa la conexión con la PC.');playMuseVoice('error');return false;}}
 function museTap(){
  if(museWorking)return;
  if(museListening){try{window.MuseSpeech&&MuseSpeech.stop();}catch(e){}museListening=false;museVisual(playing?'music':'rest','Cancelado');return;}
- museListening=true;museVisual('listening','Te escucho… di la acción');
+ museListening=true;museVisual('listening','Te escucho… di la acción');playMuseVoice('escucha');
  try{
   if(window.MuseSpeech&&MuseSpeech.start){
    if(MuseSpeech.hasPermission&&!MuseSpeech.hasPermission()){MuseSpeech.requestPermission();museListening=false;museVisual('rest','Permite el micrófono y tócame otra vez');return;}
@@ -1369,6 +1479,6 @@ async function addRoutine(){
  renderRoutines();await saveAndSync();st.textContent='✓ Rutina guardada: «'+phrase+'»';}
 async function removeRoutine(i){config.routines.splice(i,1);renderRoutines();await saveAndSync();}
 renderRoutines();museVisual('rest','Tócame y dime una acción');
-window.__deck={museTap,executeMuseCommand,findRoutine,renderRoutines,addRoutine,removeRoutine,getRoutines:()=>config.routines,recordDeckError,getDeckErrors:()=>{try{return JSON.parse(localStorage.getItem('gerryDeckErrores')||'[]')}catch(e){return[]}},idlePaused,resetIdle,renderBambuStatus,renderHomePrinters,renderPrintersPage,renderBambuSavedList,formatBambuRemaining,bambuActive,bambuDiagText,renderBambuDiag,testBambuPrinter,testAllBambuPrinters,loadBambuStatus,saveBambuConfig,addBambuPrinter,removeBambuPrinter,getBambuPrinters:()=>bambuPrinters,getBambuLastStatus:()=>bambuLastStatus,applyConfig,renderKioskStatus,setKioskEnabled,kioskEnabled,renderKiosk,cameraPeerId,cameraCallAllowed,setCameraEnabled,requestCameraPermission,renderCameraPermission,cameraPermissionGranted,openCameraAppSettings,copyCameraCode,regenerateCameraCode,renderCameraSettings,getCameraEnabled:()=>camEnabled,cameraReady,startCameraPeer,startCameraFallback,stopCameraFallback,cameraFallbackKeys,checkForUpdate,DECK_VERSION,spotifyEnsurePlay,spotifyEnsurePause,isNightHour,showScreensaver,hideScreensaver,playQueueItem,loadQueue,spotifyPlay,spotifyPause,goPage,setVolume,setShowLabels,iconFor,setTheme,addShortcut,openShortcut,control,toggleMute,getMuted:()=>muted,volume,spotifyCtl,checkPCConnection,reconnectPC,getPCConnected:()=>pcConnected,getPCTransport:()=>pcTransport,getWifiInfo:()=>wifiInfo,playArtist,showPhoto,toggleWidget};
+window.__deck={executeRemoteCommand,playMuseVoice,voiceCategoryFor,checkBambuFinished,playSpotifyQuery,spotifyAuthStatus,museTap,executeMuseCommand,findRoutine,renderRoutines,addRoutine,removeRoutine,getRoutines:()=>config.routines,recordDeckError,getDeckErrors:()=>{try{return JSON.parse(localStorage.getItem('gerryDeckErrores')||'[]')}catch(e){return[]}},idlePaused,resetIdle,renderBambuStatus,renderHomePrinters,renderPrintersPage,renderBambuSavedList,formatBambuRemaining,bambuActive,bambuDiagText,renderBambuDiag,testBambuPrinter,testAllBambuPrinters,loadBambuStatus,saveBambuConfig,addBambuPrinter,removeBambuPrinter,getBambuPrinters:()=>bambuPrinters,getBambuLastStatus:()=>bambuLastStatus,applyConfig,renderKioskStatus,setKioskEnabled,kioskEnabled,renderKiosk,cameraPeerId,cameraCallAllowed,setCameraEnabled,requestCameraPermission,renderCameraPermission,cameraPermissionGranted,openCameraAppSettings,copyCameraCode,regenerateCameraCode,renderCameraSettings,getCameraEnabled:()=>camEnabled,cameraReady,startCameraPeer,startCameraFallback,stopCameraFallback,cameraFallbackKeys,checkForUpdate,DECK_VERSION,spotifyEnsurePlay,spotifyEnsurePause,isNightHour,showScreensaver,hideScreensaver,playQueueItem,loadQueue,spotifyPlay,spotifyPause,goPage,setVolume,setShowLabels,iconFor,setTheme,addShortcut,openShortcut,control,toggleMute,getMuted:()=>muted,volume,spotifyCtl,checkPCConnection,reconnectPC,getPCConnected:()=>pcConnected,getPCTransport:()=>pcTransport,getWifiInfo:()=>wifiInfo,playArtist,showPhoto,toggleWidget};
 
 </script></body></html>
