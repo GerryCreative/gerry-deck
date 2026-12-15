@@ -1,5 +1,5 @@
 param([switch]$Worker)
-# Gerry Deck Agent v6.3 concurrente — solo 127.0.0.1, whitelist, sin puertos publicos
+# Gerry Deck Agent v6.4 concurrente — USB local y Wi-Fi LAN con token privado
 $script:DeckAgentPath=$MyInvocation.MyCommand.Path
 $ErrorActionPreference='SilentlyContinue'
 $root=Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -220,10 +220,10 @@ function Save-BambuConfig($obj){
  $path=Get-BambuConfigPath;$dir=Split-Path -Parent $path;New-Item -ItemType Directory -Force $dir|Out-Null
  @{printers=$clean;updatedAt=(Get-Date).ToString('o')}|ConvertTo-Json -Depth 5|Out-File $path -Encoding utf8
  $script:bambuCache=$null
- $savedAt=(Get-Date).ToString('o');return @{ok=$true;version='6.3';updatedAt=$savedAt;count=$clean.Count;printers=@($clean|ForEach-Object{@{name=$_.name;ip=$_.ip;serial=$_.serial;accessCodeSet=[bool]$_.accessCode}});stored=$path}
+ $savedAt=(Get-Date).ToString('o');return @{ok=$true;version='6.4';updatedAt=$savedAt;count=$clean.Count;printers=@($clean|ForEach-Object{@{name=$_.name;ip=$_.ip;serial=$_.serial;accessCodeSet=[bool]$_.accessCode}});stored=$path}
 }
 function Get-BambuPublicConfig{
- $path=Get-BambuConfigPath;$updatedAt='';if(Test-Path $path){try{$updatedAt=[string](Get-Content $path -Raw|ConvertFrom-Json).updatedAt}catch{}};return @{ok=$true;version='6.3';updatedAt=$updatedAt;stored=$path;printers=@(Read-BambuConfig|ForEach-Object{@{name=[string]$_.name;ip=[string]$_.ip;serial=[string]$_.serial;accessCodeSet=[bool]$_.accessCode}})}
+ $path=Get-BambuConfigPath;$updatedAt='';if(Test-Path $path){try{$updatedAt=[string](Get-Content $path -Raw|ConvertFrom-Json).updatedAt}catch{}};return @{ok=$true;version='6.4';updatedAt=$updatedAt;stored=$path;printers=@(Read-BambuConfig|ForEach-Object{@{name=[string]$_.name;ip=[string]$_.ip;serial=[string]$_.serial;accessCodeSet=[bool]$_.accessCode}})}
 }
 function ConvertTo-MqttBytes($text){return [Text.Encoding]::UTF8.GetBytes([string]$text)}
 function New-MqttString($text){$b=ConvertTo-MqttBytes $text;return [byte[]](@([byte]($b.Length -shr 8),[byte]($b.Length -band 255))+$b)}
@@ -389,10 +389,39 @@ function Test-BambuPrinter($obj){
  return @{ok=$true;printer=$status;configPath=(Get-BambuConfigPath);updatedAt=(Get-Date).ToString('o')}
 }
 
-function Send($res,$bytes,$type){$res.ContentType=$type;$res.Headers.Add('Cache-Control','no-store');$res.OutputStream.Write($bytes,0,$bytes.Length);$res.Close()}
+
+function Get-DeckWifiToken {
+ $tokenPath=Join-Path $root 'wifi-token.txt'
+ if(Test-Path $tokenPath){$t=(Get-Content $tokenPath -Raw).Trim();if($t.Length -ge 32){return $t}}
+ $bytes=New-Object byte[] 32
+ [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+ $t=[Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+','-').Replace('/','_')
+ Set-Content -Path $tokenPath -Value $t -Encoding ascii -NoNewline
+ return $t
+}
+function Get-DeckLanIp {
+ try{
+  $ips=Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object {
+   $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' -and $_.PrefixOrigin -ne 'WellKnown'
+  } | Sort-Object @{Expression={if($_.InterfaceAlias -match 'Wi-Fi|Wireless|WLAN'){0}else{1}}},InterfaceMetric
+  if($ips){return [string]$ips[0].IPAddress}
+ }catch{}
+ return $null
+}
+
+function Send($res,$bytes,$type){$res.ContentType=$type;$res.Headers.Add('Cache-Control','no-store');$res.Headers.Add('Access-Control-Allow-Origin','*');$res.Headers.Add('Access-Control-Allow-Headers','Content-Type,X-Deck-Token');$res.Headers.Add('Access-Control-Allow-Methods','GET,POST,OPTIONS');$res.OutputStream.Write($bytes,0,$bytes.Length);$res.Close()}
 function Json($res,$obj){Send $res ([Text.Encoding]::UTF8.GetBytes(($obj|ConvertTo-Json -Depth 6))) 'application/json'}
 function Handle-DeckRequest($ctx){
  $req=$ctx.Request;$res=$ctx.Response;$path=$req.Url.AbsolutePath
+ if($req.HttpMethod -eq 'OPTIONS'){$res.StatusCode=204;$res.Headers.Add('Access-Control-Allow-Origin','*');$res.Headers.Add('Access-Control-Allow-Headers','Content-Type,X-Deck-Token');$res.Headers.Add('Access-Control-Allow-Methods','GET,POST,OPTIONS');$res.Close();return}
+ $remoteIp=$req.RemoteEndPoint.Address.ToString()
+ $isLoopback=($remoteIp -eq '127.0.0.1' -or $remoteIp -eq '::1')
+ $wifiToken=Get-DeckWifiToken
+ $givenToken=$req.Headers['X-Deck-Token']
+ if(-not $givenToken){$givenToken=$req.QueryString['token']}
+ if(-not $givenToken -and $req.Cookies['deck_token']){$givenToken=$req.Cookies['deck_token'].Value}
+ if(-not $isLoopback -and $givenToken -ne $wifiToken){$res.StatusCode=401;Json $res @{ok=$false;error='wifi_token_requerido'};return}
+ if(-not $isLoopback -and $path -eq '/'){$res.Headers.Add('Set-Cookie',"deck_token=$wifiToken; Path=/; HttpOnly; SameSite=Lax")}
  # v5.9: carpeta de fotos siempre desde config (cada worker es independiente)
  $photoFolder=Join-Path $env:USERPROFILE 'Documents\phone box'
  if(Test-Path $configPath){try{$c=Get-Content $configPath -Raw|ConvertFrom-Json;if($c.photoFolder){$photoFolder=$c.photoFolder}}catch{}}
@@ -432,7 +461,8 @@ $f.Close()
          Json $res @{ok=$true;folder=$photoFolder}}
        else{Json $res @{ok=$false;error='cancelled'}}}
      else{Json $res @{ok=$false;error='cancelled'}}}
-   '/ping' {Json $res @{ok=$true;version='6.3';pc=$env:COMPUTERNAME;muted=(Get-PCMute);time=(Get-Date).ToString('o')}}
+   '/wifi-info' {if($isLoopback){Json $res @{ok=$true;ip=(Get-DeckLanIp);token=$wifiToken;port=8766}}else{$res.StatusCode=403;Json $res @{ok=$false;error='solo_usb'}}}
+   '/ping' {Json $res @{ok=$true;version='6.4';transport=$(if($isLoopback){'USB'}else{'Wi-Fi'});muted=(Get-PCMute);time=(Get-Date).ToString('o')}}
    '/open' {$url=$req.QueryString['url'];if($url -match '^https://'){Start-Process $url};Json $res @{ok=$true}}
    '/app' {switch($req.QueryString['name']){'Files'{Start-Process explorer.exe}'Calculator'{Start-Process calc.exe}'Settings'{Start-Process 'ms-settings:'}'Task Manager'{Start-Process taskmgr.exe}};Json $res @{ok=$true}}
    '/control' {$act=$req.QueryString['action']
@@ -561,8 +591,8 @@ if($Worker){return}
 # v5.9: agente concurrente con pool de runspaces. Una peticion lenta
 # (Bambu, Spotify) ya no bloquea a las demas.
 $DeckShared=[hashtable]::Synchronized(@{npBody=$null;npAt=[datetime]::MinValue})
-$listener=[Net.HttpListener]::new();$listener.Prefixes.Add('http://127.0.0.1:8766/');$listener.Start()
-Write-Host 'Gerry Deck v6.3 en http://127.0.0.1:8766/ (agente concurrente)'
+$listener=[Net.HttpListener]::new();try{$listener.Prefixes.Add('http://+:8766/');$listener.Start()}catch{try{$listener.Close()}catch{};$listener=[Net.HttpListener]::new();$listener.Prefixes.Add('http://127.0.0.1:8766/');$listener.Start();Write-Host 'Aviso: Wi-Fi no disponible, agente solo USB. Ejecuta setup55 y acepta el permiso de Windows.' -ForegroundColor Yellow}
+Write-Host 'Gerry Deck v6.4 en USB 127.0.0.1:8766 y Wi-Fi LAN con token (agente concurrente)'
 $pool=[runspacefactory]::CreateRunspacePool(2,8)
 try{$pool.ApartmentState='STA'}catch{}
 try{$pool.ThreadOptions='ReuseThread'}catch{}
