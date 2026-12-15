@@ -1,4 +1,4 @@
-// Stub DOM minimo para ejecutar logica del deck v6.2 (sin Muse)
+// Stub DOM minimo para ejecutar logica del deck v6.3 (sin Muse)
 const fs=require('fs');
 let html=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/index.html','utf8');
 let ajustes=fs.readFileSync(process.env.HOME+'/workspace/gerry-creative/phonebox-muse-deck/ajustes.html','utf8');
@@ -17,9 +17,9 @@ eval(js);
  await new Promise(r=>setTimeout(r,800));
  let checks=[];
  const sinMuse=/page-muse|museTap|avatar\.mp4|chatLog|Ollama|Kokoro|Voz de Muse|Voz al tocarme|Rutinas|Todo lo que he aprendido|Comandos aprendidos|askMuse|museReply|stopVoice|quoteFromForm|sendToMuse|bridgeMessage|checkOllama|checkKokoro/;
- checks.push(['version 6.2',html.includes('Gerry Deck v6.2')&&window.__deck.DECK_VERSION==='6.2']);
+ checks.push(['version 6.3',html.includes('Gerry Deck v6.3')&&window.__deck.DECK_VERSION==='6.3']);
  checks.push(['sin Muse en panel',!sinMuse.test(html)]);
- checks.push(['sin Muse en ajustes',!sinMuse.test(ajustes)&&ajustes.includes('Ajustes Gerry Deck v6.2')]);
+ checks.push(['sin Muse en ajustes',!sinMuse.test(ajustes)&&ajustes.includes('Ajustes Gerry Deck v6.3')]);
  checks.push(['sin Muse en agente',!/'\/ollama|'\/tts|'\/inbox|'\/speak|'\/avatar|Kokoro|Ollama/.test(agentPs)]);
  checks.push(['agente conserva bambu/errores/camara',agentPs.includes("'/bambu/status'")&&agentPs.includes("'/deck-error'")&&agentPs.includes("'/camera-id'")&&agentPs.includes('errores-deck.json')]);
  checks.push(['5 ventanas',(html.match(/class="page"/g)||[]).length===5&&!html.includes('aria-label="Muse"')]);
@@ -33,14 +33,17 @@ eval(js);
  window.__deck.setTheme('#14b8a6');checks.push(['tema',true]);
  window.__deck.showPhoto();checks.push(['foto fill',html.includes('object-fit:fill')&&photoImg.src.length>0]);
  await window.__deck.openShortcut(0);checks.push(['acceso PC simulado',window.__lastAction.includes('MakerWorld')]);
- await window.__deck.control('mute');checks.push(['control mute',pcState.textContent.includes('Mute')&&pcState.textContent.includes('activado')]);
+ checks.push(['mute estado real inicial',window.__deck.getMuted()===false]);
+ await window.__deck.toggleMute();checks.push(['mute silencia',window.__deck.getMuted()===true&&pcState.textContent.includes('Silenciado')]);
+ await window.__deck.toggleMute();checks.push(['mute desmutea',window.__deck.getMuted()===false&&pcState.textContent.includes('Sonando otra vez')]);
+ await window.__deck.toggleMute();checks.push(['mute vuelve a silenciar',window.__deck.getMuted()===true&&html.includes('toggleMute()')&&html.includes('aria-pressed')]);
  checks.push(['pc conectada visible',window.__deck.getPCConnected()===true&&pcConn.textContent.includes('PC conectada')]);
  window.__simAgentFail=true;
  let rf=await window.__deck.control('lock');
  checks.push(['control sin pc honesto',rf.ok===false&&pcState.textContent.includes('no llegó a la PC')&&window.__deck.getPCConnected()===false&&pcConn.textContent.includes('desconectada')]);
  window.__simAgentFail=false;
  checks.push(['reconexion pc',await window.__deck.reconnectPC(false)===true&&pcConn.textContent.includes('PC conectada')]);
- checks.push(['agente ping y control',agentPs.includes("'/ping'")&&agentPs.includes('accion_no_conocida')&&html.includes('Reconectar PC')]);
+ checks.push(['agente ping y control',agentPs.includes("'/ping'")&&agentPs.includes('muted=(Get-PCMute)')&&agentPs.includes('accion_no_conocida')&&html.includes('Reconectar PC')]);
  await window.__deck.volume(10);checks.push(['volumen',spotifyHome.innerHTML.includes('60%')]);
  await window.__deck.spotifyCtl('next');checks.push(['spotify siguiente',spotifyHome.innerHTML.includes('Manos')]);
  checks.push(['cola',queue.innerHTML.includes('Billie Jean')]);

@@ -177,3 +177,10 @@ Simulación test_deck.js: 49/49 PASS. Pausa+bloquea, Queen+volumen80+MakerWorld,
 - [x] Simulación 32/32 PASS. Sin Muse, espacio Home vacío intacto.
 - [ ] setup52 pendiente de autorización expresa de Gerry tras aviso de riesgo del instalador anterior: debe registrar arranque automático del agente (tarea al iniciar sesión + watchdog que revive agente y adb reverse) y verificar /ping v6.2.
 - [ ] Probar en cel/PC reales: mute, bloquear, apagar pantalla y reconexión tras cerrar el agente.
+
+
+## v6.3 mute interruptor
+- [x] Mute en Home y Control PC alterna silenciar/sonar con estado visible y aria-pressed.
+- [x] Estado real leído de la PC en /ping al cargar/reconectar; solo cambia con confirmación del agente.
+- [x] Simulación silenciar → desmutear → silenciar.
+- [ ] setup54 auditado como servido y prueba en cel/PC reales.
