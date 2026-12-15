@@ -1,5 +1,5 @@
 param([switch]$Worker)
-# Gerry Deck Agent v6.1 concurrente — solo 127.0.0.1, whitelist, sin puertos publicos
+# Gerry Deck Agent v6.2 concurrente — solo 127.0.0.1, whitelist, sin puertos publicos
 $script:DeckAgentPath=$MyInvocation.MyCommand.Path
 $ErrorActionPreference='SilentlyContinue'
 $root=Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -219,10 +219,10 @@ function Save-BambuConfig($obj){
  $path=Get-BambuConfigPath;$dir=Split-Path -Parent $path;New-Item -ItemType Directory -Force $dir|Out-Null
  @{printers=$clean;updatedAt=(Get-Date).ToString('o')}|ConvertTo-Json -Depth 5|Out-File $path -Encoding utf8
  $script:bambuCache=$null
- $savedAt=(Get-Date).ToString('o');return @{ok=$true;version='6.1';updatedAt=$savedAt;count=$clean.Count;printers=@($clean|ForEach-Object{@{name=$_.name;ip=$_.ip;serial=$_.serial;accessCodeSet=[bool]$_.accessCode}});stored=$path}
+ $savedAt=(Get-Date).ToString('o');return @{ok=$true;version='6.2';updatedAt=$savedAt;count=$clean.Count;printers=@($clean|ForEach-Object{@{name=$_.name;ip=$_.ip;serial=$_.serial;accessCodeSet=[bool]$_.accessCode}});stored=$path}
 }
 function Get-BambuPublicConfig{
- $path=Get-BambuConfigPath;$updatedAt='';if(Test-Path $path){try{$updatedAt=[string](Get-Content $path -Raw|ConvertFrom-Json).updatedAt}catch{}};return @{ok=$true;version='6.1';updatedAt=$updatedAt;stored=$path;printers=@(Read-BambuConfig|ForEach-Object{@{name=[string]$_.name;ip=[string]$_.ip;serial=[string]$_.serial;accessCodeSet=[bool]$_.accessCode}})}
+ $path=Get-BambuConfigPath;$updatedAt='';if(Test-Path $path){try{$updatedAt=[string](Get-Content $path -Raw|ConvertFrom-Json).updatedAt}catch{}};return @{ok=$true;version='6.2';updatedAt=$updatedAt;stored=$path;printers=@(Read-BambuConfig|ForEach-Object{@{name=[string]$_.name;ip=[string]$_.ip;serial=[string]$_.serial;accessCodeSet=[bool]$_.accessCode}})}
 }
 function ConvertTo-MqttBytes($text){return [Text.Encoding]::UTF8.GetBytes([string]$text)}
 function New-MqttString($text){$b=ConvertTo-MqttBytes $text;return [byte[]](@([byte]($b.Length -shr 8),[byte]($b.Length -band 255))+$b)}
@@ -431,16 +431,20 @@ $f.Close()
          Json $res @{ok=$true;folder=$photoFolder}}
        else{Json $res @{ok=$false;error='cancelled'}}}
      else{Json $res @{ok=$false;error='cancelled'}}}
+   '/ping' {Json $res @{ok=$true;version='6.2';pc=$env:COMPUTERNAME;time=(Get-Date).ToString('o')}}
    '/open' {$url=$req.QueryString['url'];if($url -match '^https://'){Start-Process $url};Json $res @{ok=$true}}
    '/app' {switch($req.QueryString['name']){'Files'{Start-Process explorer.exe}'Calculator'{Start-Process calc.exe}'Settings'{Start-Process 'ms-settings:'}'Task Manager'{Start-Process taskmgr.exe}};Json $res @{ok=$true}}
    '/control' {$act=$req.QueryString['action']
+     try{
      if($act -eq 'mute' -or $act -eq 'unmute'){$r=Set-PCMute ($act -eq 'mute');Json $res @{ok=$r.ok;action=$act;muted=$r.muted;how=$r.how;error=$r.error}}
-     else{switch($act){
+     elseif($act -in @('lock','screen_off','screen_on','shutdown','restart')){switch($act){
       'lock'{rundll32.exe user32.dll,LockWorkStation}
       'screen_off'{(Add-Type '[DllImport("user32.dll")]public static extern int SendMessage(int h,int m,int w,int l);' -Name W -PassThru)::SendMessage(-1,0x0112,0xF170,2)}
       'screen_on'{(Add-Type '[DllImport("user32.dll")]public static extern int SendMessage(int h,int m,int w,int l);[DllImport("user32.dll")]public static extern void mouse_event(int f,int x,int y,int d,int e);' -Name W2 -PassThru)::SendMessage(-1,0x0112,0xF170,-1);(Add-Type '[DllImport("user32.dll")]public static extern void mouse_event(int f,int x,int y,int d,int e);' -Name W3 -PassThru)::mouse_event(1,1,1,0,0)}
       'shutdown'{shutdown.exe /s /t 5}'restart'{shutdown.exe /r /t 5}}
-     Json $res @{ok=$true}}}
+     Json $res @{ok=$true;action=$act}}
+     else{Json $res @{ok=$false;action=$act;error='accion_no_conocida'}}
+     }catch{Json $res @{ok=$false;action=$act;error=$_.Exception.Message}}}
    '/volume' {$level=[int]$req.QueryString['level'];$unmute=($req.QueryString['unmute'] -eq '1')
      $r=Set-PCVolume $level $unmute;Json $res @{ok=$r.ok;level=$r.level;muted=$r.muted;how=$r.how;error=$r.error}}
    '/spotify' {$a=$req.QueryString['action'];$q=$req.QueryString['query']
@@ -557,7 +561,7 @@ if($Worker){return}
 # (Bambu, Spotify) ya no bloquea a las demas.
 $DeckShared=[hashtable]::Synchronized(@{npBody=$null;npAt=[datetime]::MinValue})
 $listener=[Net.HttpListener]::new();$listener.Prefixes.Add('http://127.0.0.1:8766/');$listener.Start()
-Write-Host 'Gerry Deck v6.1 en http://127.0.0.1:8766/ (agente concurrente)'
+Write-Host 'Gerry Deck v6.2 en http://127.0.0.1:8766/ (agente concurrente)'
 $pool=[runspacefactory]::CreateRunspacePool(2,8)
 try{$pool.ApartmentState='STA'}catch{}
 try{$pool.ThreadOptions='ReuseThread'}catch{}
