@@ -706,7 +706,7 @@ function playTrack(i){if(!SIM){openSpotifyApp();return;}trackIdx=i;playing=true;
 function spotifyVol(d){setVolume(vol+d,true);}
 
 async function spotifyAuthStatus(){try{let r=await agent('/spotify/status');let el=document.getElementById('spotifyAuthState');
- if(el)el.textContent=r.connected?'✓ Spotify conectado: Muse puede buscar y reproducir cualquier canción, artista, álbum o playlist.':r.configured?'Client ID guardado. Toca Conectar Spotify y autoriza en la PC.':'Falta conectar Spotify para buscar cualquier canción.';
+ if(el)el.textContent=r.connected?'✓ Spotify conectado y Client ID guardado. Muse puede buscar y reproducir cualquier canción, artista, álbum o playlist.':r.configured?'✓ Client ID guardado en la PC. El campo se ve vacío por seguridad, pero sí está guardado. Toca Conectar Spotify.':'Falta conectar Spotify para buscar cualquier canción.';
  return r;}catch(e){let el=document.getElementById('spotifyAuthState');if(el)el.textContent='Actualiza el agente del deck para conectar Spotify completo.';return {ok:false};}}
 async function saveSpotifyClientId(){let cid=document.getElementById('spotifyClientId').value.trim();
  let r=await agent('/spotify/setup?client_id='+encodeURIComponent(cid));logAction(r.ok?'Client ID de Spotify guardado':'Client ID no válido');spotifyAuthStatus();}
