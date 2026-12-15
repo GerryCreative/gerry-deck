@@ -1,5 +1,5 @@
 param([switch]$Worker)
-# Gerry Deck Agent v6.4 concurrente — USB local y Wi-Fi LAN con token privado
+# Gerry Deck Agent v6.7 concurrente — USB local y Wi-Fi LAN con token privado
 $script:DeckAgentPath=$MyInvocation.MyCommand.Path
 $ErrorActionPreference='SilentlyContinue'
 $root=Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -145,6 +145,57 @@ function Ensure-SpotifyState($wantPlaying){
  if($st.known -and $st.playing -eq $wantPlaying){return @{ok=$true;confirmed=$true;playing=$st.playing;recovered=$recovered;title=$st.title}}
  return @{ok=$false;confirmed=$false;playing=$st.playing;recovered=$recovered;error='estado_no_confirmado';title=$st.title}
 }
+
+
+# Spotify completo: OAuth PKCE local, tokens solo en la PC
+$spotifyAuthPath=Join-Path $root 'spotify-auth.json'
+function Get-SpotifyAuth{try{if(Test-Path $spotifyAuthPath){return Get-Content $spotifyAuthPath -Raw|ConvertFrom-Json}}catch{};return $null}
+function Save-SpotifyAuth($o){$o|ConvertTo-Json -Depth 5|Out-File $spotifyAuthPath -Encoding utf8}
+function New-SpotifyVerifier{$b=New-Object byte[] 48;[Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b);return [Convert]::ToBase64String($b).TrimEnd('=').Replace('+','-').Replace('/','_')}
+function Get-SpotifyChallenge($v){$sha=[Security.Cryptography.SHA256]::Create();$h=$sha.ComputeHash([Text.Encoding]::ASCII.GetBytes($v));return [Convert]::ToBase64String($h).TrimEnd('=').Replace('+','-').Replace('/','_')}
+function Invoke-SpotifyToken($body){
+ $auth=Get-SpotifyAuth;if(-not $auth -or -not $auth.clientId){throw 'spotify_sin_client_id'}
+ $body.client_id=[string]$auth.clientId
+ return Invoke-RestMethod -Method Post -Uri 'https://accounts.spotify.com/api/token' -Body $body -ContentType 'application/x-www-form-urlencoded' -TimeoutSec 20}
+function Get-SpotifyAccessToken{
+ $auth=Get-SpotifyAuth;if(-not $auth -or -not $auth.refreshToken){throw 'spotify_no_conectado'}
+ if($auth.accessToken -and $auth.expiresAt -and ([DateTime]::Parse([string]$auth.expiresAt) -gt (Get-Date).AddMinutes(2))){return [string]$auth.accessToken}
+ $tok=Invoke-SpotifyToken @{grant_type='refresh_token';refresh_token=[string]$auth.refreshToken}
+ $auth|Add-Member accessToken $tok.access_token -Force
+ $auth|Add-Member expiresAt (Get-Date).AddSeconds([int]$tok.expires_in).ToString('o') -Force
+ if($tok.refresh_token){$auth|Add-Member refreshToken $tok.refresh_token -Force}
+ Save-SpotifyAuth $auth;return [string]$tok.access_token}
+function Invoke-SpotifyApi($method,$path,$body){
+ $token=Get-SpotifyAccessToken;$headers=@{Authorization="Bearer $token"}
+ $args=@{Method=$method;Uri=('https://api.spotify.com/v1'+$path);Headers=$headers;TimeoutSec=20}
+ if($null -ne $body){$args.Body=($body|ConvertTo-Json -Depth 6);$args.ContentType='application/json'}
+ try{return Invoke-RestMethod @args}catch{
+  $status=0;try{$status=[int]$_.Exception.Response.StatusCode}catch{}
+  if($status -eq 204){return @{ok=$true}}
+  throw}}
+function Get-SpotifyPcDevice{
+ $d=Invoke-SpotifyApi 'Get' '/me/player/devices' $null
+ $dev=@($d.devices)|Where-Object{$_.type -eq 'COMPUTER'}|Select-Object -First 1
+ if(-not $dev){$dev=@($d.devices)|Where-Object{$_.is_active}|Select-Object -First 1}
+ return $dev}
+function Search-SpotifyPlay($query,$kind){
+ Recover-Spotify|Out-Null;Start-Sleep -Milliseconds 700
+ $type=switch($kind){'artist'{'artist'}'album'{'album'}'playlist'{'playlist'}default{'track,artist,album,playlist'}}
+ $q=[uri]::EscapeDataString($query)
+ $r=Invoke-SpotifyApi 'Get' "/search?q=$q&type=$type&limit=10&market=MX" $null
+ $item=$null;$context=$null;$label=''
+ if($kind -eq 'artist' -and $r.artists.items.Count){$item=$r.artists.items[0];$context=$item.uri;$label=$item.name}
+ elseif($kind -eq 'album' -and $r.albums.items.Count){$item=$r.albums.items[0];$context=$item.uri;$label=$item.name+' — '+$item.artists[0].name}
+ elseif($kind -eq 'playlist' -and $r.playlists.items.Count){$item=@($r.playlists.items|Where-Object{$_})[0];$context=$item.uri;$label=$item.name}
+ elseif($r.tracks -and $r.tracks.items.Count){$item=$r.tracks.items[0];$label=$item.name+' — '+$item.artists[0].name}
+ elseif($r.artists -and $r.artists.items.Count){$item=$r.artists.items[0];$context=$item.uri;$label=$item.name}
+ if(-not $item){return @{ok=$false;error='sin_resultados';query=$query}}
+ $dev=Get-SpotifyPcDevice;if(-not $dev){return @{ok=$false;error='spotify_pc_no_visible';found=$label}}
+ $body=@{}
+ if($context){$body.context_uri=$context}else{$body.uris=@($item.uri)}
+ Invoke-SpotifyApi 'Put' ("/me/player/play?device_id="+$dev.id) $body|Out-Null
+ Start-Sleep -Milliseconds 900;$st=Get-PlaybackState
+ return @{ok=$true;found=$label;uri=$item.uri;device=$dev.name;playing=$st.playing;title=$st.title;artist=$st.artist}}
 
 function Get-DeckStorage{
  $localRoot=Join-Path $env:LOCALAPPDATA 'GerryDeck'
@@ -509,6 +560,32 @@ $f.Close()
        else{$spError='uri_invalida'}}
       default{Start-Process 'spotify:'}}
      Json $res @{ok=($spError -eq '' -or $null -eq $spError);action=$a;target='spotify-app-pc';how=$spHow;recovered=$spRecovered;confirmed=$spConfirmed;playing=$spPlaying;error=$spError}}
+
+   '/spotify/status' {$auth=Get-SpotifyAuth;Json $res @{ok=$true;configured=[bool]($auth -and $auth.clientId);connected=[bool]($auth -and $auth.refreshToken);redirect='http://127.0.0.1:8766/spotify/callback'}}
+   '/spotify/setup' {$cid=$req.QueryString['client_id'];if($cid -match '^[A-Za-z0-9]{20,64}$'){$auth=Get-SpotifyAuth;if(-not $auth){$auth=@{}};$auth|Add-Member clientId $cid -Force;Save-SpotifyAuth $auth;Json $res @{ok=$true}}else{Json $res @{ok=$false;error='client_id_invalido'}}}
+   '/spotify/login' {$auth=Get-SpotifyAuth;if(-not $auth -or -not $auth.clientId){Json $res @{ok=$false;error='falta_client_id'}}
+     else{$verifier=New-SpotifyVerifier;$state=New-SpotifyVerifier
+      $auth|Add-Member verifier $verifier -Force;$auth|Add-Member state $state -Force;Save-SpotifyAuth $auth
+      $scope='user-read-playback-state user-modify-playback-state user-read-currently-playing user-library-read user-library-modify playlist-read-private playlist-read-collaborative user-top-read'
+      $url='https://accounts.spotify.com/authorize?response_type=code&client_id='+[uri]::EscapeDataString([string]$auth.clientId)+'&scope='+[uri]::EscapeDataString($scope)+'&redirect_uri='+[uri]::EscapeDataString('http://127.0.0.1:8766/spotify/callback')+'&code_challenge_method=S256&code_challenge='+(Get-SpotifyChallenge $verifier)+'&state='+$state
+      Start-Process $url;Json $res @{ok=$true;opened=$true}}}
+   '/spotify/callback' {$code=$req.QueryString['code'];$state=$req.QueryString['state'];$auth=Get-SpotifyAuth
+     if($code -and $auth -and $state -eq [string]$auth.state){
+      try{$tok=Invoke-SpotifyToken @{grant_type='authorization_code';code=$code;redirect_uri='http://127.0.0.1:8766/spotify/callback';code_verifier=[string]$auth.verifier}
+       $auth|Add-Member accessToken $tok.access_token -Force;$auth|Add-Member refreshToken $tok.refresh_token -Force
+       $auth|Add-Member expiresAt (Get-Date).AddSeconds([int]$tok.expires_in).ToString('o') -Force;Save-SpotifyAuth $auth
+       Send $res ([Text.Encoding]::UTF8.GetBytes('<h1>Spotify conectado al Gerry Deck</h1><p>Ya puedes cerrar esta ventana.</p>')) 'text/html; charset=utf-8'}
+      catch{Send $res ([Text.Encoding]::UTF8.GetBytes('<h1>No pude conectar Spotify</h1><p>'+$_.Exception.Message+'</p>')) 'text/html; charset=utf-8'}}
+     else{Send $res ([Text.Encoding]::UTF8.GetBytes('<h1>Autorización no válida</h1>')) 'text/html; charset=utf-8'}}
+   '/spotify/search-play' {try{Json $res (Search-SpotifyPlay $req.QueryString['query'] $req.QueryString['kind'])}catch{Json $res @{ok=$false;error=$_.Exception.Message}}}
+   '/spotify/queue-add' {try{$q=[uri]::EscapeDataString($req.QueryString['query']);$r=Invoke-SpotifyApi 'Get' "/search?q=$q&type=track&limit=5&market=MX" $null
+      if(-not $r.tracks.items.Count){Json $res @{ok=$false;error='sin_resultados'}}else{$item=$r.tracks.items[0];$dev=Get-SpotifyPcDevice
+       Invoke-SpotifyApi 'Post' ("/me/player/queue?uri="+[uri]::EscapeDataString($item.uri)+"&device_id="+$dev.id) $null|Out-Null
+       Json $res @{ok=$true;found=($item.name+' — '+$item.artists[0].name)}}}catch{Json $res @{ok=$false;error=$_.Exception.Message}}}
+   '/spotify/shuffle' {try{$dev=Get-SpotifyPcDevice;$on=($req.QueryString['state'] -eq 'true');Invoke-SpotifyApi 'Put' ("/me/player/shuffle?state="+$on.ToString().ToLower()+"&device_id="+$dev.id) $null|Out-Null;Json $res @{ok=$true;shuffle=$on}}catch{Json $res @{ok=$false;error=$_.Exception.Message}}}
+   '/spotify/repeat' {try{$dev=Get-SpotifyPcDevice;$mode=$req.QueryString['mode'];if($mode -notin @('track','context','off')){$mode='context'};Invoke-SpotifyApi 'Put' ("/me/player/repeat?state=$mode&device_id="+$dev.id) $null|Out-Null;Json $res @{ok=$true;repeat=$mode}}catch{Json $res @{ok=$false;error=$_.Exception.Message}}}
+   '/spotify/like' {try{$cur=Invoke-SpotifyApi 'Get' '/me/player/currently-playing?market=MX' $null;if(-not $cur.item){Json $res @{ok=$false;error='sin_cancion'}}else{Invoke-SpotifyApi 'Put' ('/me/tracks?ids='+$cur.item.id) $null|Out-Null;Json $res @{ok=$true;found=$cur.item.name}}}catch{Json $res @{ok=$false;error=$_.Exception.Message}}}
+   '/spotify/playlists' {try{$r=Invoke-SpotifyApi 'Get' '/me/playlists?limit=50' $null;Json $res @{ok=$true;playlists=@($r.items|ForEach-Object{@{name=$_.name;uri=$_.uri}})}}catch{Json $res @{ok=$false;error=$_.Exception.Message}}}
    '/now-playing' {if($DeckShared -and $DeckShared.npBody -and ((Get-Date)-$DeckShared.npAt).TotalSeconds -lt 3){Json $res $DeckShared.npBody;return}
      $body=@{title='';artist='';album='';status='';playing=$false;source='';cover='';position=0;duration=0;sessions=0;error=''}
      try{
@@ -592,7 +669,7 @@ if($Worker){return}
 # (Bambu, Spotify) ya no bloquea a las demas.
 $DeckShared=[hashtable]::Synchronized(@{npBody=$null;npAt=[datetime]::MinValue})
 $listener=[Net.HttpListener]::new();try{$listener.Prefixes.Add('http://+:8766/');$listener.Start()}catch{try{$listener.Close()}catch{};$listener=[Net.HttpListener]::new();$listener.Prefixes.Add('http://127.0.0.1:8766/');$listener.Start();Write-Host 'Aviso: Wi-Fi no disponible, agente solo USB. Ejecuta setup55 y acepta el permiso de Windows.' -ForegroundColor Yellow}
-Write-Host 'Gerry Deck v6.4 en USB 127.0.0.1:8766 y Wi-Fi LAN con token (agente concurrente)'
+Write-Host 'Gerry Deck v6.7 en USB 127.0.0.1:8766 y Wi-Fi LAN con token (agente concurrente)'
 $pool=[runspacefactory]::CreateRunspacePool(2,8)
 try{$pool.ApartmentState='STA'}catch{}
 try{$pool.ThreadOptions='ReuseThread'}catch{}
