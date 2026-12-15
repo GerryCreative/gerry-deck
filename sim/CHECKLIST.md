@@ -167,3 +167,13 @@ Simulación test_deck.js: 49/49 PASS. Pausa+bloquea, Queen+volumen80+MakerWorld,
 - Datos en disco no borrados: memoria, rutinas/comandos guardados, modelos Ollama/Kokoro y config quedan en E:\GerryDeck, solo ya no se usan ni se muestran.
 - Simulación test_deck.js: 28/28 PASS (ausencia de Muse + funciones conservadas). JS node --check OK. Agente: llaves balanceadas, sin PowerShell local para ejecutar.
 - setup51 pendiente de autorización expresa de Gerry tras aviso de riesgo del instalador anterior; el panel se actualiza solo por auto-update, el agente nuevo llega con setup51.
+
+## v6.2 controles PC / conexión
+- [x] Estado visible PC conectada/desconectada en Home (reloj) y controles, latido /ping cada 5 s.
+- [x] Botón Reconectar PC en Home y Control PC; reconexión automática con reintentos.
+- [x] Mute/bloquear/apagar pantalla/volumen: reintento tras reconectar y mensaje honesto si no llega (ya no finge éxito).
+- [x] Agente /ping y /control con error exacto y acción desconocida rechazada.
+- [x] Error controles-desconectados registrado para E:\GerryDeck\memoria\errores-deck.json.
+- [x] Simulación 32/32 PASS. Sin Muse, espacio Home vacío intacto.
+- [ ] setup52 pendiente de autorización expresa de Gerry tras aviso de riesgo del instalador anterior: debe registrar arranque automático del agente (tarea al iniciar sesión + watchdog que revive agente y adb reverse) y verificar /ping v6.2.
+- [ ] Probar en cel/PC reales: mute, bloquear, apagar pantalla y reconexión tras cerrar el agente.
