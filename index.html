@@ -717,7 +717,7 @@ async function playSpotifyQuery(query,kind){
  museVisual('working','Buscando en Spotify: '+query);
  let r=await agent('/spotify/search-play?kind='+encodeURIComponent(kind||'track')+'&query='+encodeURIComponent(query),null,30000);
  if(r&&r.ok){playing=true;renderSpotify();setTimeout(loadNowPlaying,800);logAction('♪ '+r.found);return r;}
- logAction(r&&/no_conectado|client_id/.test(r.error||'')?'Falta conectar Spotify en Personalizar':'No encontré eso en Spotify');
+ logAction(r&&/no_conectado|client_id/.test(r.error||'')?'Spotify todavía no está conectado: Personalizar → Spotify completo → Conectar Spotify':'No encontré eso en Spotify'); if(r&&/no_conectado|client_id/.test(r.error||''))museVisual('rest','Spotify no conectado. Entra a Personalizar → Spotify completo.');
  return r||{ok:false};}
 async function playArtist(name){
  if(SIM){let i=tracks.findIndex(t=>t.artist.includes(name));if(i>=0)trackIdx=i;playing=true;renderSpotify();logAction('SIMULACIÓN: '+name);return;}
@@ -1416,7 +1416,7 @@ function findRoutine(text){
  if(aliases[t]==='screen_on')return {phrase:t,reply:'Pantalla encendida',actions:['screen_on']};
  if(aliases[t])return config.routines.find(r=>normCmd(r.phrase)===normCmd(aliases[t]))||null;
  if(t.includes('volumen')){let m=t.match(/(\d{1,3})/);if(m)return {phrase:t,reply:'Volumen '+Math.min(100,+m[1])+'%',actions:[],volume:Math.min(100,+m[1])};}
- let musicMatch=t.match(/^(?:ponme|pon|reproduce|quiero escuchar|escuchar|busca y pon|busca)\s+(.+)$/);
+ let musicMatch=t.replace(/\s+en spotify$/,'').match(/^(?:ponme|pon|reproduce|quiero escuchar|escuchar|busca y pon|busca)\s+(.+)$/);
  if(musicMatch){let q=musicMatch[1].trim();
   if(q&&q!=='musica'&&q!=='la musica'){
    let kind='track';
@@ -1450,7 +1450,7 @@ async function executeMuseCommand(text){
 function museTap(){
  if(museWorking)return;
  if(museListening){try{window.MuseSpeech&&MuseSpeech.stop();}catch(e){}museListening=false;museVisual(playing?'music':'rest','Cancelado');return;}
- museListening=true;museVisual('listening','Te escucho… di la acción');playMuseVoice('escucha');
+ museListening=true;museVisual('listening','Te escucho… di la acción');
  try{
   if(window.MuseSpeech&&MuseSpeech.start){
    if(MuseSpeech.hasPermission&&!MuseSpeech.hasPermission()){MuseSpeech.requestPermission();museListening=false;museVisual('rest','Permite el micrófono y tócame otra vez');return;}
