@@ -3,7 +3,7 @@
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $dir = "$env:LOCALAPPDATA\GerryDeck"
-$base = 'https://raw.githubusercontent.com/GerryCreative/gerry-deck/a7e5718c66bc02ed39202f3065907337123ea598'
+$base = 'https://raw.githubusercontent.com/GerryCreative/gerry-deck/02d0853a0482ac1b54b65f3d2f4871c9d4850301'
 $rel = 'https://github.com/GerryCreative/gerry-deck/releases/download/v5.8'
 $v = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
 
