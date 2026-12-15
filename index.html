@@ -1357,7 +1357,7 @@ function playMuseVoice(cat,detail){
  let file=files[Math.floor(Math.random()*files.length)];
  if(files.length>1&&file===lastVoiceFile)file=files[(files.indexOf(file)+1)%files.length];
  lastVoiceFile=file;
- return new Promise(resolve=>{try{let a=new Audio('https://gerrycreative.github.io/phonebox-muse/voice/'+file);
+ return new Promise(resolve=>{try{let a=new Audio('https://raw.githubusercontent.com/GerryCreative/phonebox-muse/main/voice/'+file);
   a.onended=()=>resolve(true);a.onerror=()=>resolve(false);a.play().catch(()=>resolve(false));
   setTimeout(()=>resolve(true),6000);}catch(e){resolve(false);}});}
 window.playMuseVoice=playMuseVoice;
