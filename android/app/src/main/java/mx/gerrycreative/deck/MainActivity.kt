@@ -576,6 +576,23 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val localUrl = "http://127.0.0.1:8766/"
     private val fallbackUrl = "https://gerrycreative.github.io/phonebox-muse/deck.html?sim=1"
 
+    inner class MuseDeck {
+        @JavascriptInterface
+        fun saveWifi(ip: String, token: String) {
+            if (ip.matches(Regex("""\d{1,3}(\.\d{1,3}){3}""")) && token.length >= 32) {
+                getSharedPreferences("deck_wifi", Context.MODE_PRIVATE).edit()
+                    .putString("ip", ip).putString("token", token).apply()
+            }
+        }
+    }
+
+    private fun wifiUrl(): String? {
+        val prefs = getSharedPreferences("deck_wifi", Context.MODE_PRIVATE)
+        val ip = prefs.getString("ip", null) ?: return null
+        val token = prefs.getString("token", null) ?: return null
+        return "http://$ip:8766/?token=$token"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -609,6 +626,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         web.addJavascriptInterface(MuseCamera(), "MuseCamera")
         web.addJavascriptInterface(MuseKiosk(), "MuseKiosk")
         web.addJavascriptInterface(MuseSpeech(), "MuseSpeech")
+        web.addJavascriptInterface(MuseDeck(), "MuseDeck")
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.settings.mediaPlaybackRequiresUserGesture = false
@@ -619,7 +637,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 runOnUiThread {
                     // Cámara/micrófono solo para la página local del deck servida por el agente.
                     val origin = request.origin?.toString() ?: ""
-                    if (origin.startsWith("http://127.0.0.1:8766")) {
+                    if (origin.startsWith("http://127.0.0.1:8766") || origin.contains(":8766")) {
                         val allowed = request.resources.filter { res ->
                             when (res) {
                                 PermissionRequest.RESOURCE_VIDEO_CAPTURE ->
@@ -640,14 +658,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                 if (request.isForMainFrame && !fellBack) {
                     fellBack = true
-                    view.loadUrl(fallbackUrl)
+                    view.loadUrl(wifiUrl() ?: fallbackUrl)
                 }
             }
             @Deprecated("deprecated")
             override fun onReceivedError(view: WebView, errorCode: Int, description: String?, failingUrl: String?) {
                 if (!fellBack && failingUrl != null && failingUrl.startsWith(localUrl)) {
                     fellBack = true
-                    view.loadUrl(fallbackUrl)
+                    view.loadUrl(wifiUrl() ?: fallbackUrl)
                 }
             }
         }
@@ -658,7 +676,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         Handler(Looper.getMainLooper()).postDelayed({
             if (!fellBack && (web.url == null || web.progress < 30)) {
                 fellBack = true
-                web.loadUrl(fallbackUrl)
+                web.loadUrl(wifiUrl() ?: fallbackUrl)
             }
         }, 6000)
     }
