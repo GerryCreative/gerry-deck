@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ajustes Gerry Deck v6.3</title>
+<title>Ajustes Gerry Deck v6.5</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#12122b;--text:#fff;--muted:#aab}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);padding:16px 16px 110px}
@@ -17,6 +17,11 @@ button.primary{background:var(--accent);font-weight:700}.item{border-top:1px sol
 <div class="muted">Solo configuración. Al guardar, el deck se actualiza en segundos, sin reinstalar y sin recargar.</div>
 
 <div class="card"><h2>Impresoras Bambu Lab</h2><div class="muted">Se guardan en el agente de la PC y el deck las sincroniza en segundos.</div><div id="bambuRows"></div><button onclick="addBambuRow()">Agregar impresora</button><button class="primary" onclick="saveBambu()">Guardar impresoras</button><button onclick="loadBambu()">Revisar guardadas</button><div class="muted" id="bambuState">Revisando impresoras guardadas…</div></div>
+<div class="card"><h2>Rutinas y comandos de Muse</h2><div class="muted">Muse solo escucha cuando la tocas en el deck. No habla: ejecuta y muestra el resultado.</div><div id="routineList"></div>
+<label>Frase que dirás</label><input id="routinePhrase" placeholder="Ej. ya llegué">
+<label>Respuesta en pantalla</label><input id="routineReply" placeholder="Ej. Hola, Gerry">
+<div id="routineActionChecks" style="display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:10px 0"></div>
+<button class="primary" onclick="addRoutine()">Agregar rutina</button><div class="muted" id="routineState"></div></div>
 <div class="card"><h2>Color del deck</h2>
 <div class="swatches">
 <button style="background:#1E5BFF" onclick="setTheme('#1E5BFF','#120178','#050510')" aria-label="Azul GC"></button>
@@ -56,7 +61,19 @@ if(config.showLabels===undefined)config.showLabels=true;
 function esc(x){return String(x||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function touch(){localStorage.setItem('gerryDeckConfig',JSON.stringify(config));saveState.textContent='Cambios sin guardar — toca Guardar';}
 function setTheme(a,d,b){config.theme.accent=a;if(d)config.theme.deep=d;if(b)config.theme.bg=b;document.documentElement.style.setProperty('--accent',a);touch();}
-let editingRoutine=-1,routineDraftActions=[];
+
+const ROUTINE_ACTIONS={play_music:'Poner música',pause_music:'Quitar / pausar música',next_song:'Siguiente canción',prev_song:'Canción anterior',volume_30:'Volumen 30%',volume_50:'Volumen 50%',mute:'Silenciar PC',unmute:'Quitar silencio',screen_on:'Encender pantalla',screen_off:'Apagar pantalla',lock:'Bloquear PC',open_spotify:'Abrir Spotify',open_makerworld:'Abrir MakerWorld',open_catalog:'Abrir catálogo GC',open_files:'Abrir archivos',open_calculator:'Abrir calculadora'};
+const DEFAULT_ROUTINES=[{phrase:'ya me voy',reply:'Vale, cuídate',actions:['pause_music','mute','lock','screen_off'],builtin:true},{phrase:'a trabajar',reply:'Bueno, vamos a trabajar',actions:['screen_on','unmute','volume_30','play_music'],builtin:true},{phrase:'vamos a trabajar',reply:'Bueno, vamos a trabajar',actions:['screen_on','unmute','volume_30','play_music'],builtin:true},{phrase:'ya llegué',reply:'Hola, Gerry',actions:['screen_on','unmute','volume_30'],builtin:true},{phrase:'a dormir',reply:'Buenas noches, Gerry',actions:['pause_music','mute','screen_off'],builtin:true},{phrase:'pon música',reply:'Poniendo música',actions:['unmute','play_music'],builtin:true},{phrase:'quita la música',reply:'Música apagada',actions:['pause_music'],builtin:true},{phrase:'apaga la música',reply:'Música apagada',actions:['pause_music'],builtin:true}];
+function normCmd(x){return String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();}
+function mergeRoutines(rows){let out=DEFAULT_ROUTINES.map(r=>Object.assign({},r,{actions:r.actions.slice()}));(Array.isArray(rows)?rows:[]).forEach(r=>{if(!r||!r.phrase)return;let i=out.findIndex(x=>normCmd(x.phrase)===normCmd(r.phrase));let clean={phrase:String(r.phrase),reply:String(r.reply||'Listo'),actions:(r.actions||[]).filter(a=>ROUTINE_ACTIONS[a]),builtin:!!r.builtin};if(i>=0)out[i]=clean;else out.push(clean);});return out;}
+config.routines=mergeRoutines(config.routines);
+function renderRoutines(){routineList.innerHTML=config.routines.map((r,i)=>'<div class="item"><b>«'+esc(r.phrase)+'»</b> <span class="muted">'+esc(r.reply||'')+'</span><div class="muted">'+(r.actions||[]).map(a=>ROUTINE_ACTIONS[a]).join(' · ')+'</div>'+(r.builtin?'':'<button onclick="config.routines.splice('+i+',1);renderRoutines();touch()">Borrar</button>')+'</div>').join('');
+ if(!routineActionChecks.innerHTML)routineActionChecks.innerHTML=Object.keys(ROUTINE_ACTIONS).map(a=>'<label style="margin:4px 0"><input type="checkbox" class="routineActionCheck" value="'+a+'" style="width:auto"> '+ROUTINE_ACTIONS[a]+'</label>').join('');}
+function addRoutine(){let phrase=routinePhrase.value.trim(),reply=routineReply.value.trim()||'Listo',actions=[...document.querySelectorAll('.routineActionCheck:checked')].map(x=>x.value);
+ if(!phrase||!actions.length){routineState.textContent='Escribe la frase y elige al menos una acción.';return;}
+ config.routines=config.routines.filter(r=>normCmd(r.phrase)!==normCmd(phrase));config.routines.push({phrase,reply,actions,builtin:false});
+ routinePhrase.value='';routineReply.value='';document.querySelectorAll('.routineActionCheck:checked').forEach(x=>x.checked=false);renderRoutines();touch();routineState.textContent='Rutina agregada. Toca Guardar para enviarla al deck.';}
+
 function renderShortcuts(){shortcutList.innerHTML=config.shortcuts.map((s,i)=>'<div class="item"><b>'+esc(s.name)+'</b> <span class="muted">'+esc(s.url||s.app||'')+'</span><br><button onclick="iconShortcut('+i+')">Ícono URL</button><button onclick="config.shortcuts.splice('+i+',1);renderShortcuts();touch()">Quitar</button></div>').join('');}
 function iconShortcut(i){let v=prompt('URL del ícono para '+config.shortcuts[i].name,config.shortcuts[i].icon||'');if(v===null)return;config.shortcuts[i].icon=v.trim();renderShortcuts();touch();}
 function addShortcut(){if(!scName.value.trim()||!scUrl.value.trim())return;let s=scUrl.value.trim().startsWith('http')?{name:scName.value.trim(),url:scUrl.value.trim()}:{name:scName.value.trim(),app:scUrl.value.trim()};if(scIcon.value.trim())s.icon=scIcon.value.trim();config.shortcuts.push(s);scName.value='';scUrl.value='';scIcon.value='';renderShortcuts();touch();}
@@ -77,7 +94,7 @@ async function saveAll(){
 async function loadRemote(){
  try{let r=await fetch('https://gerrycreative.github.io/phonebox-muse/config.json?v='+Date.now());if(r.ok){let d=await r.json();if((d.version||0)>(config.version||0)){config=Object.assign(config,d);localStorage.setItem('gerryDeckConfig',JSON.stringify(config));}}}catch(e){}
  labelsToggle.checked=config.showLabels!==false;
- renderShortcuts();
+ config.routines=mergeRoutines(config.routines);renderRoutines();renderShortcuts();
 }
 async function checkUpdate(){updateState.textContent='Revisando…';
  try{let r=await fetch('http://127.0.0.1:8766/update');let d=await r.json();updateState.textContent=d.ok?'✓ Actualizado a '+d.version+' — el deck se recarga solo':'No pude actualizar desde la PC.';}
@@ -92,5 +109,5 @@ async function loadBambu(){let d=await bambuFetch('/bambu/config?v='+Date.now())
 async function saveBambu(){bambuState.textContent='Guardando en la PC…';let d=await bambuFetch('/bambu/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({printers:collectBambu()})});if(!d||!d.ok){bambuState.textContent='No se guardó: '+((d&&d.error)||'agente sin respuesta');return;}let check=await bambuFetch('/bambu/config?v='+Date.now());bambuRowsData=(check&&check.printers)||d.printers||[];renderBambuRows();bambuState.textContent='✓ Impresoras guardadas en la PC y confirmadas · el teléfono deck las sincroniza en segundos.';}
 loadBambu();
 loadRemote();
-window.__ajustes={get config(){return config},saveAll,renderShortcuts,loadBambu,saveBambu};
+renderRoutines();window.__ajustes={get config(){return config},saveAll,renderShortcuts,renderRoutines,addRoutine,loadBambu,saveBambu};
 </script></body></html>
