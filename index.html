@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-store"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gerry Deck v6.8</title>
+<title>Gerry Deck v6.9</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#17172b;--radius:20px;--text:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui;overflow:hidden;height:100vh}
@@ -115,7 +115,7 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 <!-- HOME -->
 <section class="page" id="page-home">
  <div class="card" id="photoCard" style="grid-column:1/4;grid-row:1/7"><img id="photoImg" alt=""></div>
- <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted" id="deckHeader">Chimalhuacán · <b>Gerry Deck v6.8</b> · USB</div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div><div id="pcConn" class="muted">PC: revisando conexión…</div></div>
+ <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted" id="deckHeader">Chimalhuacán · <b>Gerry Deck v6.9</b> · USB</div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div><div id="pcConn" class="muted">PC: revisando conexión…</div></div>
  <div class="card" style="grid-column:4/8;grid-row:3/7" id="shortcutsHome"></div>
  <div class="card" style="grid-column:8/13;grid-row:1/4" id="spotifyHome"></div>
  <div class="card rest" id="museCard" style="grid-column:8/11;grid-row:4/7" onclick="museTap()" role="button" aria-label="Tocar a Muse y decir una acción">
@@ -356,7 +356,7 @@ async function pullRemoteConfig(){
   if(r.ok)applyConfig(await r.json());}catch(e){}
 }
 setInterval(pullRemoteConfig,5000);pullRemoteConfig();
-const DECK_VERSION='6.8';
+const DECK_VERSION='6.9';
 function verNum(v){return String(v).split('.').map(x=>parseInt(x)||0);}
 function verNewer(a,b){let x=verNum(a),y=verNum(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
 async function checkForUpdate(manual){
@@ -395,7 +395,7 @@ function saveWifiInfo(info){if(!info||!info.ip||!info.token)return;wifiInfo=info
 let vol=50,muted=null;
 function paintMute(){document.querySelectorAll('.muteBtn').forEach(b=>{b.textContent=muted===true?'🔇 Silenciado — tocar para sonar':muted===false?'🔊 Sonando — tocar para silenciar':'🔊 Sonido — tocar para silenciar';b.setAttribute('aria-pressed',String(muted===true));});window.__muted=muted;}
 function paintPCConn(){
- let h=document.getElementById('deckHeader');if(h)h.innerHTML='Chimalhuacán · <b>Gerry Deck v6.8</b> · '+(pcConnected?(pcTransport||'USB'):'Desconectada');
+ let h=document.getElementById('deckHeader');if(h)h.innerHTML='Chimalhuacán · <b>Gerry Deck v6.9</b> · '+(pcConnected?(pcTransport||'USB'):'Desconectada');
  let t=pcConnected===true?'● PC conectada por '+(pcTransport||'USB'):pcConnected===false?'● PC desconectada — reconectando…':'PC: revisando conexión…';
  let c=pcConnected===true?'#4ade80':pcConnected===false?'#fca5a5':'';
  ['pcConn','pcState','pcState2'].forEach(id=>{let el=document.getElementById(id);if(el&&(id==='pcConn'||pcConnected===false)){el.textContent=t;el.style.color=c;}});
@@ -1403,9 +1403,29 @@ async function runRoutineAction(a){
  if(a==='open_files')return agent('/app?name=Files');
  if(a==='open_calculator')return agent('/app?name=Calculator');
  return {ok:false};}
-function findRoutine(text){
+function findRoutine(text,allowMulti=true){
  let t=normCmd(text).replace(/^(oye |muse |por favor )+/,'').trim();
  let exact=config.routines.find(r=>normCmd(r.phrase)===t);if(exact)return exact;
+ if(allowMulti){
+  let parts=t.split(/\s+(?:y luego|luego|despues|tambien|y)\s+/).map(x=>x.trim()).filter(Boolean);
+  if(parts.length>1){
+   let found=parts.map(part=>findRoutine(part,false)).filter(Boolean);
+   if(found.length===parts.length){
+    let merged={phrase:t,reply:'Listo, todo hecho',actions:[]};
+    found.forEach(r=>{merged.actions.push(...(r.actions||[]));
+     ['spotifyQuery','spotifyKind','queueQuery','shuffle','repeat','like','volume'].forEach(k=>{if(r[k]!==undefined)merged[k]=r[k];});});
+    return merged;
+   }
+  }
+  // Frases conocidas dentro de una orden larga, ej. apaga la pantalla en modo nocturno
+  let hits=[];
+  config.routines.forEach(r=>{let ph=normCmd(r.phrase);let i=t.indexOf(ph);if(i>=0)hits.push({r,i});});
+  [['apaga la pantalla','screen_off'],['enciende la pantalla','screen_on'],['bloquea la pc','lock'],['modo nocturno','screensaver'],['quita la musica','pause_music'],['apaga la musica','pause_music'],['pon musica','play_music'],['silencia','mute'],['quita el silencio','unmute']]
+   .forEach(([ph,a])=>{let i=t.indexOf(ph);if(i>=0&&!hits.some(h=>h.r.actions&&h.r.actions.includes(a)))hits.push({r:{phrase:ph,reply:'Listo',actions:[a]},i});});
+  hits.sort((a,b)=>a.i-b.i);
+  let actions=[];hits.forEach(h=>(h.r.actions||[]).forEach(a=>{if(!actions.includes(a))actions.push(a);}));
+  if(actions.length>1)return {phrase:t,reply:'Listo, todo hecho',actions};
+ }
  let aliases={'pon la musica':'pon música','reproduce musica':'pon música','play':'pon música','pausa la musica':'quita la música','deten la musica':'apaga la música','para la musica':'apaga la música','siguiente':'next','siguiente cancion':'next','anterior':'prev','cancion anterior':'prev','silencia':'mute','silencio':'mute','quita el silencio':'unmute','desmutea':'unmute','bloquea':'lock','bloquea la pc':'lock','apaga la pantalla':'screen_off','enciende la pantalla':'screen_on','vamos a chambear':'a trabajar','a chambear':'a trabajar','me voy':'ya me voy','ya me voy a dormir':'a dormir','pon modo nocturno':'modo nocturno','activa modo nocturno':'modo nocturno','salvapantallas':'modo nocturno'};
  if(aliases[t]==='next')return {phrase:t,reply:'Siguiente canción',actions:['next_song']};
  if(aliases[t]==='prev')return {phrase:t,reply:'Canción anterior',actions:['prev_song']};
