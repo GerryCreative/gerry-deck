@@ -595,6 +595,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val model=(Build.MODEL+" "+Build.DEVICE).lowercase()
+        val smallest=resources.configuration.smallestScreenWidthDp
+        if(model.contains("d115")||smallest>=600){
+            startActivity(Intent(this,TabletActivity::class.java));finish();return
+        }
 
         // Crash recovery: guardar el error y relanzar servicio+deck.
         val prevHandler = Thread.getDefaultUncaughtExceptionHandler()
