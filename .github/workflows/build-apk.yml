@@ -36,10 +36,10 @@ jobs:
           path: |
             dist/
             build.log
-      - name: Create release v5.9
+      - name: Create release v5.10
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release view v5.9 >/dev/null 2>&1 || gh release create v5.9 --title "Gerry Deck v5.9" --notes "Deck v7.0 multiplataforma: telefono principal y tablet multimedia D115. Instalador setup61."
-          gh release upload v5.9 dist/gerry-deck.apk dist/SHA256SUMS.txt --clobber
+          gh release view v5.10 >/dev/null 2>&1 || gh release create v5.10 --title "Gerry Deck v5.10" --notes "Deck v7.1 multiplataforma: telefono principal y tablet multimedia D115. Instalador setup62."
+          gh release upload v5.10 dist/gerry-deck.apk dist/SHA256SUMS.txt --clobber
