@@ -34,9 +34,12 @@ class TabletActivity:Activity(){
  }
  private fun poll(){h.postDelayed({Thread{try{
    val p=getSharedPreferences("tablet_deck",MODE_PRIVATE);val ip=p.getString("pc_ip","192.168.100.23");val tok=p.getString("token","")
-   val c=URL("http://$ip:8766/multimedia-command").openConnection();c.setRequestProperty("X-Deck-Token",tok);c.connectTimeout=3000;c.readTimeout=3000
-   val j=JSONObject(c.getInputStream().bufferedReader().readText());val id=j.optString("id")
-   if(id.isNotEmpty()&&id!=lastId){lastId=id;runOnUiThread{execute(j)}}
+   var j:JSONObject? = null
+   for(host in listOf("127.0.0.1",ip)){try{val c=URL("http://$host:8766/multimedia-command").openConnection();c.setRequestProperty("X-Deck-Token",tok);c.connectTimeout=2000;c.readTimeout=2000
+    j=JSONObject(c.getInputStream().bufferedReader().readText());break}catch(e:Exception){}}
+   if(j==null)throw Exception("sin conexion")
+   val id=j.optString("id")
+   if(id.isNotEmpty()&&id!=lastId){lastId=id;runOnUiThread{execute(j!!)}}
   }catch(e:Exception){runOnUiThread{status.text="Sin conexión con la PC. Revisa IP/clave y que el agente del deck esté abierto."}}};poll()},3000)}
  private fun execute(j:JSONObject){val action=j.optString("action");val app=j.optString("app");val query=j.optString("query")
   status.text="Orden: $action $app $query"
