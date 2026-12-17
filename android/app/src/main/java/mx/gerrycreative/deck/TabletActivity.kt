@@ -30,7 +30,7 @@ class TabletActivity:Activity(){
   listOf("YouTube","Disney+","Netflix","Facebook").forEach{name->row.addView(Button(this).apply{text=name;setOnClickListener{openApp(name.lowercase().replace("+",""))}})}
   root.addView(row)
   root.addView(Button(this).apply{text="Modo tablet normal";setOnClickListener{startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))}})
-  setContentView(root); poll()
+  setContentView(ScrollView(this).apply{addView(root)}); poll()
  }
  private fun poll(){h.postDelayed({Thread{try{
    val p=getSharedPreferences("tablet_deck",MODE_PRIVATE);val ip=p.getString("pc_ip","192.168.100.23");val tok=p.getString("token","")
@@ -40,7 +40,7 @@ class TabletActivity:Activity(){
    if(j==null)throw Exception("sin conexion")
    val id=j.optString("id")
    if(id.isNotEmpty()&&id!=lastId){lastId=id;runOnUiThread{execute(j!!)}}
-  }catch(e:Exception){runOnUiThread{status.text="Sin conexión con la PC. Revisa IP/clave y que el agente del deck esté abierto."}}};poll()},3000)}
+  }catch(e:Exception){runOnUiThread{if(currentFocus==null)status.text="Sin conexión con la PC. Revisa IP/clave y que el agente del deck esté abierto."}}};poll()},5000)}
  private fun execute(j:JSONObject){val action=j.optString("action");val app=j.optString("app");val query=j.optString("query")
   status.text="Orden: $action $app $query"
   when(action){
