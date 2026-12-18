@@ -1,5 +1,5 @@
 param([switch]$Worker)
-# Gerry Deck Agent v7.6 concurrente — USB local y Wi-Fi LAN con token privado
+# Gerry Deck Agent v7.7 concurrente — USB local y Wi-Fi LAN con token privado
 $script:DeckAgentPath=$MyInvocation.MyCommand.Path
 $ErrorActionPreference='SilentlyContinue'
 $root=Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -271,10 +271,10 @@ function Save-BambuConfig($obj){
  $path=Get-BambuConfigPath;$dir=Split-Path -Parent $path;New-Item -ItemType Directory -Force $dir|Out-Null
  @{printers=$clean;updatedAt=(Get-Date).ToString('o')}|ConvertTo-Json -Depth 5|Out-File $path -Encoding utf8
  $script:bambuCache=$null
- $savedAt=(Get-Date).ToString('o');return @{ok=$true;version='7.6';updatedAt=$savedAt;count=$clean.Count;printers=@($clean|ForEach-Object{@{name=$_.name;ip=$_.ip;serial=$_.serial;accessCodeSet=[bool]$_.accessCode}});stored=$path}
+ $savedAt=(Get-Date).ToString('o');return @{ok=$true;version='7.7';updatedAt=$savedAt;count=$clean.Count;printers=@($clean|ForEach-Object{@{name=$_.name;ip=$_.ip;serial=$_.serial;accessCodeSet=[bool]$_.accessCode}});stored=$path}
 }
 function Get-BambuPublicConfig{
- $path=Get-BambuConfigPath;$updatedAt='';if(Test-Path $path){try{$updatedAt=[string](Get-Content $path -Raw|ConvertFrom-Json).updatedAt}catch{}};return @{ok=$true;version='7.6';updatedAt=$updatedAt;stored=$path;printers=@(Read-BambuConfig|ForEach-Object{@{name=[string]$_.name;ip=[string]$_.ip;serial=[string]$_.serial;accessCodeSet=[bool]$_.accessCode}})}
+ $path=Get-BambuConfigPath;$updatedAt='';if(Test-Path $path){try{$updatedAt=[string](Get-Content $path -Raw|ConvertFrom-Json).updatedAt}catch{}};return @{ok=$true;version='7.7';updatedAt=$updatedAt;stored=$path;printers=@(Read-BambuConfig|ForEach-Object{@{name=[string]$_.name;ip=[string]$_.ip;serial=[string]$_.serial;accessCodeSet=[bool]$_.accessCode}})}
 }
 function ConvertTo-MqttBytes($text){return [Text.Encoding]::UTF8.GetBytes([string]$text)}
 function New-MqttString($text){$b=ConvertTo-MqttBytes $text;return [byte[]](@([byte]($b.Length -shr 8),[byte]($b.Length -band 255))+$b)}
@@ -533,7 +533,7 @@ $f.Close()
       $cmd|ConvertTo-Json|Out-File $mmPath -Encoding utf8;Json $res @{ok=$true;command=$cmd}}
      elseif(Test-Path $mmPath){try{Json $res (Get-Content $mmPath -Raw|ConvertFrom-Json)}catch{Json $res @{id=''}}}
      else{Json $res @{id=''}}}
-   '/ping' {Json $res @{ok=$true;version='7.6';transport=$(if($isLoopback){'USB'}else{'Wi-Fi'});muted=(Get-PCMute);time=(Get-Date).ToString('o')}}
+   '/ping' {Json $res @{ok=$true;version='7.7';transport=$(if($isLoopback){'USB'}else{'Wi-Fi'});muted=(Get-PCMute);time=(Get-Date).ToString('o')}}
    '/open' {$url=$req.QueryString['url'];if($url -match '^https://'){Start-Process $url};Json $res @{ok=$true}}
    '/app' {switch($req.QueryString['name']){'Files'{Start-Process explorer.exe}'Calculator'{Start-Process calc.exe}'Settings'{Start-Process 'ms-settings:'}'Task Manager'{Start-Process taskmgr.exe}};Json $res @{ok=$true}}
    '/control' {$act=$req.QueryString['action']
@@ -689,7 +689,7 @@ if($Worker){return}
 # (Bambu, Spotify) ya no bloquea a las demas.
 $DeckShared=[hashtable]::Synchronized(@{npBody=$null;npAt=[datetime]::MinValue})
 $listener=[Net.HttpListener]::new();try{$listener.Prefixes.Add('http://+:8766/');$listener.Start()}catch{try{$listener.Close()}catch{};$listener=[Net.HttpListener]::new();$listener.Prefixes.Add('http://127.0.0.1:8766/');$listener.Start();Write-Host 'Aviso: Wi-Fi no disponible, agente solo USB. Ejecuta setup55 y acepta el permiso de Windows.' -ForegroundColor Yellow}
-Write-Host 'Gerry Deck v7.6 en USB 127.0.0.1:8766 y Wi-Fi LAN con token (agente concurrente)'
+Write-Host 'Gerry Deck v7.7 en USB 127.0.0.1:8766 y Wi-Fi LAN con token (agente concurrente)'
 $pool=[runspacefactory]::CreateRunspacePool(2,8)
 try{$pool.ApartmentState='STA'}catch{}
 try{$pool.ThreadOptions='ReuseThread'}catch{}
