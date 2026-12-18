@@ -1,5 +1,5 @@
 param([switch]$Worker)
-# Gerry Deck Agent v7.5 concurrente — USB local y Wi-Fi LAN con token privado
+# Gerry Deck Agent v7.6 concurrente — USB local y Wi-Fi LAN con token privado
 $script:DeckAgentPath=$MyInvocation.MyCommand.Path
 $ErrorActionPreference='SilentlyContinue'
 $root=Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -271,10 +271,10 @@ function Save-BambuConfig($obj){
  $path=Get-BambuConfigPath;$dir=Split-Path -Parent $path;New-Item -ItemType Directory -Force $dir|Out-Null
  @{printers=$clean;updatedAt=(Get-Date).ToString('o')}|ConvertTo-Json -Depth 5|Out-File $path -Encoding utf8
  $script:bambuCache=$null
- $savedAt=(Get-Date).ToString('o');return @{ok=$true;version='7.5';updatedAt=$savedAt;count=$clean.Count;printers=@($clean|ForEach-Object{@{name=$_.name;ip=$_.ip;serial=$_.serial;accessCodeSet=[bool]$_.accessCode}});stored=$path}
+ $savedAt=(Get-Date).ToString('o');return @{ok=$true;version='7.6';updatedAt=$savedAt;count=$clean.Count;printers=@($clean|ForEach-Object{@{name=$_.name;ip=$_.ip;serial=$_.serial;accessCodeSet=[bool]$_.accessCode}});stored=$path}
 }
 function Get-BambuPublicConfig{
- $path=Get-BambuConfigPath;$updatedAt='';if(Test-Path $path){try{$updatedAt=[string](Get-Content $path -Raw|ConvertFrom-Json).updatedAt}catch{}};return @{ok=$true;version='7.5';updatedAt=$updatedAt;stored=$path;printers=@(Read-BambuConfig|ForEach-Object{@{name=[string]$_.name;ip=[string]$_.ip;serial=[string]$_.serial;accessCodeSet=[bool]$_.accessCode}})}
+ $path=Get-BambuConfigPath;$updatedAt='';if(Test-Path $path){try{$updatedAt=[string](Get-Content $path -Raw|ConvertFrom-Json).updatedAt}catch{}};return @{ok=$true;version='7.6';updatedAt=$updatedAt;stored=$path;printers=@(Read-BambuConfig|ForEach-Object{@{name=[string]$_.name;ip=[string]$_.ip;serial=[string]$_.serial;accessCodeSet=[bool]$_.accessCode}})}
 }
 function ConvertTo-MqttBytes($text){return [Text.Encoding]::UTF8.GetBytes([string]$text)}
 function New-MqttString($text){$b=ConvertTo-MqttBytes $text;return [byte[]](@([byte]($b.Length -shr 8),[byte]($b.Length -band 255))+$b)}
@@ -513,12 +513,27 @@ $f.Close()
        else{Json $res @{ok=$false;error='cancelled'}}}
      else{Json $res @{ok=$false;error='cancelled'}}}
    '/wifi-info' {if($isLoopback){Json $res @{ok=$true;ip=(Get-DeckLanIp);token=$wifiToken;port=8766}}else{$res.StatusCode=403;Json $res @{ok=$false;error='solo_usb'}}}
+   '/smartlife/setup' {$cfg=@{deviceId=$req.QueryString['device_id'];localKey=$req.QueryString['local_key'];ip=$req.QueryString['ip']};$cfg|ConvertTo-Json|Out-File (Join-Path $root 'smartlife.json') -Encoding utf8;Json $res @{ok=$true}}
+   '/smartlife/status' {$f=Join-Path $root 'smartlife.json';Json $res @{ok=$true;configured=(Test-Path $f)}}
+   '/smartlife/command' {$act=$req.QueryString['action'];$mins=[int]$req.QueryString['minutes']
+     $job=@{id=[guid]::NewGuid().ToString();action=$act;minutes=$mins;runAt=(Get-Date).AddMinutes($mins).ToString('o')}
+     $job|ConvertTo-Json|Out-File (Join-Path $root 'smartlife-timer.json') -Encoding utf8
+     if($mins -gt 0){Start-Job -ScriptBlock {param($m,$a,$r) Start-Sleep -Seconds ($m*60); try{Invoke-RestMethod "http://127.0.0.1:8766/smartlife/execute?action=$a" -TimeoutSec 10}catch{}} -ArgumentList $mins,$act,$root|Out-Null}
+     else{try{Invoke-RestMethod "http://127.0.0.1:8766/smartlife/execute?action=$act" -TimeoutSec 10|Out-Null}catch{}}
+     if($act -eq 'charge'){try{Invoke-RestMethod 'http://127.0.0.1:8766/smartlife/execute?action=on' -TimeoutSec 10|Out-Null}catch{}
+       Start-Job -ScriptBlock {param($m) Start-Sleep -Seconds ($m*60); try{Invoke-RestMethod 'http://127.0.0.1:8766/smartlife/execute?action=off' -TimeoutSec 10}catch{}} -ArgumentList $mins|Out-Null}
+     Json $res @{ok=$true;timer=$job}}
+   '/smartlife/execute' {$act=$req.QueryString['action'];$f=Join-Path $root 'smartlife.json';$done=$false;$err=''
+     if(Test-Path $f){try{$cfg=Get-Content $f -Raw|ConvertFrom-Json
+       $py="import tinytuya,sys; d=tinytuya.OutletDevice(sys.argv[1],sys.argv[2],sys.argv[3]); d.set_version(3.3); d.turn_on() if sys.argv[4]=='on' else d.turn_off()"
+       python -c $py $cfg.deviceId $cfg.ip $cfg.localKey $act; $done=($LASTEXITCODE -eq 0)}catch{$err=$_.Exception.Message}}
+     Json $res @{ok=$done;action=$act;error=$err}}
    '/multimedia-command' {$mmPath=Join-Path $root 'multimedia-command.json'
      if($req.QueryString['action']){$cmd=@{id=[guid]::NewGuid().ToString();action=$req.QueryString['action'];app=$req.QueryString['app'];query=$req.QueryString['query'];ts=(Get-Date).ToString('o')}
       $cmd|ConvertTo-Json|Out-File $mmPath -Encoding utf8;Json $res @{ok=$true;command=$cmd}}
      elseif(Test-Path $mmPath){try{Json $res (Get-Content $mmPath -Raw|ConvertFrom-Json)}catch{Json $res @{id=''}}}
      else{Json $res @{id=''}}}
-   '/ping' {Json $res @{ok=$true;version='7.5';transport=$(if($isLoopback){'USB'}else{'Wi-Fi'});muted=(Get-PCMute);time=(Get-Date).ToString('o')}}
+   '/ping' {Json $res @{ok=$true;version='7.6';transport=$(if($isLoopback){'USB'}else{'Wi-Fi'});muted=(Get-PCMute);time=(Get-Date).ToString('o')}}
    '/open' {$url=$req.QueryString['url'];if($url -match '^https://'){Start-Process $url};Json $res @{ok=$true}}
    '/app' {switch($req.QueryString['name']){'Files'{Start-Process explorer.exe}'Calculator'{Start-Process calc.exe}'Settings'{Start-Process 'ms-settings:'}'Task Manager'{Start-Process taskmgr.exe}};Json $res @{ok=$true}}
    '/control' {$act=$req.QueryString['action']
@@ -674,7 +689,7 @@ if($Worker){return}
 # (Bambu, Spotify) ya no bloquea a las demas.
 $DeckShared=[hashtable]::Synchronized(@{npBody=$null;npAt=[datetime]::MinValue})
 $listener=[Net.HttpListener]::new();try{$listener.Prefixes.Add('http://+:8766/');$listener.Start()}catch{try{$listener.Close()}catch{};$listener=[Net.HttpListener]::new();$listener.Prefixes.Add('http://127.0.0.1:8766/');$listener.Start();Write-Host 'Aviso: Wi-Fi no disponible, agente solo USB. Ejecuta setup55 y acepta el permiso de Windows.' -ForegroundColor Yellow}
-Write-Host 'Gerry Deck v7.5 en USB 127.0.0.1:8766 y Wi-Fi LAN con token (agente concurrente)'
+Write-Host 'Gerry Deck v7.6 en USB 127.0.0.1:8766 y Wi-Fi LAN con token (agente concurrente)'
 $pool=[runspacefactory]::CreateRunspacePool(2,8)
 try{$pool.ApartmentState='STA'}catch{}
 try{$pool.ThreadOptions='ReuseThread'}catch{}
