@@ -235,6 +235,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     // ===== Reconocimiento nativo Android v4.4 (wake sin WebView) =====
     private var speechRecognizer: SpeechRecognizer? = null
     private var speechMode: String = "wake"
+    private var speechMaxRms: Float = -10f
     private var speechContinuous: Boolean = false
     private var speechWanted: Boolean = false
     private var speechPausedForTts: Boolean = false
@@ -309,6 +310,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun startNativeSpeech(mode: String, continuous: Boolean) {
         if (speechPausedForTts) return
         speechMode = mode
+        speechMaxRms = -10f
         speechContinuous = continuous
         speechWanted = true
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -330,7 +332,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             override fun onBeginningOfSpeech() {
                 notifySpeech("window.onNativeSpeechStatus && window.onNativeSpeechStatus('hablando',${jsQuote(speechMode)})")
             }
-            override fun onRmsChanged(rmsdB: Float) { }
+            override fun onRmsChanged(rmsdB: Float) { if(rmsdB>speechMaxRms)speechMaxRms=rmsdB }
             override fun onBufferReceived(buffer: ByteArray?) { }
             override fun onEndOfSpeech() { }
             override fun onError(error: Int) {
@@ -356,7 +358,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 val now = System.currentTimeMillis()
                 if (text.isNotBlank() && !(text.equals(lastFinalText, true) && now - lastFinalAt < 4000)) {
                     lastFinalText = text; lastFinalAt = now; lastPartialText = ""
-                    notifySpeech("window.onNativeSpeechResult && window.onNativeSpeechResult(${jsQuote(text)},${jsQuote(speechMode)},false)")
+                    notifySpeech("window.onNativeSpeechResult && window.onNativeSpeechResult(${jsQuote(text)},${jsQuote(speechMode)},false,$speechMaxRms)")
                 }
                 if (speechContinuous && speechWanted) scheduleSpeechRestart(450)
             }
@@ -389,7 +391,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 try { speechRecognizer?.cancel() } catch (e: Exception) { }
                 if (partial.isNotBlank()) {
                     lastPartialText = ""
-                    notifySpeech("window.onNativeSpeechResult && window.onNativeSpeechResult(${jsQuote(partial)},${jsQuote(speechMode)},false)")
+                    notifySpeech("window.onNativeSpeechResult && window.onNativeSpeechResult(${jsQuote(partial)},${jsQuote(speechMode)},false,$speechMaxRms)")
                 } else {
                     notifySpeech("window.onNativeSpeechError && window.onNativeSpeechError('tiempo_maximo_8s',${jsQuote(speechMode)})")
                 }
