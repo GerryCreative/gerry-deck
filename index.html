@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-store"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gerry Deck v7.3</title>
+<title>Gerry Deck v7.4</title>
 <style>
 :root{--accent:#1E5BFF;--deep:#120178;--bg:#050510;--card:#17172b;--radius:20px;--text:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui;overflow:hidden;height:100vh}
@@ -115,7 +115,7 @@ html,body{width:100vw;height:100dvh;margin:0;padding:0}
 <!-- HOME -->
 <section class="page" id="page-home">
  <div class="card" id="photoCard" style="grid-column:1/4;grid-row:1/7"><img id="photoImg" alt=""></div>
- <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted" id="deckHeader">Chimalhuacán · <b>Gerry Deck v7.3</b> · USB</div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div><div id="pcConn" class="muted">PC: revisando conexión…</div></div>
+ <div class="card" style="grid-column:4/8;grid-row:1/3"><div class="muted" id="deckHeader">Chimalhuacán · <b>Gerry Deck v7.4</b> · USB</div><div class="big" id="clock">--:--:--</div><div id="date"></div><div id="weather" class="muted">Clima…</div><div id="pcConn" class="muted">PC: revisando conexión…</div></div>
  <div class="card" style="grid-column:4/8;grid-row:3/7" id="shortcutsHome"></div>
  <div class="card" style="grid-column:8/13;grid-row:1/4" id="spotifyHome"></div>
  <div class="card rest" id="museCard" style="grid-column:8/11;grid-row:4/7" onclick="museTap()" role="button" aria-label="Tocar a Muse y decir una acción">
@@ -360,7 +360,7 @@ async function pullRemoteConfig(){
   if(r.ok)applyConfig(await r.json());}catch(e){}
 }
 setInterval(pullRemoteConfig,5000);pullRemoteConfig();
-const DECK_VERSION='7.3';
+const DECK_VERSION='7.4';
 function verNum(v){return String(v).split('.').map(x=>parseInt(x)||0);}
 function verNewer(a,b){let x=verNum(a),y=verNum(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
 async function checkForUpdate(manual){
@@ -399,7 +399,7 @@ function saveWifiInfo(info){if(!info||!info.ip||!info.token)return;wifiInfo=info
 let vol=50,muted=null;
 function paintMute(){document.querySelectorAll('.muteBtn').forEach(b=>{b.textContent=muted===true?'🔇 Silenciado — tocar para sonar':muted===false?'🔊 Sonando — tocar para silenciar':'🔊 Sonido — tocar para silenciar';b.setAttribute('aria-pressed',String(muted===true));});window.__muted=muted;}
 function paintPCConn(){
- let h=document.getElementById('deckHeader');if(h)h.innerHTML='Chimalhuacán · <b>Gerry Deck v7.3</b> · '+(pcConnected?(pcTransport||'USB'):'Desconectada');
+ let h=document.getElementById('deckHeader');if(h)h.innerHTML='Chimalhuacán · <b>Gerry Deck v7.4</b> · '+(pcConnected?(pcTransport||'USB'):'Desconectada');
  let t=pcConnected===true?'● PC conectada por '+(pcTransport||'USB'):pcConnected===false?'● PC desconectada — reconectando…':'PC: revisando conexión…';
  let c=pcConnected===true?'#4ade80':pcConnected===false?'#fca5a5':'';
  ['pcConn','pcState','pcState2'].forEach(id=>{let el=document.getElementById(id);if(el&&(id==='pcConn'||pcConnected===false)){el.textContent=t;el.style.color=c;}});
@@ -1354,7 +1354,7 @@ const MUSE_VOICE={
  error:['error-1.mp3','error-2.mp3','error-3.mp3'],
  abrir:['abrir-1.mp3','abrir-2.mp3','abrir-3.mp3'],
  impresora:['impresora-1.mp3','impresora-2.mp3','impresora-3.mp3']};
-let lastVoiceFile='';
+let lastVoiceFile='';let museWhisper=false;
 function playMuseVoice(cat,detail){
  if(SIM)return Promise.resolve(true);
  let files=MUSE_VOICE[cat]||MUSE_VOICE.ok;
@@ -1362,7 +1362,7 @@ function playMuseVoice(cat,detail){
  if(files.length>1&&file===lastVoiceFile)file=files[(files.indexOf(file)+1)%files.length];
  lastVoiceFile=file;
  return new Promise(resolve=>{try{let a=new Audio('https://raw.githubusercontent.com/GerryCreative/phonebox-muse/main/voice/'+file);
-  a.onended=()=>resolve(true);a.onerror=()=>resolve(false);a.play().catch(()=>resolve(false));
+  a.volume=museWhisper?0.18:1;a.onended=()=>resolve(true);a.onerror=()=>resolve(false);a.play().catch(()=>resolve(false));
   setTimeout(()=>resolve(true),6000);}catch(e){resolve(false);}});}
 window.playMuseVoice=playMuseVoice;
 function voiceCategoryFor(r,text){
@@ -1490,7 +1490,7 @@ function museTap(){
  }catch(e){}
  museListening=false;
  let text=prompt('Dime la acción');if(text)executeMuseCommand(text);else museVisual(playing?'music':'rest','Tócame y dime una acción');}
-window.onNativeSpeechResult=function(text,mode,partial){if(mode!=='muse-once'||partial)return;museListening=false;executeMuseCommand(text);};
+window.onNativeSpeechResult=function(text,mode,partial,rms){if(mode!=='muse-once'||partial)return;museListening=false;museWhisper=(typeof rms==='number'&&rms<3);executeMuseCommand(text);};
 window.onNativeSpeechError=function(err,mode){if(mode!=='muse-once')return;museListening=false;museVisual(playing?'music':'rest',err==='sin_permiso_microfono'?'Permite el micrófono y tócame otra vez':'No te escuché. Tócame otra vez.');};
 window.onNativeSpeechStatus=function(st,mode){if(mode==='muse-once'&&st==='escuchando')museVisual('listening','Te escucho… di la acción');};
 function renderRoutines(){
